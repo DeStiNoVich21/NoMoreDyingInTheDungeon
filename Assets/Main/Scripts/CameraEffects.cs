@@ -46,6 +46,19 @@ public class CameraEffects : MonoBehaviour
         _wasSliding = movement.IsSliding;
     }
 
+    internal void ResetAfterTeleport()
+    {
+        _eyeHeight = _restPosition.y;
+        _roll = 0f;
+        _wasGrounded = true;
+        _wasSliding = false;
+        virtualCamera.transform.SetLocalPositionAndRotation(_restPosition, Quaternion.identity);
+
+        var lens = virtualCamera.Lens;
+        lens.FieldOfView = _baseFov;
+        virtualCamera.Lens = lens;
+    }
+
     private bool IsGroundState()
     {
         return movement.State == MovementState.Idle ||

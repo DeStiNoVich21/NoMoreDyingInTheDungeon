@@ -25,6 +25,13 @@ public sealed class PlayerCamera : MonoBehaviour
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
     }
+    internal void ResetAfterTeleport(Vector3 displacement)
+    {
+        _currentPitch = 0f;
+        _cinemachineVirtualCamera.OnTargetObjectWarped(playerBody, displacement);
+        _cinemachineVirtualCamera.PreviousStateIsValid = false;
+    }
+
     public void Look(Vector2 input, bool isPointer)
     {
         if (Cursor.lockState != CursorLockMode.Locked) return;

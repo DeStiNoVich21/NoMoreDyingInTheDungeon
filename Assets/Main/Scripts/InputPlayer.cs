@@ -1,4 +1,4 @@
-using System;
+using Game.Gameplay.Rollback;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -7,9 +7,15 @@ public sealed class InputPlayer : MonoBehaviour
     private InputSystem_Actions _inputActionAsset;
     private Movement _movement;
     private PlayerCamera _playerCamera;
+    private InputAction _rollbackAction;
+    private RollbackService _rollback;
+
+    internal void BindRollback(RollbackService service) => _rollback = service;
     private void Awake()
     {
         _inputActionAsset = new InputSystem_Actions();
+        _rollbackAction = new InputAction("Rollback", InputActionType.Button,
+            "<Keyboard>/r", interactions: "hold(duration=0.3)");
         _movement = GetComponent<Movement>();
         _playerCamera = GetComponentInChildren<PlayerCamera>();
     }
@@ -17,6 +23,8 @@ public sealed class InputPlayer : MonoBehaviour
     private void OnEnable()
     {
         _inputActionAsset.Enable();
+        _rollbackAction.performed += OnRollback;
+        _rollbackAction.Enable();
         _inputActionAsset.Player.Move.Enable();
         _inputActionAsset.Player.Jump.Enable();
         _inputActionAsset.Player.Look.Enable();
@@ -35,6 +43,8 @@ public sealed class InputPlayer : MonoBehaviour
 
     private void OnDisable()
     {
+        _rollbackAction.performed -= OnRollback;
+        _rollbackAction.Disable();
         _inputActionAsset.Disable();
         _inputActionAsset.Player.Move.Disable();
         _inputActionAsset.Player.Jump.Disable();
@@ -65,11 +75,13 @@ public sealed class InputPlayer : MonoBehaviour
     }
     private void OnJump(InputAction.CallbackContext context)
     {
+        if (_movement.Frozen) return;
         _movement.JumpHeld = context.ReadValueAsButton();
         _movement.Jump();
     }
     private void OnSlide(InputAction.CallbackContext context)
     {
+        if (_movement.Frozen) return;
         _movement.SlideHeld = true;
         _movement.RequestSlide();
     }
@@ -80,9 +92,20 @@ public sealed class InputPlayer : MonoBehaviour
     }
     private void OnLook(InputAction.CallbackContext context)
     {
+        if (_movement.Frozen) return;
         Vector2 input = context.ReadValue<Vector2>();
         bool isPointer = context.control.device is Pointer;
 
         _playerCamera.Look(input, isPointer);
+    }
+    private void OnRollback(InputAction.CallbackContext context)
+    {
+        if (_rollback) _rollback.Die(DeathCause.Manual, false);
+    }
+
+    private void OnDestroy()
+    {
+        _rollbackAction?.Dispose();
+        _inputActionAsset?.Dispose();
     }
 }

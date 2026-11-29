@@ -6,6 +6,9 @@ using Game.Gameplay;
 [RequireComponent(typeof(CharacterController))]
 public sealed class Movement : MonoBehaviour
 {
+    /// <summary>Blocks controller motion and actions during rollback.</summary>
+    public bool Frozen { get; internal set; }
+
     //Debug 
     public MovementState State { get; private set; }
     public bool IsInAir =>
@@ -119,6 +122,32 @@ public sealed class Movement : MonoBehaviour
         Move();
     }
 
+    /// <summary>Moves the player to an authored spawn and clears transient movement state.</summary>
+    public void Teleport(Vector3 position, Quaternion rotation)
+    {
+        bool controllerWasEnabled = _characterController.enabled;
+        _characterController.enabled = false;
+        transform.SetPositionAndRotation(position, rotation);
+        SetHeight(_standingHeight);
+        _characterController.enabled = controllerWasEnabled;
+        Physics.SyncTransforms();
+
+        _horizontalVelocity = Vector3.zero;
+        _verticalVelocity = 0f;
+        _slideRemaining = 0f;
+        _landingSlide = false;
+        _slideRequested = false;
+        _isWallRunning = false;
+        _jumpsUsed = 0;
+        _coyoteTimer = 0f;
+        _jumpBufferTimer = 0f;
+        _groundNormal = Vector3.up;
+        JumpHeld = false;
+        SlideHeld = false;
+        WallSide = 0f;
+        State = MovementState.Idle;
+    }
+
     private void UpdateState()
     {
         if (_characterController.isGrounded && _verticalVelocity <= 0f)
@@ -138,6 +167,7 @@ public sealed class Movement : MonoBehaviour
     
     public void Move()
     {
+        if (Frozen) return;
         // + vertical speed means that jump() is already set in motion 
         bool grounded = _characterController.isGrounded && _verticalVelocity <= 0f;
 
@@ -340,7 +370,7 @@ public sealed class Movement : MonoBehaviour
     internal void TryBounce(float multiplier, float minSpeed, float maxSpeed, float horizontalMultiplier)
     {
         // A trigger and a solid contact can both report the same landing.
-        if (_verticalVelocity > 0f)
+        if (Frozen || _verticalVelocity > 0f)
             return;
 
         _verticalVelocity = Mathf.Clamp(-_verticalVelocity * multiplier, minSpeed, maxSpeed);
@@ -357,7 +387,7 @@ public sealed class Movement : MonoBehaviour
     #region Main movement methods
     public void Jump()
     {
-        _jumpBufferTimer = Mathf.Max(jumpBufferTime, Time.deltaTime);
+        if (!Frozen) _jumpBufferTimer = Mathf.Max(jumpBufferTime, Time.deltaTime);
 
         
     }
@@ -466,7 +496,7 @@ public sealed class Movement : MonoBehaviour
     #region Slider
     public void RequestSlide()
     {
-        _slideRequested = true;
+        if (!Frozen) _slideRequested = true;
     }
 
     private void StartSlider(bool grounded)

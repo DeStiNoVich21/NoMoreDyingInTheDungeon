@@ -1,0 +1,5 @@
+{
+    "name": "Game.Rollback.PlayModeTests",
+    "optionalUnityReferences": ["TestAssemblies"],
+    "autoReferenced": false
+}
