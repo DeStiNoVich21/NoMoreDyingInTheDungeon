@@ -35,16 +35,35 @@ public sealed class Movement : MonoBehaviour
 
     public bool JumpHeld { get; set; }
 
+    [Header("Jump assist")] 
+    [SerializeField, Min(0f)] private float coyoteTime = 0.12f;
+    [SerializeField, Min(0f)] private float jumpBufferTime = 0.15f;
+    private float _coyoteTimer;
+    private float _jumpBufferTimer;
     
     [Header("Ground movement")]
     [SerializeField, Min(0f)] private float groundAcceleration = 14f;
     [SerializeField, Min(0f)] private float groundFriction = 6f;
     [SerializeField, Min(0f)] private float stopSpeed = 2f;
+    [Header("Water movement")]
+    [SerializeField, Tooltip("Слои триггеров ускорения воды.")]
+    private LayerMask _waterZoneMask;
+
+    [SerializeField, Min(1f), Tooltip("Множитель целевой скорости внутри воды.")]
+    private float _waterSpeedMultiplier = 1.8f;
+
+    [SerializeField, Range(0f, 1f), Tooltip("Доля базовой скорости, доступная при разгоне в воздухе.")]
+    private float _airSpeedMultiplier = 0.8f;
+
+    [SerializeField, Min(0f), Tooltip("Прибавка к горизонтальной скорости при прыжке с воды, ед./с.")]
+    private float _waterJumpSpeedBoost = 2f;
+
+    private const float WaterProbeRadius = 0.05f;
     
     [Header("Air movement")]
     [SerializeField, Min(0f)] private float airAcceleration = 14f;
     [SerializeField, Min(0f)] private float airTurnSpeed = 360f;
-    [SerializeField, Min(0f)] private float airFriction = 0f;
+    [SerializeField, Min(0f)] private float airFriction = 0.2f;
     
     [SerializeField, Min(0.1f)] private float maxHorizontalSpeed = 24f;
 
@@ -73,6 +92,17 @@ public sealed class Movement : MonoBehaviour
     private Vector3 _groundNormal = Vector3.up;
 
     public bool IsSliding => _slideRemaining > 0f;
+    private bool IsInWaterZone()
+    {
+        Vector3 localFeet = _characterController.center
+                            + Vector3.down * (_characterController.height * 0.5f - WaterProbeRadius);
+
+        return Physics.CheckSphere(
+            transform.TransformPoint(localFeet),
+            WaterProbeRadius,
+            _waterZoneMask,
+            QueryTriggerInteraction.Collide);
+    }
     #endregion
 
     #region  Runtime
@@ -110,6 +140,7 @@ public sealed class Movement : MonoBehaviour
         // + vertical speed means that jump() is already set in motion 
         bool grounded = _characterController.isGrounded && _verticalVelocity <= 0f;
 
+        
         if (_slideRequested)
         {
             bool canSlide = grounded ? _horizontalVelocity.sqrMagnitude >= 4f : !_landingSlide;
@@ -128,18 +159,32 @@ public sealed class Movement : MonoBehaviour
             TryStand();
             
         }
+
         if (grounded)
         {
             _verticalVelocity = -2f;
             _jumpsUsed = 0;
-            if (autoBunnyHop && JumpHeld && !_landingSlide && _maxJumps > 0 && TryStand())
-            {
-                _slideRemaining = 0f;
-                _landingSlide = false; 
-                
-                Jump();
+            _coyoteTimer = coyoteTime;
+
+            bool bufferedPress = _jumpBufferTimer > 0f;
+            bool autoHop = grounded && autoBunnyHop && JumpHeld && !_landingSlide;
+            bool canJumpFromGround = grounded || _coyoteTimer > 0f;
+
+            if ((bufferedPress || autoHop) && canJumpFromGround && PerformJump(grounded))
                 grounded = false;
-            }
+            
+            if(!grounded)
+                _coyoteTimer = Mathf.Max(0f, _coyoteTimer - Time.deltaTime);
+            _jumpBufferTimer = Mathf.Max(0f, _jumpBufferTimer - Time.deltaTime);
+
+            //if (autoBunnyHop && JumpHeld && !_landingSlide && _maxJumps > 0 && TryStand())
+            //{
+            //    _slideRemaining = 0f;
+            //    _landingSlide = false; 
+            //    
+            //    Jump();
+            //    grounded = false;
+            //}
         }
         
         bool wasWallRunning = _isWallRunning;
@@ -156,6 +201,9 @@ public sealed class Movement : MonoBehaviour
         //Separetly get the direction and desired speed
         Vector3 wishDirection = worldDirection.normalized;
         float wishSpeed = moveSpeed * input.magnitude;
+
+        if (IsInWaterZone())
+            wishSpeed *= _waterSpeedMultiplier;
 
         Vector3 supportNormal = _groundNormal;
         
@@ -229,7 +277,7 @@ public sealed class Movement : MonoBehaviour
             if (!_isWallRunning)
             {
                 ApplyFriction(airFriction);
-                SteerInAir(wishDirection, wishSpeed);
+                SteerInAir(wishDirection, wishSpeed * _airSpeedMultiplier);
             }
         }
         
@@ -261,7 +309,11 @@ public sealed class Movement : MonoBehaviour
         _groundNormal = Vector3.up;
 
         // And now we give the combined velocity to move
-        _characterController.Move(velocity * Time.deltaTime);
+        CollisionFlags collisions = _characterController.Move(velocity * Time.deltaTime);
+
+        if ((collisions & CollisionFlags.Above) != 0 && _verticalVelocity > 0f)
+            _verticalVelocity = 0f;
+
         UpdateState();
     }
 
@@ -283,18 +335,37 @@ public sealed class Movement : MonoBehaviour
     #region Main movement methods
     public void Jump()
     {
-        if (_jumpsUsed >= _maxJumps) return;
+        _jumpBufferTimer = Mathf.Max(jumpBufferTime, Time.deltaTime);
+
         
-        if(!TryStand())
-           return;
+    }
+
+    private bool PerformJump(bool grounded)
+    {
+        if (_jumpsUsed >= _maxJumps || !TryStand()) return false;
+        
+        bool jumpingFromGround = _characterController.isGrounded && _verticalVelocity <= 0f;
+
+        if (jumpingFromGround && IsInWaterZone())
+        {
+            // Preserve momentum when running and use input when jumping from rest.
+            Vector3 boostDirection = _horizontalVelocity == Vector3.zero
+                ? Vector3.ProjectOnPlane(transform.TransformDirection(Direction), Vector3.up).normalized
+                : _horizontalVelocity.normalized;
+
+            _horizontalVelocity += boostDirection * _waterJumpSpeedBoost;
+        }
 
         _slideRemaining = 0f;
         _landingSlide = false;
         
         _verticalVelocity = Mathf.Sqrt(jumpHeight * 2f * gravity);
         _jumpsUsed++;
-    }
 
+        _coyoteTimer = 0f;
+        _jumpBufferTimer = 0f;
+        return true;
+    }
 
     private void ApplyFriction(float friction)
     {

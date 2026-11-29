@@ -13,6 +13,8 @@ public class CameraEffects : MonoBehaviour
     [SerializeField] private float wallFovBoost = 12f;
 
     [Header("Slide")]
+    [SerializeField, Range(-15f, 15f), Tooltip("Крен камеры при подкате в градусах. Знак задаёт сторону.")]
+    private float _slideRoll = 6f;
     [SerializeField] private float slideFovBoost = 15f;
     [SerializeField] private float slideEyeDrop = 0.12f;
 
@@ -61,17 +63,14 @@ public class CameraEffects : MonoBehaviour
         bool sliding = movement.IsSliding;
         bool grounded = IsGroundState();
 
-        float wallSide = wallRunning ? movement.WallSide : 0f;
-
-        // Плавность из Noir.
         float blend = 1f - Mathf.Exp(-12f * deltaTime);
 
-        // Крен при wall run и плавное возвращение к нулю.
-        _roll = Mathf.Lerp(
-            _roll,
-            wallSide * wallRoll,
-            blend
-        );
+        // Крен стены имеет приоритет при переходе из подката в бег по стене.
+        float targetRoll = sliding ? _slideRoll : 0f;
+        if (wallRunning)
+            targetRoll = movement.WallSide * wallRoll;
+
+        _roll = Mathf.Lerp(_roll, targetRoll, blend);
 
         // Опускание учитывает реальную высоту капсулы:
         // под потолком камера тоже останется низкой.
