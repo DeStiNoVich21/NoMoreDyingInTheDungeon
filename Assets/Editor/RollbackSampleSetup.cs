@@ -13,7 +13,6 @@ namespace Game.Editor
         private const string SourcePath = "Assets/Scenes/SampleScene.unity";
         private const string TargetPath = "Assets/Scenes/RollbackSample.unity";
 
-        [MenuItem("Tools/Game/Create Rollback Sample")]
         public static void Create()
         {
             if (AssetDatabase.LoadAssetAtPath<SceneAsset>(TargetPath))

@@ -11,18 +11,6 @@ namespace Game.Editor
         private const string ScenePath = "Assets/Scenes/SampleScene.unity";
         private const string ObjectName = "Trampoline";
 
-        [MenuItem("Tools/Game/Add Trampoline to Sample Scene")]
-        private static void AddFromMenu()
-        {
-            if (SceneManager.GetActiveScene().path != ScenePath)
-            {
-                Debug.LogWarning("Открой SampleScene и повтори команду.");
-                return;
-            }
-
-            AddToScene(SceneManager.GetActiveScene());
-        }
-
         // Batch mode can save the same setup without changing the interactive editor selection.
         public static void SaveSampleScene()
         {
