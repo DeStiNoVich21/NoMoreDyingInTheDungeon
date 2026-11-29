@@ -502,7 +502,7 @@ class HeightFogLWRPGUI : BaseShaderGUI
         CoreUtils.SetKeyword(material, "_NORMALMAP", material.GetTexture("_BumpMap"));
 
         CoreUtils.SetKeyword(material, "_SPECULARHIGHLIGHTS_OFF", material.GetFloat("_SpecularHighlights") == 0.0f);
-        CoreUtils.SetKeyword(material, "_GLOSSYREFLECTIONS_OFF",  material.GetFloat("_GlossyReflections") == 0.0f);
+        CoreUtils.SetKeyword(material, "_ENVIRONMENTREFLECTIONS_OFF",  material.GetFloat("_GlossyReflections") == 0.0f);
 
         CoreUtils.SetKeyword(material, "_OCCLUSIONMAP", material.GetTexture("_OcclusionMap"));
         //CoreUtils.SetKeyword(material, "_PARALLAXMAP", material.GetTexture("_ParallaxMap"));

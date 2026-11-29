@@ -40,13 +40,13 @@ Material:
     - _SpeedLinesAnimation: 3.29
     - _SpeedLinesPower: 1
     - _SpeedLinesRadialScale: 0.29
-    - _SpeedLinesRemap: 1
+    - _SpeedLinesRemap: 0.99999994
     - _SpeedLinesTiling: 200
     m_Colors:
     - _Center: {r: 0.49999997, g: 0.4999999, b: 0, a: 0}
     - _Colour: {r: 1, g: 1, b: 1, a: 1}
     - _MotionDirection: {r: 0, g: 0, b: 1, a: 0}
     - _MotionPhase: {r: 0, g: 0, b: 0, a: 0}
-    - _SpeedLinesDirection: {r: 0.001652178, g: -0.11112655, b: -0.99244887, a: 0}
+    - _SpeedLinesDirection: {r: -0.25488853, g: 0.04630982, b: 0.9577263, a: 0}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

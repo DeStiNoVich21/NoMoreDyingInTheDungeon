@@ -1,6 +1,7 @@
 using System;
 using UnityEngine;
 using System.Collections.Generic;
+using Game.Gameplay;
 
 [RequireComponent(typeof(CharacterController))]
 public sealed class Movement : MonoBehaviour
@@ -120,7 +121,7 @@ public sealed class Movement : MonoBehaviour
 
     private void UpdateState()
     {
-        if (_characterController.isGrounded)
+        if (_characterController.isGrounded && _verticalVelocity <= 0f)
         {
             State = Direction.sqrMagnitude > 0.001f ? MovementState.Walking : MovementState.Idle;
         }
@@ -328,7 +329,28 @@ public sealed class Movement : MonoBehaviour
         );
 
         if (hit.normal.y > 0.001f && hit.normal.y >= minGroundY)
+        {
             _groundNormal = hit.normal;
+            if (_verticalVelocity <= 0f && hit.collider.TryGetComponent(out Trampoline trampoline))
+                trampoline.Bounce(this);
+        }
+    }
+
+    /// <summary>Launches a descending player while preserving horizontal momentum.</summary>
+    internal void TryBounce(float multiplier, float minSpeed, float maxSpeed, float horizontalMultiplier)
+    {
+        // A trigger and a solid contact can both report the same landing.
+        if (_verticalVelocity > 0f)
+            return;
+
+        _verticalVelocity = Mathf.Clamp(-_verticalVelocity * multiplier, minSpeed, maxSpeed);
+        _horizontalVelocity = Vector3.ClampMagnitude(
+            _horizontalVelocity * horizontalMultiplier, maxHorizontalSpeed);
+        _coyoteTimer = 0f;
+        _jumpBufferTimer = 0f;
+        _jumpsUsed = _maxJumps;
+        _slideRemaining = 0f;
+        _landingSlide = false;
     }
     #endregion
 

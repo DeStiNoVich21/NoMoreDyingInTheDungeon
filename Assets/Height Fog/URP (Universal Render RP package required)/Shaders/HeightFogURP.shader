@@ -1,7 +1,3 @@
-﻿﻿// When creating shaders for Lightweight Render Pipeline you can use the ShaderGraph which is super AWESOME!
-// However, if you want to author shaders in shading language you can use this template as a base.
-// Please note, this shader does not match performance of the built-in URP Lit shader.
-// This shader works with URP 7.4.X preview version
 Shader "SKGames/Height Fog (URP 7.4.X)"
 {
     Properties
@@ -72,11 +68,7 @@ Shader "SKGames/Height Fog (URP 7.4.X)"
 
     SubShader
     {
-        // With SRP we introduce a new "RenderPipeline" tag in Subshader. This allows to create shaders
-        // that can match multiple render pipelines. If a RenderPipeline tag is not set it will match
-        // any render pipeline. In case you want your subshader to only run in URP set the tag to
-        // "LightweightPipeline"
-        Tags{"RenderType" = "Opaque" "RenderPipeline" = "LightweightPipeline" "IgnoreProjector" = "True"}
+        Tags{"RenderType" = "Opaque" "RenderPipeline" = "UniversalPipeline" "IgnoreProjector" = "True"}
         LOD 300
 
         // ------------------------------------------------------------------
@@ -85,10 +77,8 @@ Shader "SKGames/Height Fog (URP 7.4.X)"
         // render a scene with multiple lights with less drawcalls and less overdraw.
         Pass
         {
-            // "Lightmode" tag must be "LightweightForward" or not be defined in order for
-            // to render objects.
             Name "StandardLit"
-            Tags{"LightMode" = "LightweightForward"}
+            Tags{"LightMode" = "UniversalForwardOnly"}
 
             Blend[_SrcBlend][_DstBlend]
             ZWrite[_ZWrite]
@@ -99,7 +89,7 @@ Shader "SKGames/Height Fog (URP 7.4.X)"
             // All shaders must be compiled with HLSLcc and currently only gles is not using HLSLcc by default
             #pragma prefer_hlslcc gles
             #pragma exclude_renderers d3d11_9x
-            #pragma target 2.0
+            #pragma target 3.5
 
             // -------------------------------------
             // Material Keywords
@@ -113,12 +103,12 @@ Shader "SKGames/Height Fog (URP 7.4.X)"
             #pragma shader_feature _OCCLUSIONMAP
 
             #pragma shader_feature _SPECULARHIGHLIGHTS_OFF
-            #pragma shader_feature _GLOSSYREFLECTIONS_OFF
+            #pragma shader_feature _ENVIRONMENTREFLECTIONS_OFF
             #pragma shader_feature _SPECULAR_SETUP
             #pragma shader_feature _RECEIVE_SHADOWS_OFF
 
             // -------------------------------------
-            // Lightweight Render Pipeline keywords
+            // Universal Render Pipeline keywords
             // When doing custom shaders you most often want to copy and past these #pragmas
             // These multi_compile variants are stripped from the build depending on:
             // 1) Settings in the URP Asset assigned in the GraphicsSettings at build time
@@ -126,11 +116,11 @@ Shader "SKGames/Height Fog (URP 7.4.X)"
             // will be stripped from build
             // 2) Invalid combinations are stripped. e.g variants with _MAIN_LIGHT_SHADOWS_CASCADE
             // but not _MAIN_LIGHT_SHADOWS are invalid and therefore stripped.
-            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS
-            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS_CASCADE
+            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
+            #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
             #pragma multi_compile _ _ADDITIONAL_LIGHTS_VERTEX _ADDITIONAL_LIGHTS
             #pragma multi_compile _ _ADDITIONAL_LIGHT_SHADOWS
-            #pragma multi_compile _ _SHADOWS_SOFT
+            #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #pragma multi_compile _ _MIXED_LIGHTING_SUBTRACTIVE
 
             // -------------------------------------
@@ -146,37 +136,24 @@ Shader "SKGames/Height Fog (URP 7.4.X)"
             #pragma vertex LitPassVertex
             #pragma fragment LitPassFragment
 
-            // Including the following two function is enought for shading with Lightweight Pipeline. Everything is included in them.
-            // Core.hlsl will include SRP shader library, all constant buffers not related to materials (perobject, percamera, perframe).
-            // It also includes matrix/space conversion functions and fog.
-            // Lighting.hlsl will include the light functions/data to abstract light constants. You should use GetMainLight and GetLight functions
-            // that initialize Light struct. Lighting.hlsl also include GI, Light BDRF functions. It also includes Shadows.
-
-            // Required by all Lightweight Render Pipeline shaders.
-            // It will include Unity built-in shader variables (except the lighting variables)
-            // (https://docs.unity3d.com/Manual/SL-UnityShaderVariables.html
-            // It will also include many utilitary functions. 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
-
-            // Include this if you are doing a lit shader. This includes lighting shader variables,
-            // lighting and shadow functions
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
-            // Material shader variables are not defined in SRP or URP shader library.
-            // This means _Color, _MainTex, _MainTex_ST, and all variables in the Properties section of a shader
-            // must be defined by the shader itself. If you define all those properties in CBUFFER named
-            // UnityPerMaterial, SRP can cache the material properties between frames and reduce significantly the cost
-            // of each drawcall.
-            // In this case, for sinmplicity LitInput.hlsl is included. This contains the CBUFFER for the material
-            // properties defined above. As one can see this is not part of the ShaderLibrary, it specific to the
-            // URP Lit shader.
+            // Keep the property names used by existing materials and the custom inspector.
+            #define _BaseMap _MainTex
+            #define sampler_BaseMap sampler_MainTex
+            #define _BaseMap_ST _MainTex_ST
+            #define _BaseMap_TexelSize _MainTex_TexelSize
+            #define _BaseColor _Color
+            #define _Smoothness _Glossiness
             #include "Packages/com.unity.render-pipelines.universal/Shaders/LitInput.hlsl"
 
-            CBUFFER_START(MyRarelyUpdatedVariables)
-                float4 _FogColor, _FogEmissionColor, _MainTex_ST, _Color;
-                sampler _MainTex;
-                float  _FogMin, _FogMax, _FogEmissionPower, _FogEmissionFalloff, _FogFalloff, _FogRelativeWorldOrLocal, _EmissionPower;
-                float _FogWaveSpeedX,_FogWaveSpeedZ,_FogWaveAmplitudeX,_FogWaveAmplitudeZ,_FogWaveFreqX,_FogWaveFreqZ, _ANIMATION, _STANDARD_FOG, _OVERRIDE_FOG_COLOR;
+            CBUFFER_START(HeightFogProperties)
+                float4 _FogColor, _FogEmissionColor;
+                float _FogMin, _FogMax, _FogEmissionPower, _FogEmissionFalloff, _FogFalloff;
+                float _FogRelativeWorldOrLocal, _STANDARD_FOG, _OVERRIDE_FOG_COLOR, _ANIMATION;
+                float _FogWaveSpeedX, _FogWaveSpeedZ, _FogWaveAmplitudeX, _FogWaveAmplitudeZ;
+                float _FogWaveFreqX, _FogWaveFreqZ;
             CBUFFER_END
 
             struct Attributes
@@ -195,17 +172,18 @@ Shader "SKGames/Height Fog (URP 7.4.X)"
                 float2 uvLM                     : TEXCOORD1;
                 float4 positionWSAndFogFactor   : TEXCOORD2; // xyx: positionWS, w: vertex fog factor
                 half3  normalWS                 : TEXCOORD3;
-                half3  positionOS                 : TEXCOORD4;
+                float3 positionOS                 : TEXCOORD4;
 
 #if _NORMALMAP
                 half3 tangentWS                 : TEXCOORD5;
                 half3 bitangentWS               : TEXCOORD6;
 #endif
 
-#ifdef _MAIN_LIGHT_SHADOWS
-                float4 shadowCoord              : TEXCOORD7; // compute shadow coord per-vertex for the main light
+#if defined(_ADDITIONAL_LIGHTS_VERTEX)
+                half3 vertexLighting : TEXCOORD7;
 #endif
-
+                UNITY_VERTEX_INPUT_INSTANCE_ID
+                UNITY_VERTEX_OUTPUT_STEREO
                 float4 positionCS               : SV_POSITION;
             };
 
@@ -225,9 +203,9 @@ Shader "SKGames/Height Fog (URP 7.4.X)"
             }
 
             float3 DoHeightFogStuff(float3 color, Varyings input) {
-                half3 localPos = waveCalc(input.positionOS);
-                half3 wPos = waveCalc(input.positionWSAndFogFactor);
-                float lerpValue = clamp((((localPos.y * clamp(1 - _FogRelativeWorldOrLocal, 0, 1)) + (wPos.y * clamp(0 + _FogRelativeWorldOrLocal, 0, 1))) - _FogMin) / (_FogMax - _FogMin), 0, 1);
+                float3 localPos = waveCalc(input.positionOS);
+                float3 wPos = waveCalc(input.positionWSAndFogFactor.xyz);
+                float lerpValue = clamp((((localPos.y * clamp(1 - _FogRelativeWorldOrLocal, 0, 1)) + (wPos.y * clamp(0 + _FogRelativeWorldOrLocal, 0, 1))) - _FogMin) / max(_FogMax - _FogMin, 0.0001), 0, 1);
 				lerpValue = 1 - pow(lerpValue, _FogFalloff);
                 float3 emission = _FogColor + _FogEmissionColor * _FogEmissionPower;
                 float3 fogEmissionColor = lerp(_FogColor, emission, pow(lerpValue, _FogEmissionFalloff));
@@ -237,7 +215,10 @@ Shader "SKGames/Height Fog (URP 7.4.X)"
 
             Varyings LitPassVertex(Attributes input)
             {
-                Varyings output;
+                Varyings output = (Varyings)0;
+                UNITY_SETUP_INSTANCE_ID(input);
+                UNITY_TRANSFER_INSTANCE_ID(input, output);
+                UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
 
                 // VertexPositionInputs contains position in multiple spaces (world, view, homogeneous clip space)
                 // Our compiler will strip all unused references (say you don't use view space).
@@ -268,105 +249,57 @@ Shader "SKGames/Height Fog (URP 7.4.X)"
                 output.bitangentWS = vertexNormalInput.bitangentWS;
 #endif
 
-#ifdef _MAIN_LIGHT_SHADOWS
-                // shadow coord for the main light is computed in vertex.
-                // If cascades are enabled, LWRP will resolve shadows in screen space
-                // and this coord will be the uv coord of the screen space shadow texture.
-                // Otherwise LWRP will resolve shadows in light space (no depth pre-pass and shadow collect pass)
-                // In this case shadowCoord will be the position in light space.
-                output.shadowCoord = GetShadowCoord(vertexInput);
+#if defined(_ADDITIONAL_LIGHTS_VERTEX)
+                output.vertexLighting = VertexLighting(vertexInput.positionWS, vertexNormalInput.normalWS);
 #endif
-                // We just use the homogeneous clip position from the vertex input
-                output.positionOS = input.positionOS;
+                output.positionOS = input.positionOS.xyz;
                 output.positionCS = vertexInput.positionCS;
                 return output;
             }
 
             half4 LitPassFragment(Varyings input) : SV_Target
             {
-                // Surface data contains albedo, metallic, specular, smoothness, occlusion, emission and alpha
-                // InitializeStandarLitSurfaceData initializes based on the rules for standard shader.
-                // You can write your own function to initialize the surface data of your shader.
+                UNITY_SETUP_INSTANCE_ID(input);
+                UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+
                 SurfaceData surfaceData;
                 InitializeStandardLitSurfaceData(input.uv, surfaceData);
 
-#if _NORMALMAP
-                half3 normalWS = TransformTangentToWorld(surfaceData.normalTS,
+                InputData lightingInput = (InputData)0;
+                lightingInput.positionWS = input.positionWSAndFogFactor.xyz;
+                lightingInput.positionCS = input.positionCS;
+            #if defined(_NORMALMAP)
+                lightingInput.normalWS = TransformTangentToWorld(surfaceData.normalTS,
                     half3x3(input.tangentWS, input.bitangentWS, input.normalWS));
-#else
-                half3 normalWS = input.normalWS;
-#endif
-                normalize(normalWS);
+            #else
+                lightingInput.normalWS = input.normalWS;
+            #endif
+                lightingInput.normalWS = NormalizeNormalPerPixel(lightingInput.normalWS);
+                lightingInput.viewDirectionWS = GetWorldSpaceNormalizeViewDir(lightingInput.positionWS);
+            #if defined(_MAIN_LIGHT_SHADOWS_SCREEN)
+                lightingInput.shadowCoord = ComputeScreenPos(TransformWorldToHClip(lightingInput.positionWS));
+            #else
+                lightingInput.shadowCoord = TransformWorldToShadowCoord(lightingInput.positionWS);
+            #endif
+                lightingInput.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(input.positionCS);
+            #if defined(LIGHTMAP_ON)
+                lightingInput.bakedGI = SampleLightmap(input.uvLM, lightingInput.normalWS);
+            #else
+                lightingInput.bakedGI = SampleSH(lightingInput.normalWS);
+            #endif
+                lightingInput.shadowMask = SAMPLE_SHADOWMASK(input.uvLM);
+            #if defined(_ADDITIONAL_LIGHTS_VERTEX)
+                lightingInput.vertexLighting = input.vertexLighting;
+            #endif
 
-#ifdef LIGHTMAP_ON
-                // Normal is required in case Directional lightmaps are baked
-                half3 bakedGI = SampleLightmap(input.uvLM, normalWS);
-#else
-                // Samples SH fully per-pixel. SampleSHVertex and SampleSHPixel functions
-                // are also defined in case you want to sample some terms per-vertex.
-                half3 bakedGI = SampleSH(normalWS);
-#endif
-
-                float3 positionWS = input.positionWSAndFogFactor.xyz;
-                half3 viewDirectionWS = SafeNormalize(GetCameraPositionWS() - positionWS);
-
-                // BRDFData holds energy conserving diffuse and specular material reflections and its roughness.
-                // It's easy to plugin your own shading fuction. You just need replace LightingPhysicallyBased function
-                // below with your own.
-                BRDFData brdfData;
-                InitializeBRDFData(surfaceData.albedo, surfaceData.metallic, surfaceData.specular, surfaceData.smoothness, surfaceData.alpha, brdfData);
-
-                // Light struct is provide by LWRP to abstract light shader variables.
-                // It contains light direction, color, distanceAttenuation and shadowAttenuation.
-                // LWRP take different shading approaches depending on light and platform.
-                // You should never reference light shader variables in your shader, instead use the GetLight
-                // funcitons to fill this Light struct.
-#ifdef _MAIN_LIGHT_SHADOWS
-                // Main light is the brighest directional light.
-                // It is shaded outside the light loop and it has a specific set of variables and shading path
-                // so we can be as fast as possible in the case when there's only a single directional light
-                // You can pass optionally a shadowCoord (computed per-vertex). If so, shadowAttenuation will be
-                // computed.
-                Light mainLight = GetMainLight(input.shadowCoord);
-#else
-                Light mainLight = GetMainLight();
-#endif
-
-                // Mix diffuse GI with environment reflections.
-                half3 color = GlobalIllumination(brdfData, bakedGI, surfaceData.occlusion, normalWS, viewDirectionWS);
-
-                // LightingPhysicallyBased computes direct light contribution.
-                color += LightingPhysicallyBased(brdfData, mainLight, normalWS, viewDirectionWS);
-
-                // Additional lights loop
-#ifdef _ADDITIONAL_LIGHTS
-
-                // Returns the amount of lights affecting the object being renderer.
-                // These lights are culled per-object in the forward renderer
-                int additionalLightsCount = GetAdditionalLightsCount();
-                for (int i = 0; i < additionalLightsCount; ++i)
+                half4 color = UniversalFragmentPBR(lightingInput, surfaceData);
+                color.rgb = DoHeightFogStuff(color.rgb, input);
+                if (_STANDARD_FOG > 0.5)
                 {
-                    // Similar to GetMainLight, but it takes a for-loop index. This figures out the
-                    // per-object light index and samples the light buffer accordingly to initialized the
-                    // Light struct. If _ADDITIONAL_LIGHT_SHADOWS is defined it will also compute shadows.
-                    Light light = GetAdditionalLight(i, positionWS);
-
-                    // Same functions used to shade the main light.
-                    color += LightingPhysicallyBased(brdfData, light, normalWS, viewDirectionWS);
+                    half3 fogColor = _OVERRIDE_FOG_COLOR > 0.5 ? _FogColor.rgb : unity_FogColor.rgb;
+                    color.rgb = MixFogColor(color.rgb, fogColor, input.positionWSAndFogFactor.w);
                 }
-#endif
-                // Emission
-                color += surfaceData.emission;
-
-                float fogFactor = input.positionWSAndFogFactor.w;
-
-                // Mix the pixel color with fogColor. You can optionaly use MixFogColor to override the fogColor
-                // with a custom one.
-                color = MixFog(color, fogFactor);
-                color *= _Color.rgb * tex2D(_MainTex, input.uv).rgb;
-                color = DoHeightFogStuff(color, input);
-                
-                return half4(color, surfaceData.alpha);
+                return color;
             }
             ENDHLSL
         }
