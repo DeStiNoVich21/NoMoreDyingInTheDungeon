@@ -1,0 +1,35 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:hud="Game.UI">
+    <Style src="Hud.uss" />
+    <ui:VisualElement name="hud" class="hud" picking-mode="Ignore">
+        <ui:VisualElement name="damage-numbers" class="damage-numbers" picking-mode="Ignore" />
+        <ui:VisualElement name="vitals" class="vitals" picking-mode="Ignore">
+            <hud:D20Element name="d20">
+                <ui:Label name="d20-value" class="d20__value" text="10" />
+            </hud:D20Element>
+            <ui:VisualElement class="vitals__rows" picking-mode="Ignore">
+                <hud:HeartRowElement name="hearts" />
+                <hud:SkullRowElement name="skulls" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="timer" class="timer" picking-mode="Ignore">
+            <ui:Label name="timer-min" class="timer__digits" text="00" />
+            <ui:Label class="timer__sep" text=":" />
+            <ui:Label name="timer-sec" class="timer__digits" text="00" />
+            <ui:Label class="timer__sep" text=":" />
+            <ui:Label name="timer-cs" class="timer__digits" text="00" />
+        </ui:VisualElement>
+        <ui:VisualElement name="style" class="style" picking-mode="Ignore">
+            <ui:VisualElement name="rank-head" class="style__head" picking-mode="Ignore">
+                <ui:Label name="rank-die" class="style__die style__die--hidden" />
+                <ui:VisualElement class="style__meta" picking-mode="Ignore">
+                    <ui:Label name="rank-adv" class="style__adv style__adv--hidden" text="ADVANTAGE" />
+                    <ui:Label name="rank-line" class="style__line" text="Boring…" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <hud:SkewBarElement name="rank-bar" class="style__bar" />
+            <ui:Label name="combo" class="style__combo style__combo--hidden" text="×2" />
+            <ui:VisualElement name="feed" class="feed" picking-mode="Ignore" />
+        </ui:VisualElement>
+        <hud:ManaBarElement name="mana" step="10" />
+    </ui:VisualElement>
+</ui:UXML>

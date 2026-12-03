@@ -94,6 +94,22 @@ namespace Game.Spells
         }
     }
 
+    public readonly struct TrickshotHitEvent
+    {
+        public readonly Vector3 Point;
+        public readonly int CountOnDeflector;
+        public readonly DamageType Type;
+        public readonly GameObject Owner;
+
+        public TrickshotHitEvent(Vector3 point, int countOnDeflector, DamageType type, GameObject owner)
+        {
+            Point = point;
+            CountOnDeflector = countOnDeflector;
+            Type = type;
+            Owner = owner;
+        }
+    }
+
     /// <summary>Перескок цепной молнии — для VFX дуги From → To.</summary>
     public readonly struct ChainJumpEvent
     {
@@ -140,6 +156,7 @@ namespace Game.Spells
         private static readonly List<Projectile> Deflectors = new();
         private readonly HashSet<Projectile> _usedDeflectors = new();
         private int _deflectCount;
+        private int _coinStack;
 
         public event Action<Projectile, Vector3> Impact;
 
@@ -160,6 +177,7 @@ namespace Game.Spells
             _struck.Clear();
             _usedDeflectors.Clear();
             _deflectCount = 0;
+            _coinStack = 0;
             _dieAt = Time.time + Mathf.Max(0.05f, settings.Lifetime);
             _launched = true;
             if (settings.Deflector && !Deflectors.Contains(this)) Deflectors.Add(this);
@@ -240,7 +258,7 @@ namespace Game.Spells
             if (damageable && _damage > 0f)
             {
                 var info = new HitInfo(_damage, _settings.Type, _owner, Team.Player).At(hit.point, direction);
-                target.TakeHit(info);
+                if (target.TakeHit(info) && target.Team == Team.Enemy) RaiseTrickshot(hit.point);
             }
 
             if (_settings.Knockback > 0f || _settings.KnockbackLift > 0f)
@@ -429,6 +447,7 @@ namespace Game.Spells
         {
             _usedDeflectors.Add(deflector);
             int count = ++deflector._deflectCount;
+            _coinStack = count;
             Vector3 from = deflector.transform.position;
             transform.position = from;
 
@@ -462,6 +481,13 @@ namespace Game.Spells
             Face();
             EventBus.Raise(new DeflectEvent(from, target ? target.bounds.center : from + _velocity.normalized * 3f,
                 target, count, _settings.Type, _owner));
+        }
+
+        private void RaiseTrickshot(Vector3 point)
+        {
+            if (_coinStack <= 0) return;
+            EventBus.Raise(new TrickshotHitEvent(point, _coinStack, _settings.Type, _owner));
+            _coinStack = 0;
         }
 
         /// <summary>Ближайший живой видимый враг (команда Enemy) в радиусе.</summary>
@@ -502,7 +528,8 @@ namespace Game.Spells
                 if (_settings.ExplosionDamage > 0f)
                 {
                     var info = new HitInfo(_settings.ExplosionDamage, _settings.Type, _owner, Team.Player);
-                    Damage.HitArea(point, radius, info, _settings.HitMask, _settings.ExplosionEdge, _ownerHealth);
+                    if (Damage.HitArea(point, radius, info, _settings.HitMask, _settings.ExplosionEdge, _ownerHealth) > 0)
+                        RaiseTrickshot(point);
                 }
 
                 if (_settings.ExplosionKnockback > 0f) PushTargets(point, radius);

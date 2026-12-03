@@ -25,13 +25,11 @@ namespace Game.Style
         public struct ActionValue
         {
             public StyleAction Action;
-            public string Label;
             [Min(0f)] public float Points;
 
-            public ActionValue(StyleAction action, string label, float points)
+            public ActionValue(StyleAction action, float points)
             {
                 Action = action;
-                Label = label;
                 Points = points;
             }
         }
@@ -41,13 +39,11 @@ namespace Game.Style
         {
             [Range(0f, 1f)] public float Min;
             [Min(0f)] public float Multiplier;
-            public string Label;
 
-            public FreshnessTier(float min, float multiplier, string label)
+            public FreshnessTier(float min, float multiplier)
             {
                 Min = min;
                 Multiplier = multiplier;
-                Label = label;
             }
         }
 
@@ -59,36 +55,32 @@ namespace Game.Style
         private float _pointsPerRank = 100f;
         [SerializeField, Tooltip("Кубик вдохновения по рангам (0 — нет). Длина = число рангов.")]
         private int[] _rankDice = { 0, 4, 6, 8, 10, 12, 12 };
-        [SerializeField, Tooltip("Реплика ГМ-бога на каждом ранге.")]
-        private string[] _rankLines = { "Скучно…", "Неплохо.", "Занятно!", "Эпично!", "Легендарно!", "Достойно героя!", "ВДОХНОВЕНИЕ!" };
         [SerializeField, Tooltip("Преимущество на спасброске (2d20, лучший) только на последнем ранге.")]
         private bool _advantageOnMaxRank = true;
 
         [Header("Очки за действия")]
         [SerializeField] private ActionValue[] _values =
         {
-            new(StyleAction.Kill, "УБИЙСТВО", 25f),
-            new(StyleAction.AirKill, "УБИЙСТВО В ВОЗДУХЕ", 40f),
-            new(StyleAction.MultiKill, "МУЛЬТИКИЛЛ", 30f),
-            new(StyleAction.Ricochet, "РИКОШЕТ", 12f),
-            new(StyleAction.BoostedRicochet, "УСИЛЕННЫЙ РИКОШЕТ", 25f),
-            new(StyleAction.ChainJump, "ЦЕПЬ", 8f),
-            new(StyleAction.TeleportFinisher, "МОЛНИЕНОСНО", 35f),
-            new(StyleAction.StoneImpact, "КАМНЕПАД", 20f),
-            new(StyleAction.RocketJump, "РОКЕТДЖАМП", 15f),
-            new(StyleAction.AirCrystal, "КРИСТАЛЛ В ПОЛЁТЕ", 15f),
-            new(StyleAction.WallRun, "ПО СТЕНЕ", 6f),
-            new(StyleAction.WallToWall, "СО СТЕНЫ НА СТЕНУ", 14f),
-            new(StyleAction.HighSpeed, "НА СКОРОСТИ", 10f),
-            new(StyleAction.BackwardWalk, "ЗАДОМ НАПЕРЁД", 8f),
-            new(StyleAction.BackwardJump, "ПРЫЖОК СПИНОЙ", 12f),
-            new(StyleAction.BackwardWallRun, "СПИНОЙ ПО СТЕНЕ", 20f),
-            new(StyleAction.CoinShot, "ТРЮКОВОЙ ВЫСТРЕЛ", 35f),
+            new(StyleAction.Kill, 25f),
+            new(StyleAction.AirKill, 40f),
+            new(StyleAction.MultiKill, 30f),
+            new(StyleAction.Ricochet, 12f),
+            new(StyleAction.BoostedRicochet, 25f),
+            new(StyleAction.ChainJump, 8f),
+            new(StyleAction.TeleportFinisher, 35f),
+            new(StyleAction.StoneImpact, 20f),
+            new(StyleAction.RocketJump, 15f),
+            new(StyleAction.AirCrystal, 15f),
+            new(StyleAction.WallRun, 6f),
+            new(StyleAction.WallToWall, 14f),
+            new(StyleAction.HighSpeed, 10f),
+            new(StyleAction.BackwardWalk, 8f),
+            new(StyleAction.BackwardJump, 12f),
+            new(StyleAction.BackwardWallRun, 20f),
+            new(StyleAction.CoinShot, 35f),
         };
         [SerializeField, Min(0f), Tooltip("Каждый следующий выстрел в тот же камень даёт на столько больше (0.5 = x1.5, x2, x2.5…). Повторы тут не дешевеют.")]
         private float _coinStackBonus = 0.5f;
-        [SerializeField, Range(0f, 1f), Tooltip("Доля очков, если врага рядом не было (снаряд улетел в никуда).")]
-        private float _coinNoTargetShare = 0.25f;
         [SerializeField, Min(0f), Tooltip("Очков в секунду, пока бежим по стене (без ленты и комбо).")]
         private float _wallRunPerSecond = 4f;
         [Header("Спиной вперёд")]
@@ -115,10 +107,10 @@ namespace Game.Style
         [SerializeField, Tooltip("Ступени свежести сверху вниз: от Min и выше — этот множитель очков.")]
         private FreshnessTier[] _freshTiers =
         {
-            new(0.75f, 1.5f, "Свежо"),
-            new(0.45f, 1f, "Обычно"),
-            new(0.15f, 0.5f, "Приелось"),
-            new(0f, 0f, "Скучно"),
+            new(0.75f, 1.5f),
+            new(0.45f, 1f),
+            new(0.15f, 0.5f),
+            new(0f, 0f),
         };
 
         [Header("Скорость")]
@@ -182,7 +174,7 @@ namespace Game.Style
         public bool Advantage => _advantageOnMaxRank && Rank >= MaxRank && MaxRank > 0;
 
         /// <summary>Оценка ГМ-бога для текущего ранга («Эпично!»).</summary>
-        public string CurrentLine => _rankLines.Length > 0 ? _rankLines[Mathf.Clamp(Rank, 0, _rankLines.Length - 1)] : string.Empty;
+        public string CurrentLine => RankLine(Rank);
 
         /// <summary>Действие засчитано (то же, что идёт в EventBus).</summary>
         public event Action<StyleActionEvent> ActionScored;
@@ -220,7 +212,7 @@ namespace Game.Style
             EventBus.Subscribe<ExplosionEvent>(OnExplosion);
             EventBus.Subscribe<ManaCrystalEvent>(OnCrystal);
             EventBus.Subscribe<SpellCastEvent>(OnSpellCast);
-            EventBus.Subscribe<DeflectEvent>(OnDeflect);
+            EventBus.Subscribe<TrickshotHitEvent>(OnTrickshotHit);
             if (_health) _health.Hit += OnPlayerHit;
         }
 
@@ -234,7 +226,7 @@ namespace Game.Style
             EventBus.Unsubscribe<ExplosionEvent>(OnExplosion);
             EventBus.Unsubscribe<ManaCrystalEvent>(OnCrystal);
             EventBus.Unsubscribe<SpellCastEvent>(OnSpellCast);
-            EventBus.Unsubscribe<DeflectEvent>(OnDeflect);
+            EventBus.Unsubscribe<TrickshotHitEvent>(OnTrickshotHit);
             if (_health) _health.Hit -= OnPlayerHit;
         }
 
@@ -265,7 +257,7 @@ namespace Game.Style
             _killStreak = Time.time - _lastKillTime <= _multiKillWindow ? _killStreak + 1 : 1;
             _lastKillTime = Time.time;
             if (_killStreak >= 2)
-                Score(StyleAction.MultiKill, _killStreak switch { 2 => "ДВОЙНОЕ", 3 => "ТРОЙНОЕ", _ => "МУЛЬТИКИЛЛ x" + _killStreak }, _killStreak - 1);
+                Score(StyleAction.MultiKill, _killStreak switch { 2 => "DOUBLE KILL", 3 => "TRIPLE KILL", _ => "MULTIKILL x" + _killStreak }, _killStreak - 1);
         }
 
         private void OnRicochet(RicochetEvent e) => Score(e.Boost > 1f ? StyleAction.BoostedRicochet : StyleAction.Ricochet);
@@ -293,10 +285,10 @@ namespace Game.Style
         }
 
         /// <summary>Огонь/молния отразились от своего камня. Несколько выстрелов в один камень — всё дороже.</summary>
-        private void OnDeflect(DeflectEvent e)
+        private void OnTrickshotHit(TrickshotHitEvent e)
         {
             if (!IsMine(e.Owner)) return;
-            float scale = (1f + _coinStackBonus * (e.CountOnDeflector - 1)) * (e.HasTarget ? 1f : _coinNoTargetShare);
+            float scale = 1f + _coinStackBonus * (e.CountOnDeflector - 1);
             Score(StyleAction.CoinShot, null, scale, e.CountOnDeflector > 1 ? " x" + e.CountOnDeflector : null,
                 ignoreRepeats: e.CountOnDeflector > 1);
         }
@@ -408,13 +400,18 @@ namespace Game.Style
         public float GetFreshness(DamageType element) => _freshness.TryGetValue(element, out float value) ? value : 1f;
 
         /// <summary>Ступень свежести: множитель очков и подпись.</summary>
-        public FreshnessTier GetFreshnessTier(DamageType element)
+        public FreshnessTier GetFreshnessTier(DamageType element) =>
+            _freshTiers.Length > 0 ? _freshTiers[GetFreshnessIndex(element)] : new FreshnessTier(0f, 1f);
+
+        public int GetFreshnessIndex(DamageType element)
         {
             float fresh = GetFreshness(element);
-            foreach (FreshnessTier tier in _freshTiers)
-                if (fresh >= tier.Min) return tier;
-            return _freshTiers.Length > 0 ? _freshTiers[^1] : new FreshnessTier(0f, 1f, string.Empty);
+            for (int i = 0; i < _freshTiers.Length; i++)
+                if (fresh >= _freshTiers[i].Min) return i;
+            return Mathf.Max(0, _freshTiers.Length - 1);
         }
+
+        public string GetFreshnessLabel(DamageType element) => FreshnessLabel(GetFreshnessIndex(element));
 
         /// <summary>Держишь высокую скорость — очки капают, а каждые _speedSustainTime сек — запись в ленту.</summary>
         private void TrackSpeed(float dt)
@@ -453,7 +450,7 @@ namespace Game.Style
                 FreshnessTier tier = GetFreshnessTier(element);
                 freshMultiplier = tier.Multiplier;
                 if (freshMultiplier <= 0f) return; // ГМ-богу скучно — не засчитываем вовсе
-                if (!Mathf.Approximately(freshMultiplier, 1f)) suffix += $" ({tier.Label})";
+                if (!Mathf.Approximately(freshMultiplier, 1f)) suffix += $" ({GetFreshnessLabel(element)})";
             }
 
             float fatigue = 1f;
@@ -471,7 +468,7 @@ namespace Game.Style
             float points = value.Points * scale * fatigue * comboMultiplier * freshMultiplier;
             SetPoints(Points + points);
 
-            string label = (labelOverride ?? value.Label) + suffix;
+            string label = (labelOverride ?? ActionLabel(action)) + suffix;
             var evt = new StyleActionEvent(action, label, points, Combo);
             ActionScored?.Invoke(evt);
             EventBus.Raise(evt);
@@ -510,7 +507,7 @@ namespace Game.Style
 
             int previous = Rank;
             Rank = rank;
-            string line = _rankLines.Length > 0 ? _rankLines[Mathf.Clamp(rank, 0, _rankLines.Length - 1)] : string.Empty;
+            string line = RankLine(rank);
             var evt = new StyleRankChangedEvent(rank, previous, InspirationDie, Advantage, line);
             RankChanged?.Invoke(evt);
             EventBus.Raise(evt);
@@ -601,7 +598,7 @@ namespace Game.Style
             foreach (DamageType element in Elements)
             {
                 if (freshText.Length > 0) freshText.Append("  ");
-                freshText.Append(ElementShort(element)).Append(':').Append(GetFreshnessTier(element).Label);
+                freshText.Append(ElementShort(element)).Append(':').Append(GetFreshnessLabel(element));
             }
             GUI.Label(new Rect(x, y, width + 60f, line), freshText.ToString());
             y += line;
@@ -614,6 +611,47 @@ namespace Game.Style
                 y += line;
             }
         }
+
+        public static string ActionLabel(StyleAction action) => action switch
+        {
+            StyleAction.Kill => "KILL",
+            StyleAction.AirKill => "AIR KILL",
+            StyleAction.MultiKill => "MULTIKILL",
+            StyleAction.Ricochet => "RICOCHET",
+            StyleAction.BoostedRicochet => "BOOSTED RICOCHET",
+            StyleAction.ChainJump => "CHAIN",
+            StyleAction.TeleportFinisher => "THUNDERSTRIKE",
+            StyleAction.StoneImpact => "ROCKFALL",
+            StyleAction.RocketJump => "ROCKET JUMP",
+            StyleAction.AirCrystal => "AIR CRYSTAL",
+            StyleAction.WallRun => "WALLRUN",
+            StyleAction.WallToWall => "WALL TO WALL",
+            StyleAction.HighSpeed => "HIGH SPEED",
+            StyleAction.BackwardWalk => "MOONWALK",
+            StyleAction.BackwardJump => "BACKFLIP",
+            StyleAction.BackwardWallRun => "BACKWARD WALLRUN",
+            StyleAction.CoinShot => "TRICKSHOT",
+            _ => action.ToString().ToUpperInvariant(),
+        };
+
+        public static string RankLine(int rank) => rank switch
+        {
+            <= 0 => "Boring…",
+            1 => "Not bad.",
+            2 => "Curious!",
+            3 => "Epic!",
+            4 => "Legendary!",
+            5 => "Worthy of a hero!",
+            _ => "INSPIRED!",
+        };
+
+        private static string FreshnessLabel(int index) => index switch
+        {
+            0 => "Fresh",
+            1 => "Okay",
+            2 => "Stale",
+            _ => "Boring",
+        };
 
         private static string ElementShort(DamageType element) => element switch
         {
