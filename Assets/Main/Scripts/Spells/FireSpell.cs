@@ -19,6 +19,16 @@ namespace Game.Spells
             HitMask = Physics.DefaultRaycastLayers,
         };
 
+        [SerializeField, Tooltip("Заговор отражается от своего камня-«монетки» в ближайшего врага.")]
+        private bool _cantripUsesCoin = true;
+
+        protected override void CastCantrip()
+        {
+            ProjectileSettings settings = _cantripSettings;
+            settings.Redirectable |= _cantripUsesCoin;
+            Fire(_cantripProjectile, settings);
+        }
+
         protected override void CastSpell() => Fire(_fireball ? _fireball : _cantripProjectile, _fireballSettings);
 
         protected override bool CanCastSpell() => _fireball || _cantripProjectile;

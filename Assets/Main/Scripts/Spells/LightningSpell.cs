@@ -48,6 +48,17 @@ namespace Game.Spells
 
         private HealthComponent _target;
 
+        [Header("Монетка")]
+        [SerializeField, Tooltip("Заговор отражается от своего камня-«монетки» в ближайшего врага.")]
+        private bool _cantripUsesCoin = true;
+
+        protected override void CastCantrip()
+        {
+            ProjectileSettings settings = _cantripSettings;
+            settings.Redirectable |= _cantripUsesCoin;
+            Fire(_cantripProjectile, settings);
+        }
+
         protected override bool CanCastSpell()
         {
             _target = FindTarget();

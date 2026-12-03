@@ -36,6 +36,16 @@ namespace Game.Spells
         [Tooltip("Радиус поиска следующей цели.")] public float ChainRange;
         [Tooltip("Множитель урона на каждом перескоке.")] public float ChainDamageMultiplier;
 
+        [Header("Монетка (камень)")]
+        [Tooltip("Этот снаряд — «монетка»: другие снаряды (Redirectable), задев его, летят в ближайшего врага. Сам не исчезает.")]
+        public bool Deflector;
+        [Tooltip("Этот снаряд можно перенаправить, попав им в «монетку».")]
+        public bool Redirectable;
+        [Tooltip("Монетка: насколько легче в неё попасть (прибавка к радиусу), м.")] public float DeflectHitRadius;
+        [Tooltip("Монетка: радиус поиска врага.")] public float DeflectRange;
+        [Tooltip("Монетка: множитель урона перенаправленного снаряда.")] public float DeflectDamageMultiplier;
+        [Tooltip("Монетка: множитель скорости перенаправленного снаряда.")] public float DeflectSpeedMultiplier;
+
         public LayerMask HitMask;
 
         public static ProjectileSettings Default => new()
@@ -59,6 +69,28 @@ namespace Game.Spells
             Radius = radius;
             Type = type;
             OwnerLaunched = ownerLaunched;
+        }
+    }
+
+    /// <summary>Снаряд отразился от своего камня-«монетки» — для VFX, звука и очков стиля.</summary>
+    public readonly struct DeflectEvent
+    {
+        public readonly Vector3 Point;
+        public readonly Vector3 Target;
+        public readonly bool HasTarget;
+        /// <summary>Какой это по счёту снаряд, отражённый от этого камня (1, 2, 3…).</summary>
+        public readonly int CountOnDeflector;
+        public readonly DamageType Type;
+        public readonly GameObject Owner;
+
+        public DeflectEvent(Vector3 point, Vector3 target, bool hasTarget, int countOnDeflector, DamageType type, GameObject owner)
+        {
+            Point = point;
+            Target = target;
+            HasTarget = hasTarget;
+            CountOnDeflector = countOnDeflector;
+            Type = type;
+            Owner = owner;
         }
     }
 
@@ -104,6 +136,11 @@ namespace Game.Spells
         private Collider _homingTarget;
         private readonly HashSet<Component> _struck = new();
 
+        // Монетка
+        private static readonly List<Projectile> Deflectors = new();
+        private readonly HashSet<Projectile> _usedDeflectors = new();
+        private int _deflectCount;
+
         public event Action<Projectile, Vector3> Impact;
 
         public Vector3 Velocity => _velocity;
@@ -121,10 +158,15 @@ namespace Game.Spells
             _damage = settings.Damage;
             _homingTarget = null;
             _struck.Clear();
+            _usedDeflectors.Clear();
+            _deflectCount = 0;
             _dieAt = Time.time + Mathf.Max(0.05f, settings.Lifetime);
             _launched = true;
+            if (settings.Deflector && !Deflectors.Contains(this)) Deflectors.Add(this);
             Face();
         }
+
+        private void OnDisable() => Deflectors.Remove(this);
 
         private void Update()
         {
@@ -142,7 +184,17 @@ namespace Game.Spells
             float distance = step.magnitude;
             if (distance <= 0f) return;
 
-            if (TryHit(transform.position, step / distance, distance, out RaycastHit hit))
+            bool hitSomething = TryHit(transform.position, step / distance, distance, out RaycastHit hit);
+
+            // Монетка раньше стены/врага на этом шаге — отражаемся от неё.
+            if (_settings.Redirectable && TryHitDeflector(transform.position, step / distance, hitSomething ? hit.distance : distance,
+                    out Projectile deflector, out float along))
+            {
+                Deflect(deflector, transform.position + step / distance * along);
+                return;
+            }
+
+            if (hitSomething)
             {
                 OnHit(hit);
                 return;
@@ -342,11 +394,106 @@ namespace Game.Spells
                 _velocity = toTarget.normalized * _velocity.magnitude;
         }
 
+        // ── Монетка ─────────────────────────────────────────────────────────────
+
+        /// <summary>Ближайшая своя «монетка» на отрезке пути (ещё не использованная этим снарядом).</summary>
+        private bool TryHitDeflector(Vector3 origin, Vector3 direction, float maxDistance, out Projectile nearest, out float along)
+        {
+            nearest = null;
+            along = float.MaxValue;
+            for (int i = Deflectors.Count - 1; i >= 0; i--)
+            {
+                Projectile deflector = Deflectors[i];
+                if (!deflector || !deflector._launched)
+                {
+                    Deflectors.RemoveAt(i);
+                    continue;
+                }
+
+                if (deflector == this || deflector._owner != _owner || _usedDeflectors.Contains(deflector)) continue;
+
+                Vector3 center = deflector.transform.position;
+                float t = Mathf.Clamp(Vector3.Dot(center - origin, direction), 0f, maxDistance);
+                float reach = deflector._settings.Radius + _settings.Radius + deflector._settings.DeflectHitRadius;
+                if ((origin + direction * t - center).sqrMagnitude > reach * reach || t >= along) continue;
+
+                nearest = deflector;
+                along = t;
+            }
+
+            return nearest;
+        }
+
+        /// <summary>Отскок от монетки: летим в ближайшего видимого врага, сильнее и быстрее. Монетка остаётся.</summary>
+        private void Deflect(Projectile deflector, Vector3 point)
+        {
+            _usedDeflectors.Add(deflector);
+            int count = ++deflector._deflectCount;
+            Vector3 from = deflector.transform.position;
+            transform.position = from;
+
+            ProjectileSettings coin = deflector._settings;
+            float damageMultiplier = coin.DeflectDamageMultiplier > 0f ? coin.DeflectDamageMultiplier : 2f;
+            float speedMultiplier = coin.DeflectSpeedMultiplier > 0f ? coin.DeflectSpeedMultiplier : 1.3f;
+            float range = coin.DeflectRange > 0f ? coin.DeflectRange : 30f;
+
+            _damage *= damageMultiplier;
+            float speed = _velocity.magnitude * speedMultiplier;
+            _dieAt = Mathf.Max(_dieAt, Time.time + 1.5f); // хватит долететь
+            _bouncesLeft = Mathf.Max(_bouncesLeft, 1);
+
+            Collider target = FindEnemy(from, range);
+            Vector3 direction;
+            if (target)
+            {
+                _homingTarget = target;
+                direction = target.bounds.center - from;
+            }
+            else
+            {
+                // Врага нет — отскакиваем вверх-вбок, как от настоящей монетки.
+                _homingTarget = null;
+                direction = Vector3.Reflect(_velocity, Random.onUnitSphere);
+                direction.y = Mathf.Abs(direction.y);
+            }
+
+            if (direction.sqrMagnitude < 0.0001f) direction = Vector3.up;
+            _velocity = direction.normalized * speed;
+            Face();
+            EventBus.Raise(new DeflectEvent(from, target ? target.bounds.center : from + _velocity.normalized * 3f,
+                target, count, _settings.Type, _owner));
+        }
+
+        /// <summary>Ближайший живой видимый враг (команда Enemy) в радиусе.</summary>
+        private Collider FindEnemy(Vector3 from, float range)
+        {
+            int count = Physics.OverlapSphereNonAlloc(from, range, Overlaps, _settings.HitMask, QueryTriggerInteraction.Ignore);
+            Collider best = null;
+            float bestDistance = float.MaxValue;
+            for (int i = 0; i < count; i++)
+            {
+                Collider candidate = Overlaps[i];
+                if (IsOwner(candidate) || !Damage.TryGetHealth(candidate, out HealthComponent health) ||
+                    health.Team != Team.Enemy || !health.IsAlive || _struck.Contains(health))
+                    continue;
+
+                Vector3 center = candidate.bounds.center;
+                float distance = Vector3.Distance(from, center);
+                if (distance >= bestDistance || !Visible(from, center, health)) continue;
+
+                best = candidate;
+                bestDistance = distance;
+            }
+
+            return best;
+        }
+
         // ── Взрыв ───────────────────────────────────────────────────────────────
 
         private void Explode(Vector3 point)
         {
             _launched = false;
+            Deflectors.Remove(this);
             Impact?.Invoke(this, point);
 
             float radius = _settings.ExplosionRadius;

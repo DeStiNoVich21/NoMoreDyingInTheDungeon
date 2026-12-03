@@ -36,6 +36,24 @@ namespace Game.Style
             }
         }
 
+        [Serializable]
+        public struct FreshnessTier
+        {
+            [Range(0f, 1f)] public float Min;
+            [Min(0f)] public float Multiplier;
+            public string Label;
+
+            public FreshnessTier(float min, float multiplier, string label)
+            {
+                Min = min;
+                Multiplier = multiplier;
+                Label = label;
+            }
+        }
+
+        /// <summary>Стихии со свежестью (как оружие): одной и той же ГМ-богу быстро становится скучно.</summary>
+        public static readonly DamageType[] Elements = { DamageType.Fire, DamageType.Wind, DamageType.Stone, DamageType.Lightning };
+
         [Header("Ранги")]
         [SerializeField, Min(1f), Tooltip("Очков на один ранг.")]
         private float _pointsPerRank = 100f;
@@ -62,9 +80,47 @@ namespace Game.Style
             new(StyleAction.WallRun, "ПО СТЕНЕ", 6f),
             new(StyleAction.WallToWall, "СО СТЕНЫ НА СТЕНУ", 14f),
             new(StyleAction.HighSpeed, "НА СКОРОСТИ", 10f),
+            new(StyleAction.BackwardWalk, "ЗАДОМ НАПЕРЁД", 8f),
+            new(StyleAction.BackwardJump, "ПРЫЖОК СПИНОЙ", 12f),
+            new(StyleAction.BackwardWallRun, "СПИНОЙ ПО СТЕНЕ", 20f),
+            new(StyleAction.CoinShot, "ТРЮКОВОЙ ВЫСТРЕЛ", 35f),
         };
+        [SerializeField, Min(0f), Tooltip("Каждый следующий выстрел в тот же камень даёт на столько больше (0.5 = x1.5, x2, x2.5…). Повторы тут не дешевеют.")]
+        private float _coinStackBonus = 0.5f;
+        [SerializeField, Range(0f, 1f), Tooltip("Доля очков, если врага рядом не было (снаряд улетел в никуда).")]
+        private float _coinNoTargetShare = 0.25f;
         [SerializeField, Min(0f), Tooltip("Очков в секунду, пока бежим по стене (без ленты и комбо).")]
         private float _wallRunPerSecond = 4f;
+        [Header("Спиной вперёд")]
+        [SerializeField, Range(-1f, 0f), Tooltip("Движение «спиной»: косинус между скоростью и взглядом не больше этого (-0.5 = отвернулся больше чем на 120°).")]
+        private float _backwardDot = -0.5f;
+        [SerializeField, Min(0f), Tooltip("Минимальная скорость, чтобы движение спиной засчитывалось.")]
+        private float _backwardMinSpeed = 3f;
+        [SerializeField, Min(0f), Tooltip("Очков в секунду за ходьбу/бег спиной по земле.")]
+        private float _backwardPerSecond = 3f;
+        [SerializeField, Min(0f), Tooltip("Доп. очков в секунду за бег спиной по стене (сверх обычного стенрана).")]
+        private float _backwardWallPerSecond = 6f;
+        [SerializeField, Min(0.1f), Tooltip("Каждые столько секунд спиной — запись в ленту.")]
+        private float _backwardSustainTime = 2.5f;
+
+        [Header("Свежесть стихий")]
+        [SerializeField, Range(0f, 1f), Tooltip("Сколько свежести стихии съедает выстрел заговором.")]
+        private float _freshCantripCost = 0.05f;
+        [SerializeField, Range(0f, 1f), Tooltip("Сколько свежести съедает заклинание.")]
+        private float _freshSpellCost = 0.2f;
+        [SerializeField, Min(0f), Tooltip("Восстановление свежести в секунду у стихий, которыми сейчас не пользуемся.")]
+        private float _freshRecovery = 0.12f;
+        [SerializeField, Min(0f), Tooltip("Стихия начинает восстанавливаться через столько секунд после последнего каста.")]
+        private float _freshRecoverDelay = 1f;
+        [SerializeField, Tooltip("Ступени свежести сверху вниз: от Min и выше — этот множитель очков.")]
+        private FreshnessTier[] _freshTiers =
+        {
+            new(0.75f, 1.5f, "Свежо"),
+            new(0.45f, 1f, "Обычно"),
+            new(0.15f, 0.5f, "Приелось"),
+            new(0f, 0f, "Скучно"),
+        };
+
         [Header("Скорость")]
         [SerializeField, Min(0f), Tooltip("С этой горизонтальной скорости ГМ-бог начинает ценить темп. Обычный бег ~7.")]
         private float _speedThreshold = 16f;
@@ -141,6 +197,9 @@ namespace Game.Style
         private int _killStreak;
         private MovementState _previousState;
         private float _speedTimer;
+        private float _backwardTimer;
+        private readonly Dictionary<DamageType, float> _freshness = new();
+        private readonly Dictionary<DamageType, float> _lastCast = new();
         private bool _wallChain;
 
         private void Awake()
@@ -148,6 +207,7 @@ namespace Game.Style
             _movement = GetComponent<Movement>();
             _health = GetComponent<HealthComponent>();
             foreach (ActionValue value in _values) _table[value.Action] = value;
+            ResetFreshness();
         }
 
         private void OnEnable()
@@ -159,6 +219,8 @@ namespace Game.Style
             EventBus.Subscribe<StoneImpactEvent>(OnStoneImpact);
             EventBus.Subscribe<ExplosionEvent>(OnExplosion);
             EventBus.Subscribe<ManaCrystalEvent>(OnCrystal);
+            EventBus.Subscribe<SpellCastEvent>(OnSpellCast);
+            EventBus.Subscribe<DeflectEvent>(OnDeflect);
             if (_health) _health.Hit += OnPlayerHit;
         }
 
@@ -171,6 +233,8 @@ namespace Game.Style
             EventBus.Unsubscribe<StoneImpactEvent>(OnStoneImpact);
             EventBus.Unsubscribe<ExplosionEvent>(OnExplosion);
             EventBus.Unsubscribe<ManaCrystalEvent>(OnCrystal);
+            EventBus.Unsubscribe<SpellCastEvent>(OnSpellCast);
+            EventBus.Unsubscribe<DeflectEvent>(OnDeflect);
             if (_health) _health.Hit -= OnPlayerHit;
         }
 
@@ -179,6 +243,7 @@ namespace Game.Style
             float dt = Time.deltaTime;
             TrackMovement(dt);
             TrackSpeed(dt);
+            RecoverFreshness(dt);
             RecoverRepeats(dt);
 
             if (Time.time - _lastActionTime > _comboWindow) Combo = 0;
@@ -195,7 +260,7 @@ namespace Game.Style
         {
             if (!IsMine(e.Hit.Attacker)) return;
 
-            Score(Airborne ? StyleAction.AirKill : StyleAction.Kill);
+            Score(Airborne ? StyleAction.AirKill : StyleAction.Kill, element: e.Hit.Type);
 
             _killStreak = Time.time - _lastKillTime <= _multiKillWindow ? _killStreak + 1 : 1;
             _lastKillTime = Time.time;
@@ -207,24 +272,33 @@ namespace Game.Style
 
         private void OnChainJump(ChainJumpEvent e)
         {
-            if (e.HasTarget) Score(StyleAction.ChainJump, null, 1f, " x" + e.JumpIndex);
+            if (e.HasTarget) Score(StyleAction.ChainJump, null, 1f, " x" + e.JumpIndex, DamageType.Lightning);
         }
 
         private void OnTeleport(LightningTeleportEvent e)
         {
-            if (e.Killed) Score(StyleAction.TeleportFinisher);
+            if (e.Killed) Score(StyleAction.TeleportFinisher, element: DamageType.Lightning);
         }
 
         private void OnStoneImpact(StoneImpactEvent e)
         {
             if (e.FallHeight < _stoneMinHeight && e.TargetsHit == 0) return;
             float scale = Mathf.Clamp(e.FallHeight / 6f, 0.5f, 2f) + e.TargetsHit * 0.5f;
-            Score(StyleAction.StoneImpact, null, scale);
+            Score(StyleAction.StoneImpact, null, scale, element: DamageType.Stone);
         }
 
         private void OnExplosion(ExplosionEvent e)
         {
-            if (e.OwnerLaunched) Score(StyleAction.RocketJump);
+            if (e.OwnerLaunched) Score(StyleAction.RocketJump, element: e.Type);
+        }
+
+        /// <summary>Огонь/молния отразились от своего камня. Несколько выстрелов в один камень — всё дороже.</summary>
+        private void OnDeflect(DeflectEvent e)
+        {
+            if (!IsMine(e.Owner)) return;
+            float scale = (1f + _coinStackBonus * (e.CountOnDeflector - 1)) * (e.HasTarget ? 1f : _coinNoTargetShare);
+            Score(StyleAction.CoinShot, null, scale, e.CountOnDeflector > 1 ? " x" + e.CountOnDeflector : null,
+                ignoreRepeats: e.CountOnDeflector > 1);
         }
 
         private void OnCrystal(ManaCrystalEvent e)
@@ -246,11 +320,20 @@ namespace Game.Style
             MovementState state = _movement.State;
             bool wallRun = state == MovementState.WallRun;
 
+            bool backward = MovingBackward;
+
             if (wallRun && _previousState != MovementState.WallRun)
             {
                 Score(_wallChain ? StyleAction.WallToWall : StyleAction.WallRun);
+                if (backward) Score(StyleAction.BackwardWallRun);
                 _wallChain = true;
             }
+
+            // Прыжок спиной: только что оттолкнулись (с земли или со стены), летим спиной вперёд.
+            if (state == MovementState.Jumping && _previousState is not (MovementState.Jumping or MovementState.Falling) && backward)
+                Score(StyleAction.BackwardJump);
+
+            TrackBackward(dt, state, backward);
 
             if (state is MovementState.Idle or MovementState.Walking or MovementState.Sliding && !_movement.IsInAir)
                 _wallChain = false;
@@ -259,6 +342,78 @@ namespace Game.Style
                 SetPoints(Points + _wallRunPerSecond * dt);
 
             _previousState = state;
+        }
+
+        /// <summary>Скорость направлена спиной вперёд относительно взгляда.</summary>
+        private bool MovingBackward
+        {
+            get
+            {
+                Vector3 velocity = _movement.Velocity;
+                velocity.y = 0f;
+                if (velocity.magnitude < Mathf.Max(0.01f, _backwardMinSpeed)) return false;
+                Vector3 forward = Vector3.ProjectOnPlane(transform.forward, Vector3.up).normalized;
+                return Vector3.Dot(velocity.normalized, forward) <= _backwardDot;
+            }
+        }
+
+        /// <summary>Идём или бежим по стене спиной: очки капают, периодически — запись в ленту.</summary>
+        private void TrackBackward(float dt, MovementState state, bool backward)
+        {
+            bool onWall = state == MovementState.WallRun;
+            bool onGround = state is MovementState.Walking or MovementState.Sliding;
+            if (!backward || !(onWall || onGround))
+            {
+                _backwardTimer = 0f;
+                return;
+            }
+
+            SetPoints(Points + (onWall ? _backwardWallPerSecond : _backwardPerSecond) * dt);
+
+            _backwardTimer += dt;
+            if (_backwardTimer < _backwardSustainTime) return;
+            _backwardTimer = 0f;
+            Score(onWall ? StyleAction.BackwardWallRun : StyleAction.BackwardWalk);
+        }
+
+        // ── Свежесть ────────────────────────────────────────────────────────────
+
+        private void OnSpellCast(SpellCastEvent e)
+        {
+            if (!e.Spell) return;
+            DamageType element = e.Spell.Element;
+            if (!_freshness.TryGetValue(element, out float fresh)) return;
+
+            float cost = e.Mode == SpellMode.Spell ? _freshSpellCost : _freshCantripCost;
+            _freshness[element] = Mathf.Max(0f, fresh - cost);
+            _lastCast[element] = Time.time;
+        }
+
+        private void RecoverFreshness(float dt)
+        {
+            foreach (DamageType element in Elements)
+            {
+                if (_lastCast.TryGetValue(element, out float last) && Time.time - last < _freshRecoverDelay) continue;
+                _freshness[element] = Mathf.Min(1f, _freshness[element] + _freshRecovery * dt);
+            }
+        }
+
+        private void ResetFreshness()
+        {
+            foreach (DamageType element in Elements) _freshness[element] = 1f;
+            _lastCast.Clear();
+        }
+
+        /// <summary>Свежесть стихии 0..1 (1 — не надоела). Для HUD.</summary>
+        public float GetFreshness(DamageType element) => _freshness.TryGetValue(element, out float value) ? value : 1f;
+
+        /// <summary>Ступень свежести: множитель очков и подпись.</summary>
+        public FreshnessTier GetFreshnessTier(DamageType element)
+        {
+            float fresh = GetFreshness(element);
+            foreach (FreshnessTier tier in _freshTiers)
+                if (fresh >= tier.Min) return tier;
+            return _freshTiers.Length > 0 ? _freshTiers[^1] : new FreshnessTier(0f, 1f, string.Empty);
         }
 
         /// <summary>Держишь высокую скорость — очки капают, а каждые _speedSustainTime сек — запись в ленту.</summary>
@@ -285,19 +440,35 @@ namespace Game.Style
         // ── Подсчёт ─────────────────────────────────────────────────────────────
 
         /// <summary>Засчитывает действие: база × усталость от повторов × комбо.</summary>
-        public void Score(StyleAction action, string labelOverride = null, float scale = 1f, string suffix = null)
+        /// <param name="element">Стихия действия — очки умножаются на её свежесть. Generic и прочие — без свежести.</param>
+        /// <param name="ignoreRepeats">Не учитывать и не копить усталость от повтора (серия в одну цель).</param>
+        public void Score(StyleAction action, string labelOverride = null, float scale = 1f, string suffix = null,
+            DamageType element = DamageType.Generic, bool ignoreRepeats = false)
         {
             if (!_table.TryGetValue(action, out ActionValue value) || value.Points <= 0f || scale <= 0f) return;
 
-            _repeats.TryGetValue(action, out float repeats);
-            float fatigue = Mathf.Pow(_repeatMultiplier, repeats);
-            _repeats[action] = repeats + 1f;
+            float freshMultiplier = 1f;
+            if (_freshness.ContainsKey(element))
+            {
+                FreshnessTier tier = GetFreshnessTier(element);
+                freshMultiplier = tier.Multiplier;
+                if (freshMultiplier <= 0f) return; // ГМ-богу скучно — не засчитываем вовсе
+                if (!Mathf.Approximately(freshMultiplier, 1f)) suffix += $" ({tier.Label})";
+            }
+
+            float fatigue = 1f;
+            if (!ignoreRepeats)
+            {
+                _repeats.TryGetValue(action, out float repeats);
+                fatigue = Mathf.Pow(_repeatMultiplier, repeats);
+                _repeats[action] = repeats + 1f;
+            }
 
             Combo = Time.time - _lastActionTime <= _comboWindow ? Combo + 1 : 1;
             _lastActionTime = Time.time;
             float comboMultiplier = 1f + Mathf.Min((Combo - 1) * _comboStep, _comboMaxBonus);
 
-            float points = value.Points * scale * fatigue * comboMultiplier;
+            float points = value.Points * scale * fatigue * comboMultiplier * freshMultiplier;
             SetPoints(Points + points);
 
             string label = (labelOverride ?? value.Label) + suffix;
@@ -370,6 +541,7 @@ namespace Game.Style
             _killStreak = 0;
             _wallChain = false;
             _repeats.Clear();
+            ResetFreshness();
             SetPoints(0f);
         }
 
@@ -425,6 +597,15 @@ namespace Game.Style
                 y += height;
             }
 
+            var freshText = new System.Text.StringBuilder();
+            foreach (DamageType element in Elements)
+            {
+                if (freshText.Length > 0) freshText.Append("  ");
+                freshText.Append(ElementShort(element)).Append(':').Append(GetFreshnessTier(element).Label);
+            }
+            GUI.Label(new Rect(x, y, width + 60f, line), freshText.ToString());
+            y += line;
+
             for (int i = _feed.Count - 1; i >= 0; i--)
                 if (Time.unscaledTime > _feed[i].Until) _feed.RemoveAt(i);
             foreach (FeedLine feed in _feed)
@@ -433,5 +614,14 @@ namespace Game.Style
                 y += line;
             }
         }
+
+        private static string ElementShort(DamageType element) => element switch
+        {
+            DamageType.Fire => "Огонь",
+            DamageType.Wind => "Ветер",
+            DamageType.Stone => "Камень",
+            DamageType.Lightning => "Молния",
+            _ => element.ToString(),
+        };
     }
 }

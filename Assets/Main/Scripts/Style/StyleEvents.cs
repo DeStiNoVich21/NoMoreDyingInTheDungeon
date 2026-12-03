@@ -16,6 +16,10 @@ namespace Game.Style
         WallRun,
         WallToWall,
         HighSpeed,
+        BackwardWalk,
+        BackwardJump,
+        BackwardWallRun,
+        CoinShot,
     }
 
     /// <summary>Действие засчитано — для ленты «+RICOCHET x3» в HUD и звука.</summary>

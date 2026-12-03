@@ -56,6 +56,18 @@ namespace Game.Spells
         [SerializeField, Min(0.1f), Tooltip("С какой высоты отскок максимальный, м.")]
         private float _bounceFullHeight = 12f;
 
+        [Header("Монетка (заговор)")]
+        [SerializeField, Tooltip("Камень заговора — «монетка»: огонь и молния, попав в него, летят в ближайшего врага.")]
+        private bool _cantripIsCoin = true;
+        [SerializeField, Min(0f), Tooltip("Насколько легче попасть в камень, м (прибавка к радиусу).")]
+        private float _coinHitRadius = 0.35f;
+        [SerializeField, Min(1f), Tooltip("Радиус поиска врага от камня.")]
+        private float _coinRange = 30f;
+        [SerializeField, Min(1f), Tooltip("Множитель урона отражённого снаряда.")]
+        private float _coinDamageMultiplier = 2f;
+        [SerializeField, Min(0.1f), Tooltip("Множитель скорости отражённого снаряда.")]
+        private float _coinSpeedMultiplier = 1.3f;
+
         [Header("Заряд рикошета")]
         [SerializeField, Min(1f), Tooltip("Во сколько раз сильнее следующий рикошет от стены. 1 — без заряда.")]
         private float _ricochetBoost = 1.4f;
@@ -75,6 +87,21 @@ namespace Game.Spells
         private void Start() => _controller = System ? System.Movement.GetComponent<CharacterController>() : null;
 
         protected override bool CanCastSpell() => !IsStone && !_controller.isGrounded;
+
+        protected override void CastCantrip()
+        {
+            ProjectileSettings settings = _cantripSettings;
+            if (_cantripIsCoin)
+            {
+                settings.Deflector = true;
+                settings.DeflectHitRadius = _coinHitRadius;
+                settings.DeflectRange = _coinRange;
+                settings.DeflectDamageMultiplier = _coinDamageMultiplier;
+                settings.DeflectSpeedMultiplier = _coinSpeedMultiplier;
+            }
+
+            Fire(_cantripProjectile, settings);
+        }
 
         protected override void CastSpell()
         {
