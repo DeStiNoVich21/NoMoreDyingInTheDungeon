@@ -11,11 +11,11 @@ namespace Game.Enemies
         private Transform _eye;
         [SerializeField, Min(0f)] private float _eyeHeight = 1.4f;
         [SerializeField, Min(0f), Tooltip("Дальность, с которой враг может впервые заметить игрока.")]
-        private float _viewDistance = 18f;
-        [SerializeField, Range(1f, 360f), Tooltip("Угол обзора, пока враг спокоен. Заметив игрока, видит во все стороны.")]
-        private float _viewAngle = 120f;
+        private float _viewDistance = 15f;
+        [SerializeField, Range(1f, 360f), Tooltip("Угол обзора, пока враг спокоен. 360 — видит во все стороны.")]
+        private float _viewAngle = 360f;
         [SerializeField, Min(0f), Tooltip("Дальность, на которой встревоженный враг продолжает видеть игрока.")]
-        private float _trackDistance = 28f;
+        private float _trackDistance = 20f;
         [SerializeField, Min(0.02f), Tooltip("Как часто проверять видимость, сек.")]
         private float _checkInterval = 0.1f;
         [SerializeField, Tooltip("Что закрывает обзор: стены, пол, колонны.")]
@@ -123,10 +123,13 @@ namespace Game.Enemies
             Vector3 eye = EyePosition;
             Gizmos.color = new Color(1f, 0.9f, 0.2f, 0.6f);
             Gizmos.DrawWireSphere(transform.position, _viewDistance);
-            Vector3 left = Quaternion.Euler(0f, -_viewAngle * 0.5f, 0f) * transform.forward;
-            Vector3 right = Quaternion.Euler(0f, _viewAngle * 0.5f, 0f) * transform.forward;
-            Gizmos.DrawRay(eye, left * _viewDistance);
-            Gizmos.DrawRay(eye, right * _viewDistance);
+            if (_viewAngle < 360f)
+            {
+                Vector3 left = Quaternion.Euler(0f, -_viewAngle * 0.5f, 0f) * transform.forward;
+                Vector3 right = Quaternion.Euler(0f, _viewAngle * 0.5f, 0f) * transform.forward;
+                Gizmos.DrawRay(eye, left * _viewDistance);
+                Gizmos.DrawRay(eye, right * _viewDistance);
+            }
             if (!Aware) return;
             Gizmos.color = Color.red;
             Gizmos.DrawLine(eye, LastSeenPosition);

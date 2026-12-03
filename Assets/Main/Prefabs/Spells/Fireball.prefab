@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 8962810741036338627}
   - component: {fileID: 4278199528832490670}
   - component: {fileID: 1488019950809431488}
+  - component: {fileID: 4055147113383126078}
   m_Layer: 0
   m_Name: Fireball
   m_TagString: Untagged
@@ -67,7 +68,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 8db5a9abde1b27c40b92986a40c4a683, type: 2}
+  - {fileID: 2100000, guid: 54cbce06935787f498bc15484d6c862f, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -103,3 +104,21 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6c32a8c1ed1afd147b2c7117f3e44d90, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Game.Spells.Projectile
+--- !u!114 &4055147113383126078
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8422752006701534944}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1e080959d854f0744920ffcb2f1a068e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Spells.ProjectileVfx
+  _trailPrefab: {fileID: 2613462060424995206, guid: 101a8868c1adc5b40bdaf7526f47b7b5, type: 3}
+  _trailWidth: 1.2
+  _trailTime: 0.3
+  _impactPrefab: {fileID: 5627696518775099638, guid: 00dd6efc06d3d904f8c54712b85f5042, type: 3}
+  _impactScale: 2
+  _impactLifetime: 2

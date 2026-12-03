@@ -194,6 +194,7 @@ MonoBehaviour:
   _feedMax: 5
   _throwResultHold: 2.5
   _barSpeed: 2.5
+  _speedForColor: 26
 --- !u!1 &3446844649970041753
 GameObject:
   m_ObjectHideFlags: 0
@@ -679,6 +680,7 @@ GameObject:
   - component: {fileID: 61699553535708281}
   - component: {fileID: 3990048529101515219}
   - component: {fileID: 7220199768780602772}
+  - component: {fileID: 7661798502077481621}
   m_Layer: 0
   m_Name: Spells
   m_TagString: Untagged
@@ -830,6 +832,7 @@ MonoBehaviour:
   _dashSpeed: 24
   _dashTime: 0.2
   _maxPitch: 35
+  _maxUpSpeed: 6
   _exitSpeed: 0.75
   _useMoveInput: 0
   _pellets: 7
@@ -892,8 +895,8 @@ MonoBehaviour:
   _maxFallTime: 3
   _invulnerable: 1
   _impactRadius: 3.5
-  _impactDamage: 2
-  _impactEdge: 0.5
+  _impactDamage: 3
+  _impactEdge: 1
   _impactMask:
     serializedVersion: 2
     m_Bits: 379
@@ -968,6 +971,31 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 379
   _cantripUsesCoin: 1
+--- !u!114 &7661798502077481621
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7103806968321467431}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23661fdd62081c649828a9fa51a83f97, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Spells.StoneImpactVfx
+  _dustCount: 36
+  _dustColor: {r: 0.62, g: 0.6, b: 0.56, a: 0.8}
+  _dustSize: 1.2
+  _dustLifetime: 0.9
+  _chunkCount: 14
+  _chunkColor: {r: 0.35, g: 0.33, b: 0.3, a: 1}
+  _chunkSize: 0.18
+  _crackScale: 0.8
+  _crackLifetime: 5
+  _crackFade: 1.5
+  _groundMask:
+    serializedVersion: 2
+    m_Bits: 4294967291
 --- !u!1 &7938759819557112726
 GameObject:
   m_ObjectHideFlags: 0

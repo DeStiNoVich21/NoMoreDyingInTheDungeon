@@ -12,6 +12,8 @@ GameObject:
   - component: {fileID: 8357787347196315381}
   - component: {fileID: 4208411202568442524}
   - component: {fileID: 1742363929399292061}
+  - component: {fileID: 3234140014938781745}
+  - component: {fileID: 359633590719276485}
   m_Layer: 0
   m_Name: Stone Pebble
   m_TagString: Untagged
@@ -67,7 +69,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: d0a071ffdbbbb0242b60be4a976d0bad, type: 2}
+  - {fileID: 2100000, guid: df943994fe4d5a444acf33b54b03ddbb, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -103,3 +105,35 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6c32a8c1ed1afd147b2c7117f3e44d90, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Game.Spells.Projectile
+--- !u!114 &3234140014938781745
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5364673131899584996}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1e080959d854f0744920ffcb2f1a068e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Spells.ProjectileVfx
+  _trailPrefab: {fileID: 8475491197590333196, guid: dc0d32e4741335241afdd5ebfb8bf32a, type: 3}
+  _trailWidth: 0.6
+  _trailTime: 0.25
+  _impactPrefab: {fileID: 5627696518775099638, guid: 543d521d2176ace4aba4667ddca92d97, type: 3}
+  _impactScale: 0.5
+  _impactLifetime: 2
+--- !u!114 &359633590719276485
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5364673131899584996}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 358b2dc60f2773945ac7d32323819c26, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Spells.RandomShaderSeed
+  _property: _Seed
+  _range: {x: 0, y: 100}
