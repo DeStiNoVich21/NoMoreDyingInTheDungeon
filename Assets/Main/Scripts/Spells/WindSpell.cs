@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Game.Spells
 {
     /// <summary>
-    /// Ветер. Заговор — быстрые порывы, рикошетят от стен. Заклинание — мгновенный дэш по взгляду.
+    /// Ветер. Заговор — «дробовик»: веер коротких порывов, сильно отбрасывает, без рикошета. Заклинание — мгновенный дэш по взгляду.
     /// Пока дэш идёт, скорость держится, гравитации нет. Врезался в стену на скорости — Ricochet отбивает и дэш заканчивается.
     /// </summary>
     public sealed class WindSpell : BasicSpell
@@ -20,6 +20,12 @@ namespace Game.Spells
         private float _exitSpeed = 0.75f;
         [SerializeField, Tooltip("Дэш по направлению ввода (WASD), если он есть; иначе по взгляду.")]
         private bool _useMoveInput = false;
+
+        [Header("Дробовик (заговор)")]
+        [SerializeField, Min(1), Tooltip("Сколько порывов в одном выстреле.")]
+        private int _pellets = 7;
+        [SerializeField, Range(0f, 45f), Tooltip("Разброс веера, градусы от центра прицела.")]
+        private float _spread = 9f;
 
         [Header("Заряд рикошета")]
         [SerializeField, Min(1f), Tooltip("Во сколько раз сильнее рикошет, если дэш врежется в стену. 1 — без заряда.")]
@@ -44,6 +50,23 @@ namespace Game.Spells
         private void OnDestroy()
         {
             if (_ricochet) _ricochet.Ricocheted -= OnRicochet;
+        }
+
+        protected override void CastCantrip()
+        {
+            Transform aim = System.Aim;
+            for (int i = 0; i < _pellets; i++)
+            {
+                // Первый — точно в прицел, остальные — равномерно по кругу разброса.
+                Vector3 direction = aim.forward;
+                if (i > 0)
+                {
+                    Vector2 offset = Random.insideUnitCircle * _spread;
+                    direction = aim.rotation * Quaternion.Euler(-offset.y, offset.x, 0f) * Vector3.forward;
+                }
+
+                Fire(_cantripProjectile, _cantripSettings, direction);
+            }
         }
 
         protected override void CastSpell()

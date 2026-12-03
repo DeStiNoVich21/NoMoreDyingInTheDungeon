@@ -155,7 +155,7 @@ Transform:
   m_GameObject: {fileID: 3446844649970041753}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.43, y: 0.35000002, z: 0}
+  m_LocalPosition: {x: 0, y: 0.35000002, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -189,7 +189,7 @@ MonoBehaviour:
   Lens:
     FieldOfView: 40
     OrthographicSize: 10
-    NearClipPlane: 0.1
+    NearClipPlane: 0.05
     FarClipPlane: 5000
     Dutch: 0
     ModeOverride: 0
@@ -287,7 +287,7 @@ Camera:
     y: 0
     width: 1
     height: 1
-  near clip plane: 0.3
+  near clip plane: 0.05
   far clip plane: 1000
   field of view: 60.000004
   orthographic: 0
@@ -400,6 +400,22 @@ MonoBehaviour:
   slideFovStartSpeed: 5
   slideFovFullSpeed: 18
   landingStrength: 0.075
+  _bobAmplitude: 0.045
+  _bobSideAmplitude: 0.025
+  _bobRoll: 0.6
+  _bobStepLength: 2.2
+  _bobFullSpeed: 8
+  _wallRunBobScale: 0.6
+  _bobBlendSpeed: 10
+  _wallCameraOffset: 0.25
+  _wallOffsetSpeed: 8
+  _collisionMask:
+    serializedVersion: 2
+    m_Bits: 4294967291
+  _cameraRadius: 0.15
+  _minWallDistance: 0.35
+  _maxPushBack: 0.35
+  _pushBackSpeed: 20
 --- !u!114 &9146511066200278708
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -528,7 +544,7 @@ Transform:
   m_GameObject: {fileID: 4652328810543773342}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.43, y: 0.35, z: 0}
+  m_LocalPosition: {x: 0, y: 0.35, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -560,7 +576,7 @@ MonoBehaviour:
   Lens:
     FieldOfView: 60.000004
     OrthographicSize: 5
-    NearClipPlane: 0.3
+    NearClipPlane: 0.05
     FarClipPlane: 1000
     Dutch: 0
     ModeOverride: 0
@@ -629,20 +645,28 @@ MonoBehaviour:
   _color: {r: 1, g: 0.45, b: 0.1, a: 1}
   _manaCost: 1
   _spellCooldown: 1.75
-  _cantripCooldown: 0.35
+  _cantripCooldown: 0.11
+  _cantripAutoFire: 0
   _cantripProjectile: {fileID: 8198208289577860883, guid: 981cffc0cc33b284b9e3e398fb063f5b, type: 3}
   _cantripSettings:
-    Speed: 45
+    Speed: 65
     Gravity: 0
     Radius: 0.12
     Damage: 1
     Type: 4
     Lifetime: 2
-    Bounces: 0
-    ExplosionRadius: 1.2
-    ExplosionDamage: 1
+    Bounces: 2
+    Knockback: 1.5
+    KnockbackLift: 0
+    ExplosionRadius: 0
+    ExplosionDamage: 0
     ExplosionEdge: 0.5
+    ExplosionKnockback: 0
     SelfKnockback: 0
+    ExplodeOnFloor: 0
+    ChainCount: 0
+    ChainRange: 10
+    ChainDamageMultiplier: 0.7
     HitMask:
       serializedVersion: 2
       m_Bits: 4294967035
@@ -655,13 +679,20 @@ MonoBehaviour:
     Type: 4
     Lifetime: 3
     Bounces: 0
+    Knockback: 0
+    KnockbackLift: 0
     ExplosionRadius: 4
     ExplosionDamage: 2
     ExplosionEdge: 0.5
-    SelfKnockback: 17
+    ExplosionKnockback: 0
+    SelfKnockback: 25
+    ExplodeOnFloor: 0
+    ChainCount: 0
+    ChainRange: 0
+    ChainDamageMultiplier: 0
     HitMask:
       serializedVersion: 2
-      m_Bits: 4294967035
+      m_Bits: 123
 --- !u!114 &61699553535708281
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -679,20 +710,28 @@ MonoBehaviour:
   _color: {r: 0.6, g: 1, b: 0.85, a: 1}
   _manaCost: 1
   _spellCooldown: 0.6
-  _cantripCooldown: 0.2
+  _cantripCooldown: 0.75
+  _cantripAutoFire: 0
   _cantripProjectile: {fileID: 7540649021473425180, guid: 23ddda08adccff444a4b0e1a3cd6ad0b, type: 3}
   _cantripSettings:
-    Speed: 70
+    Speed: 45
     Gravity: 0
-    Radius: 0.08
-    Damage: 1
+    Radius: 0.2
+    Damage: 0.4
     Type: 5
-    Lifetime: 1.5
-    Bounces: 2
+    Lifetime: 0.22
+    Bounces: 0
+    Knockback: 2.5
+    KnockbackLift: 0.8
     ExplosionRadius: 0
     ExplosionDamage: 0
     ExplosionEdge: 0.5
+    ExplosionKnockback: 0
     SelfKnockback: 0
+    ExplodeOnFloor: 0
+    ChainCount: 0
+    ChainRange: 10
+    ChainDamageMultiplier: 0.7
     HitMask:
       serializedVersion: 2
       m_Bits: 4294967035
@@ -701,6 +740,8 @@ MonoBehaviour:
   _maxPitch: 35
   _exitSpeed: 0.75
   _useMoveInput: 0
+  _pellets: 7
+  _spread: 9
   _ricochetBoost: 2.5
   _ricochetBoostTime: 0.4
   _ricochetLift: 8
@@ -721,20 +762,28 @@ MonoBehaviour:
   _color: {r: 0.6, g: 0.55, b: 0.5, a: 1}
   _manaCost: 1
   _spellCooldown: 0.6
-  _cantripCooldown: 0.6
+  _cantripCooldown: 0.85
+  _cantripAutoFire: 1
   _cantripProjectile: {fileID: 1742363929399292061, guid: 355b808c05d67fc439a6e630e174537b, type: 3}
   _cantripSettings:
-    Speed: 32
-    Gravity: 14
-    Radius: 0.2
+    Speed: 22
+    Gravity: 22
+    Radius: 0.4
     Damage: 2
     Type: 6
-    Lifetime: 3
-    Bounces: 0
-    ExplosionRadius: 0
-    ExplosionDamage: 0
-    ExplosionEdge: 0.5
+    Lifetime: 4
+    Bounces: 2
+    Knockback: 6
+    KnockbackLift: 2
+    ExplosionRadius: 3
+    ExplosionDamage: 1.5
+    ExplosionEdge: 0.4
+    ExplosionKnockback: 8
     SelfKnockback: 0
+    ExplodeOnFloor: 1
+    ChainCount: 0
+    ChainRange: 10
+    ChainDamageMultiplier: 0.7
     HitMask:
       serializedVersion: 2
       m_Bits: 4294967035
@@ -772,28 +821,31 @@ MonoBehaviour:
   _color: {r: 0.55, g: 0.75, b: 1, a: 1}
   _manaCost: 1
   _spellCooldown: 1.75
-  _cantripCooldown: 0.45
-  _cantripProjectile: {fileID: 0}
+  _cantripCooldown: 0.4
+  _cantripAutoFire: 1
+  _cantripProjectile: {fileID: 7540649021473425180, guid: 4cd02bc6b1157874cb6c80ae91054f31, type: 3}
   _cantripSettings:
-    Speed: 40
+    Speed: 55
     Gravity: 0
     Radius: 0.15
-    Damage: 1
-    Type: 2
-    Lifetime: 3
-    Bounces: 0
+    Damage: 1.5
+    Type: 7
+    Lifetime: 2.5
+    Bounces: 2
+    Knockback: 0
+    KnockbackLift: 0
     ExplosionRadius: 0
     ExplosionDamage: 0
     ExplosionEdge: 0.5
+    ExplosionKnockback: 0
     SelfKnockback: 0
+    ExplodeOnFloor: 0
+    ChainCount: 4
+    ChainRange: 10
+    ChainDamageMultiplier: 0.7
     HitMask:
       serializedVersion: 2
       m_Bits: 4294967291
-  _beamRange: 60
-  _beamDamage: 1
-  _beamMaterial: {fileID: 2100000, guid: 0b9dc662675c74a43b808461ef99d50b, type: 2}
-  _beamWidth: 0.04
-  _beamTime: 0.06
   _teleportRange: 25
   _aimCone: 14
   _standOff: 1.4
@@ -828,6 +880,7 @@ GameObject:
   - component: {fileID: 1626488712908882150}
   - component: {fileID: 2918331066317297173}
   - component: {fileID: 1537374850980328180}
+  - component: {fileID: 7351341092945513700}
   m_Layer: 0
   m_Name: Player
   m_TagString: Untagged
@@ -994,7 +1047,11 @@ MonoBehaviour:
   wallRunMask:
     serializedVersion: 2
     m_Bits: 64
-  wallCheckDistance: 0.8
+  wallCheckDistance: 1
+  wallExitDistance: 1.3
+  wallRunAlongEnter: 0.35
+  wallRunAlongExit: 0.15
+  wallContactMemory: 0.1
   minWallRunSpeed: 3
   wallRunSpeed: 7
   wallRunGravity: 0
@@ -1125,6 +1182,7 @@ MonoBehaviour:
   _aim: {fileID: 0}
   _muzzleOffset: 0.6
   _debugHud: 1
+  _cantripClickBuffer: 0.15
 --- !u!114 &1626488712908882150
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1132,7 +1190,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 7938759819557112726}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 97800151439243e47b4378f45d400bb8, type: 3}
   m_Name: 
@@ -1163,7 +1221,7 @@ MonoBehaviour:
   _horizontalOnly: 1
   _minSpeed: 6
   _maxSpeed: 24
-  _curve: 2
+  _curve: 0.5
   _minOffset: 0
   _maxOffset: 24
   _expandSpeed: 10
@@ -1184,3 +1242,43 @@ MonoBehaviour:
   _apexGravityScale: 0.4
   _requireJumpHeld: 0
   _afterApex: 1
+--- !u!114 &7351341092945513700
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7938759819557112726}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c0bf6aaa6677ebef7995fb7d052478d8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CameraEffects
+  movement: {fileID: 8983720953124161711}
+  playerCamera: {fileID: 9146511066200278708}
+  virtualCamera: {fileID: 8371714094857271168}
+  landingImpulse: {fileID: 4103645707063868618}
+  wallRoll: 17
+  wallFovBoost: 12
+  _slideRoll: 6
+  slideFovBoost: 15
+  slideEyeDrop: 0.12
+  slideFovStartSpeed: 5
+  slideFovFullSpeed: 18
+  landingStrength: 0.075
+  _bobAmplitude: 0.045
+  _bobSideAmplitude: 0.025
+  _bobRoll: 0.6
+  _bobStepLength: 2.2
+  _bobFullSpeed: 8
+  _wallRunBobScale: 0.6
+  _bobBlendSpeed: 10
+  _wallCameraOffset: 0.25
+  _wallOffsetSpeed: 8
+  _collisionMask:
+    serializedVersion: 2
+    m_Bits: 379
+  _cameraRadius: 0.15
+  _minWallDistance: 0.35
+  _maxPushBack: 0.35
+  _pushBackSpeed: 20

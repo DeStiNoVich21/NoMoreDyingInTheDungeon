@@ -343,6 +343,7 @@ GameObject:
   - component: {fileID: 210674534}
   - component: {fileID: 210674533}
   - component: {fileID: 210674532}
+  - component: {fileID: 210674537}
   m_Layer: 0
   m_Name: Target Dummy B
   m_TagString: Untagged
@@ -493,6 +494,42 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 210674530}
   m_Mesh: {fileID: 10208, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &210674537
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 210674530}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 41ba61a89f6c2ec49a04fc81842ec9d4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Combat.KnockbackBody
+  _resistance: 0
+  _friction: 30
+  _keepHeight: 1
+  _returnSpeed: 6
+  _radius: 0.4
+  _obstacles:
+    serializedVersion: 2
+    m_Bits: 4294967291
+--- !u!1 &247039452 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 7938759819557112726, guid: 1c5fa8d158f320b49b87257cadb7ce33, type: 3}
+  m_PrefabInstance: {fileID: 5168844094440938491}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &258286374 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 8371714094857271168, guid: 1c5fa8d158f320b49b87257cadb7ce33, type: 3}
+  m_PrefabInstance: {fileID: 5168844094440938491}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f9dfa5b682dcd46bda6128250e975f58, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Cinemachine::Unity.Cinemachine.CinemachineCamera
 --- !u!1 &270627904
 GameObject:
   m_ObjectHideFlags: 0
@@ -641,12 +678,63 @@ MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 8983720953124161711, guid: 1c5fa8d158f320b49b87257cadb7ce33, type: 3}
   m_PrefabInstance: {fileID: 5168844094440938491}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
+  m_GameObject: {fileID: 247039452}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1b80146614e99b6bdb464055c14a97db, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Movement
+--- !u!114 &294568373
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 247039452}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c0bf6aaa6677ebef7995fb7d052478d8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CameraEffects
+  movement: {fileID: 294568358}
+  playerCamera: {fileID: 296191462}
+  virtualCamera: {fileID: 258286374}
+  landingImpulse: {fileID: 1408396582}
+  wallRoll: 17
+  wallFovBoost: 12
+  _slideRoll: 6
+  slideFovBoost: 15
+  slideEyeDrop: 0.12
+  slideFovStartSpeed: 5
+  slideFovFullSpeed: 18
+  landingStrength: 0.075
+  _bobAmplitude: 0.045
+  _bobSideAmplitude: 0.025
+  _bobRoll: 0.6
+  _bobStepLength: 2.2
+  _bobFullSpeed: 8
+  _wallRunBobScale: 0.6
+  _bobBlendSpeed: 10
+  _wallCameraOffset: 0.25
+  _wallOffsetSpeed: 8
+  _collisionMask:
+    serializedVersion: 2
+    m_Bits: 379
+  _cameraRadius: 0.15
+  _minWallDistance: 0.35
+  _maxPushBack: 0.35
+  _pushBackSpeed: 20
+--- !u!114 &296191462 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 9146511066200278708, guid: 1c5fa8d158f320b49b87257cadb7ce33, type: 3}
+  m_PrefabInstance: {fileID: 5168844094440938491}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9b10dac2581e8902da827ebecb0c5e82, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerCamera
 --- !u!1 &313160143
 GameObject:
   m_ObjectHideFlags: 0
@@ -1354,6 +1442,7 @@ GameObject:
   - component: {fileID: 915404276}
   - component: {fileID: 915404275}
   - component: {fileID: 915404274}
+  - component: {fileID: 915404279}
   m_Layer: 0
   m_Name: Target Dummy A
   m_TagString: Untagged
@@ -1504,6 +1593,26 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 915404272}
   m_Mesh: {fileID: 10208, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &915404279
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 915404272}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 41ba61a89f6c2ec49a04fc81842ec9d4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Combat.KnockbackBody
+  _resistance: 0
+  _friction: 30
+  _keepHeight: 1
+  _returnSpeed: 6
+  _radius: 0.4
+  _obstacles:
+    serializedVersion: 2
+    m_Bits: 4294967291
 --- !u!1 &921717422
 GameObject:
   m_ObjectHideFlags: 0
@@ -1604,6 +1713,7 @@ GameObject:
   - component: {fileID: 1003154492}
   - component: {fileID: 1003154491}
   - component: {fileID: 1003154490}
+  - component: {fileID: 1003154495}
   m_Layer: 0
   m_Name: Target Dummy C
   m_TagString: Untagged
@@ -1754,6 +1864,26 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1003154488}
   m_Mesh: {fileID: 10208, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &1003154495
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1003154488}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 41ba61a89f6c2ec49a04fc81842ec9d4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Combat.KnockbackBody
+  _resistance: 0
+  _friction: 30
+  _keepHeight: 1
+  _returnSpeed: 6
+  _radius: 0.4
+  _obstacles:
+    serializedVersion: 2
+    m_Bits: 4294967291
 --- !u!1 &1198600282
 GameObject:
   m_ObjectHideFlags: 0
@@ -2331,6 +2461,17 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1402144784}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &1408396582 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 4103645707063868618, guid: 1c5fa8d158f320b49b87257cadb7ce33, type: 3}
+  m_PrefabInstance: {fileID: 5168844094440938491}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 180ecf9b41d478f468eb3e9083753217, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Cinemachine::Unity.Cinemachine.CinemachineImpulseSource
 --- !u!1 &1587312126
 GameObject:
   m_ObjectHideFlags: 0
@@ -3431,6 +3572,42 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 61699553535708281, guid: 1c5fa8d158f320b49b87257cadb7ce33, type: 3}
+      propertyPath: _cantripAutoFire
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 61699553535708281, guid: 1c5fa8d158f320b49b87257cadb7ce33, type: 3}
+      propertyPath: _cantripCooldown
+      value: 0.75
+      objectReference: {fileID: 0}
+    - target: {fileID: 61699553535708281, guid: 1c5fa8d158f320b49b87257cadb7ce33, type: 3}
+      propertyPath: _cantripSettings.Speed
+      value: 45
+      objectReference: {fileID: 0}
+    - target: {fileID: 61699553535708281, guid: 1c5fa8d158f320b49b87257cadb7ce33, type: 3}
+      propertyPath: _cantripSettings.Damage
+      value: 0.4
+      objectReference: {fileID: 0}
+    - target: {fileID: 61699553535708281, guid: 1c5fa8d158f320b49b87257cadb7ce33, type: 3}
+      propertyPath: _cantripSettings.Radius
+      value: 0.2
+      objectReference: {fileID: 0}
+    - target: {fileID: 61699553535708281, guid: 1c5fa8d158f320b49b87257cadb7ce33, type: 3}
+      propertyPath: _cantripSettings.Bounces
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 61699553535708281, guid: 1c5fa8d158f320b49b87257cadb7ce33, type: 3}
+      propertyPath: _cantripSettings.Lifetime
+      value: 0.22
+      objectReference: {fileID: 0}
+    - target: {fileID: 61699553535708281, guid: 1c5fa8d158f320b49b87257cadb7ce33, type: 3}
+      propertyPath: _cantripSettings.Knockback
+      value: 2.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 61699553535708281, guid: 1c5fa8d158f320b49b87257cadb7ce33, type: 3}
+      propertyPath: _cantripSettings.KnockbackLift
+      value: 0.8
+      objectReference: {fileID: 0}
     - target: {fileID: 368632270384868995, guid: 1c5fa8d158f320b49b87257cadb7ce33, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0.35354
@@ -3475,9 +3652,89 @@ PrefabInstance:
       propertyPath: _curve
       value: 0.5
       objectReference: {fileID: 0}
+    - target: {fileID: 3990048529101515219, guid: 1c5fa8d158f320b49b87257cadb7ce33, type: 3}
+      propertyPath: _cantripCooldown
+      value: 0.85
+      objectReference: {fileID: 0}
+    - target: {fileID: 3990048529101515219, guid: 1c5fa8d158f320b49b87257cadb7ce33, type: 3}
+      propertyPath: _cantripSettings.Speed
+      value: 22
+      objectReference: {fileID: 0}
+    - target: {fileID: 3990048529101515219, guid: 1c5fa8d158f320b49b87257cadb7ce33, type: 3}
+      propertyPath: _cantripSettings.Radius
+      value: 0.4
+      objectReference: {fileID: 0}
+    - target: {fileID: 3990048529101515219, guid: 1c5fa8d158f320b49b87257cadb7ce33, type: 3}
+      propertyPath: _cantripSettings.Bounces
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 3990048529101515219, guid: 1c5fa8d158f320b49b87257cadb7ce33, type: 3}
+      propertyPath: _cantripSettings.Gravity
+      value: 22
+      objectReference: {fileID: 0}
+    - target: {fileID: 3990048529101515219, guid: 1c5fa8d158f320b49b87257cadb7ce33, type: 3}
+      propertyPath: _cantripSettings.Lifetime
+      value: 4
+      objectReference: {fileID: 0}
+    - target: {fileID: 3990048529101515219, guid: 1c5fa8d158f320b49b87257cadb7ce33, type: 3}
+      propertyPath: _cantripSettings.Knockback
+      value: 6
+      objectReference: {fileID: 0}
+    - target: {fileID: 3990048529101515219, guid: 1c5fa8d158f320b49b87257cadb7ce33, type: 3}
+      propertyPath: _cantripSettings.ExplosionEdge
+      value: 0.4
+      objectReference: {fileID: 0}
+    - target: {fileID: 3990048529101515219, guid: 1c5fa8d158f320b49b87257cadb7ce33, type: 3}
+      propertyPath: _cantripSettings.KnockbackLift
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 3990048529101515219, guid: 1c5fa8d158f320b49b87257cadb7ce33, type: 3}
+      propertyPath: _cantripSettings.ExplodeOnFloor
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 3990048529101515219, guid: 1c5fa8d158f320b49b87257cadb7ce33, type: 3}
+      propertyPath: _cantripSettings.ExplosionDamage
+      value: 1.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 3990048529101515219, guid: 1c5fa8d158f320b49b87257cadb7ce33, type: 3}
+      propertyPath: _cantripSettings.ExplosionRadius
+      value: 3
+      objectReference: {fileID: 0}
+    - target: {fileID: 3990048529101515219, guid: 1c5fa8d158f320b49b87257cadb7ce33, type: 3}
+      propertyPath: _cantripSettings.ExplosionKnockback
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 4267700664437751736, guid: 1c5fa8d158f320b49b87257cadb7ce33, type: 3}
+      propertyPath: _cantripAutoFire
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4267700664437751736, guid: 1c5fa8d158f320b49b87257cadb7ce33, type: 3}
+      propertyPath: _cantripCooldown
+      value: 0.11
+      objectReference: {fileID: 0}
+    - target: {fileID: 4267700664437751736, guid: 1c5fa8d158f320b49b87257cadb7ce33, type: 3}
+      propertyPath: _cantripSettings.Speed
+      value: 65
+      objectReference: {fileID: 0}
+    - target: {fileID: 4267700664437751736, guid: 1c5fa8d158f320b49b87257cadb7ce33, type: 3}
+      propertyPath: _cantripSettings.Bounces
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 4267700664437751736, guid: 1c5fa8d158f320b49b87257cadb7ce33, type: 3}
+      propertyPath: _cantripSettings.Knockback
+      value: 1.5
+      objectReference: {fileID: 0}
     - target: {fileID: 4267700664437751736, guid: 1c5fa8d158f320b49b87257cadb7ce33, type: 3}
       propertyPath: _fireballSettings.SelfKnockback
       value: 25
+      objectReference: {fileID: 0}
+    - target: {fileID: 4267700664437751736, guid: 1c5fa8d158f320b49b87257cadb7ce33, type: 3}
+      propertyPath: _cantripSettings.ExplosionDamage
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4267700664437751736, guid: 1c5fa8d158f320b49b87257cadb7ce33, type: 3}
+      propertyPath: _cantripSettings.ExplosionRadius
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 4267700664437751736, guid: 1c5fa8d158f320b49b87257cadb7ce33, type: 3}
       propertyPath: _fireballSettings.HitMask.m_Bits
@@ -3487,6 +3744,38 @@ PrefabInstance:
       propertyPath: _volume
       value: 
       objectReference: {fileID: 832575518}
+    - target: {fileID: 7220199768780602772, guid: 1c5fa8d158f320b49b87257cadb7ce33, type: 3}
+      propertyPath: _cantripCooldown
+      value: 0.4
+      objectReference: {fileID: 0}
+    - target: {fileID: 7220199768780602772, guid: 1c5fa8d158f320b49b87257cadb7ce33, type: 3}
+      propertyPath: _cantripProjectile
+      value: 
+      objectReference: {fileID: 7540649021473425180, guid: 4cd02bc6b1157874cb6c80ae91054f31, type: 3}
+    - target: {fileID: 7220199768780602772, guid: 1c5fa8d158f320b49b87257cadb7ce33, type: 3}
+      propertyPath: _cantripSettings.Type
+      value: 7
+      objectReference: {fileID: 0}
+    - target: {fileID: 7220199768780602772, guid: 1c5fa8d158f320b49b87257cadb7ce33, type: 3}
+      propertyPath: _cantripSettings.Speed
+      value: 55
+      objectReference: {fileID: 0}
+    - target: {fileID: 7220199768780602772, guid: 1c5fa8d158f320b49b87257cadb7ce33, type: 3}
+      propertyPath: _cantripSettings.Damage
+      value: 1.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 7220199768780602772, guid: 1c5fa8d158f320b49b87257cadb7ce33, type: 3}
+      propertyPath: _cantripSettings.Bounces
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 7220199768780602772, guid: 1c5fa8d158f320b49b87257cadb7ce33, type: 3}
+      propertyPath: _cantripSettings.Lifetime
+      value: 2.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 7220199768780602772, guid: 1c5fa8d158f320b49b87257cadb7ce33, type: 3}
+      propertyPath: _cantripSettings.ChainCount
+      value: 4
+      objectReference: {fileID: 0}
     - target: {fileID: 7938759819557112726, guid: 1c5fa8d158f320b49b87257cadb7ce33, type: 3}
       propertyPath: m_Name
       value: Player
@@ -3494,7 +3783,10 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 7938759819557112726, guid: 1c5fa8d158f320b49b87257cadb7ce33, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 294568373}
   m_SourcePrefab: {fileID: 100100000, guid: 1c5fa8d158f320b49b87257cadb7ce33, type: 3}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:

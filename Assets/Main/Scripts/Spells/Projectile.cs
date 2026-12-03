@@ -1,7 +1,9 @@
 using System;
+using System.Collections.Generic;
 using Game.Combat;
 using Game.Core;
 using UnityEngine;
+using Random = UnityEngine.Random;
 
 namespace Game.Spells
 {
@@ -9,25 +11,37 @@ namespace Game.Spells
     public struct ProjectileSettings
     {
         [Tooltip("Скорость, ед./с.")] public float Speed;
-        [Tooltip("Гравитация снаряда, ед./с². 0 — летит прямо.")] public float Gravity;
+        [Tooltip("Гравитация снаряда, ед./с². 0 — летит прямо, больше — дугой.")] public float Gravity;
         [Tooltip("Радиус снаряда для попадания.")] public float Radius;
         [Tooltip("Урон прямым попаданием.")] public float Damage;
         public DamageType Type;
         [Tooltip("Время жизни, сек.")] public float Lifetime;
-        [Tooltip("Сколько раз отскакивает от стен (рикошет пуль).")] public int Bounces;
+        [Tooltip("Сколько раз отскакивает от стен (рикошет).")] public int Bounces;
+
+        [Header("Отбрасывание")]
+        [Tooltip("Толчок цели при прямом попадании, ед./с. по направлению полёта.")] public float Knockback;
+        [Tooltip("Доп. подброс цели вверх при толчке, ед./с.")] public float KnockbackLift;
 
         [Header("Взрыв")]
         [Tooltip("0 — без взрыва.")] public float ExplosionRadius;
         public float ExplosionDamage;
         [Tooltip("Доля урона на краю взрыва.")] public float ExplosionEdge;
+        [Tooltip("Толчок целей от центра взрыва, ед./с.")] public float ExplosionKnockback;
         [Tooltip("Толчок своего игрока взрывом (рокетджамп), ед./с. в центре.")] public float SelfKnockback;
+        [Tooltip("Взрывается при падении на пол (нормаль вверх), а от стен — рикошетит, пока есть отскоки.")]
+        public bool ExplodeOnFloor;
+
+        [Header("Цепь (молния)")]
+        [Tooltip("Сколько раз перекидывается на следующую цель после попадания. 0 — без цепи.")] public int ChainCount;
+        [Tooltip("Радиус поиска следующей цели.")] public float ChainRange;
+        [Tooltip("Множитель урона на каждом перескоке.")] public float ChainDamageMultiplier;
 
         public LayerMask HitMask;
 
         public static ProjectileSettings Default => new()
         {
             Speed = 40f, Radius = 0.15f, Damage = 1f, Type = DamageType.Projectile, Lifetime = 3f,
-            ExplosionEdge = 0.5f, HitMask = Physics.DefaultRaycastLayers,
+            ExplosionEdge = 0.5f, ChainRange = 10f, ChainDamageMultiplier = 0.7f, HitMask = Physics.DefaultRaycastLayers,
         };
     }
 
@@ -45,13 +59,31 @@ namespace Game.Spells
         }
     }
 
+    /// <summary>Перескок цепной молнии — для VFX дуги From → To.</summary>
+    public readonly struct ChainJumpEvent
+    {
+        public readonly Vector3 From;
+        public readonly Vector3 To;
+        public readonly int JumpIndex;
+        public readonly bool HasTarget;
+        public ChainJumpEvent(Vector3 from, Vector3 to, int jumpIndex, bool hasTarget)
+        {
+            From = from;
+            To = to;
+            JumpIndex = jumpIndex;
+            HasTarget = hasTarget;
+        }
+    }
+
     /// <summary>
     /// Снаряд заговоров и заклинаний. Летит сам, попадание — sphere cast по пути за кадр (без своего коллайдера).
-    /// Урон по HealthComponent, взрыв по площади, отскок от стен, толчок хозяина взрывом.
+    /// Умеет: урон, отбрасывание, рикошет от стен, взрыв (в т.ч. только при падении на пол), цепь по врагам.
     /// </summary>
     public sealed class Projectile : MonoBehaviour
     {
         private static readonly RaycastHit[] Hits = new RaycastHit[16];
+        private static readonly Collider[] Overlaps = new Collider[64];
+        private const float FloorNormal = 0.6f;
 
         private ProjectileSettings _settings;
         private Vector3 _velocity;
@@ -62,7 +94,16 @@ namespace Game.Spells
         private int _bouncesLeft;
         private bool _launched;
 
+        // Цепь
+        private int _chainsLeft;
+        private int _chainIndex;
+        private float _damage;
+        private Collider _homingTarget;
+        private readonly HashSet<Component> _struck = new();
+
         public event Action<Projectile, Vector3> Impact;
+
+        public Vector3 Velocity => _velocity;
 
         public void Launch(ProjectileSettings settings, Vector3 direction, GameObject owner)
         {
@@ -72,9 +113,14 @@ namespace Game.Spells
             _ownerHealth = owner ? owner.GetComponent<HealthComponent>() : null;
             _ownerMovement = owner ? owner.GetComponent<Movement>() : null;
             _bouncesLeft = settings.Bounces;
+            _chainsLeft = settings.ChainCount;
+            _chainIndex = 0;
+            _damage = settings.Damage;
+            _homingTarget = null;
+            _struck.Clear();
             _dieAt = Time.time + Mathf.Max(0.05f, settings.Lifetime);
             _launched = true;
-            transform.rotation = Quaternion.LookRotation(_velocity);
+            Face();
         }
 
         private void Update()
@@ -87,6 +133,7 @@ namespace Game.Spells
             }
 
             float dt = Time.deltaTime;
+            Home();
             _velocity += Vector3.down * (_settings.Gravity * dt);
             Vector3 step = _velocity * dt;
             float distance = step.magnitude;
@@ -99,7 +146,12 @@ namespace Game.Spells
             }
 
             transform.position += step;
-            transform.rotation = Quaternion.LookRotation(_velocity);
+            Face();
+        }
+
+        private void Face()
+        {
+            if (_velocity.sqrMagnitude > 0.0001f) transform.rotation = Quaternion.LookRotation(_velocity);
         }
 
         private bool TryHit(Vector3 origin, Vector3 direction, float distance, out RaycastHit nearest)
@@ -112,7 +164,7 @@ namespace Game.Spells
             for (int i = 0; i < count; i++)
             {
                 RaycastHit hit = Hits[i];
-                if (IsOwner(hit.collider) || hit.distance >= best) continue;
+                if (hit.distance >= best || IsOwner(hit.collider) || AlreadyStruck(hit.collider)) continue;
                 // distance 0 — уже внутри коллайдера на старте: точка = где стоим.
                 if (hit.distance <= 0f) hit.point = origin;
                 best = hit.distance;
@@ -128,25 +180,166 @@ namespace Game.Spells
         {
             transform.position = hit.point;
             bool damageable = Damage.TryGetHealth(hit.collider, out HealthComponent target);
+            Vector3 direction = _velocity.normalized;
 
-            if (damageable && _settings.Damage > 0f)
+            if (damageable && _damage > 0f)
             {
-                var info = new HitInfo(_settings.Damage, _settings.Type, _owner, Team.Player)
-                    .At(hit.point, _velocity.normalized);
+                var info = new HitInfo(_damage, _settings.Type, _owner, Team.Player).At(hit.point, direction);
                 target.TakeHit(info);
             }
 
-            // Рикошет от стены: только если не попали во что-то живое и не взрываемся.
-            if (!damageable && _bouncesLeft > 0 && _settings.ExplosionRadius <= 0f)
+            if (_settings.Knockback > 0f || _settings.KnockbackLift > 0f)
+                Knockback.Apply(hit.collider, direction * _settings.Knockback + Vector3.up * _settings.KnockbackLift);
+
+            // Цепь: попали во врага или проводник — перекидываемся дальше.
+            if (_settings.ChainCount > 0 && TryGetChainTarget(hit.collider, out Component struck))
+            {
+                _struck.Add(struck);
+                if (struck is LightningConductor conductor) conductor.Strike();
+
+                if (_chainsLeft <= 0)
+                {
+                    Explode(hit.point);
+                    return;
+                }
+
+                _chainsLeft--;
+                _chainIndex++;
+                _damage *= _settings.ChainDamageMultiplier;
+                JumpToNext(hit.point);
+                return;
+            }
+
+            bool floor = hit.normal.y >= FloorNormal;
+            bool explodeHere = damageable || (_settings.ExplodeOnFloor ? floor : _settings.ExplosionRadius > 0f);
+            if (!explodeHere && _bouncesLeft > 0)
             {
                 _bouncesLeft--;
                 _velocity = Vector3.Reflect(_velocity, hit.normal);
                 transform.position = hit.point + hit.normal * (_settings.Radius + 0.01f);
+                _homingTarget = null;
+                Face();
                 return;
             }
 
             Explode(hit.point);
         }
+
+        // ── Цепь ────────────────────────────────────────────────────────────────
+
+        /// <summary>Враг (живой, команда Enemy) или проводник молнии, к которому принадлежит коллайдер.</summary>
+        private static bool TryGetChainTarget(Collider collider, out Component target)
+        {
+            var conductor = collider.GetComponentInParent<LightningConductor>();
+            if (conductor && conductor.isActiveAndEnabled)
+            {
+                target = conductor;
+                return true;
+            }
+
+            if (Damage.TryGetHealth(collider, out HealthComponent health) && health.Team == Team.Enemy)
+            {
+                target = health;
+                return true;
+            }
+
+            target = null;
+            return false;
+        }
+
+        private bool AlreadyStruck(Collider collider)
+        {
+            if (_struck.Count == 0) return false;
+            return TryGetChainTarget(collider, out Component target) && _struck.Contains(target);
+        }
+
+        /// <summary>Летим к ближайшей видимой цели в радиусе; нет цели — в случайную сторону, пока не кончится время жизни.</summary>
+        private void JumpToNext(Vector3 from)
+        {
+            Collider next = FindNextTarget(from);
+            Vector3 direction;
+            if (next)
+            {
+                _homingTarget = next;
+                direction = next.bounds.center - from;
+            }
+            else
+            {
+                _homingTarget = null;
+                direction = Random.onUnitSphere;
+                direction.y *= 0.35f; // в основном вбок, а не в пол/небо
+            }
+
+            if (direction.sqrMagnitude < 0.0001f) direction = transform.forward;
+            _velocity = direction.normalized * _settings.Speed;
+            Face();
+            EventBus.Raise(new ChainJumpEvent(from, next ? next.bounds.center : from + _velocity.normalized * 3f, _chainIndex, next));
+        }
+
+        private Collider FindNextTarget(Vector3 from)
+        {
+            float range = Mathf.Max(0.5f, _settings.ChainRange);
+            int count = Physics.OverlapSphereNonAlloc(from, range, Overlaps, _settings.HitMask, QueryTriggerInteraction.Ignore);
+
+            Collider best = null;
+            float bestDistance = float.MaxValue;
+            for (int i = 0; i < count; i++)
+            {
+                Collider candidate = Overlaps[i];
+                if (IsOwner(candidate) || !TryGetChainTarget(candidate, out Component target) || _struck.Contains(target))
+                    continue;
+                if (target is HealthComponent health && !health.IsAlive)
+                    continue;
+                if (target is LightningConductor conductor && !conductor.AttractsChain)
+                    continue;
+
+                Vector3 center = candidate.bounds.center;
+                float distance = Vector3.Distance(from, center);
+                if (distance >= bestDistance || !Visible(from, center, target)) continue;
+
+                best = candidate;
+                bestDistance = distance;
+            }
+
+            return best;
+        }
+
+        /// <summary>Между точкой и целью нет стен (только сама цель или уже поражённые).</summary>
+        private bool Visible(Vector3 from, Vector3 to, Component target)
+        {
+            Vector3 delta = to - from;
+            float distance = delta.magnitude;
+            if (distance < 0.01f) return true;
+
+            int count = Physics.RaycastNonAlloc(from, delta / distance, Hits, distance, _settings.HitMask, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
+            {
+                Collider collider = Hits[i].collider;
+                if (IsOwner(collider)) continue;
+                if (TryGetChainTarget(collider, out Component other) && (other == target || _struck.Contains(other))) continue;
+                return false;
+            }
+
+            return true;
+        }
+
+        /// <summary>Доворот к цели цепи каждый кадр, чтобы не промахнуться по движущемуся врагу.</summary>
+        private void Home()
+        {
+            if (!_homingTarget) return;
+            if (!_homingTarget.gameObject.activeInHierarchy ||
+                (_homingTarget.GetComponentInParent<HealthComponent>() is { IsAlive: false }))
+            {
+                _homingTarget = null;
+                return;
+            }
+
+            Vector3 toTarget = _homingTarget.bounds.center - transform.position;
+            if (toTarget.sqrMagnitude > 0.0001f)
+                _velocity = toTarget.normalized * _velocity.magnitude;
+        }
+
+        // ── Взрыв ───────────────────────────────────────────────────────────────
 
         private void Explode(Vector3 point)
         {
@@ -162,11 +355,32 @@ namespace Game.Spells
                     Damage.HitArea(point, radius, info, _settings.HitMask, _settings.ExplosionEdge, _ownerHealth);
                 }
 
+                if (_settings.ExplosionKnockback > 0f) PushTargets(point, radius);
                 PushOwner(point, radius);
                 EventBus.Raise(new ExplosionEvent(point, radius, _settings.Type));
             }
 
             Destroy(gameObject);
+        }
+
+        private void PushTargets(Vector3 point, float radius)
+        {
+            int count = Physics.OverlapSphereNonAlloc(point, radius, Overlaps, _settings.HitMask, QueryTriggerInteraction.Ignore);
+            var pushed = new HashSet<HealthComponent>();
+            for (int i = 0; i < count; i++)
+            {
+                Collider collider = Overlaps[i];
+                if (IsOwner(collider) || !Damage.TryGetHealth(collider, out HealthComponent health) || !pushed.Add(health))
+                    continue;
+
+                Vector3 away = collider.bounds.center - point;
+                float t = Mathf.Clamp01(away.magnitude / radius);
+                away.y = Mathf.Max(away.y, 0f);
+                if (away.sqrMagnitude < 0.0001f) away = Vector3.up;
+                Vector3 push = away.normalized * (_settings.ExplosionKnockback * Mathf.Lerp(1f, 0.4f, t)) +
+                               Vector3.up * _settings.KnockbackLift;
+                Knockback.Apply(collider, push);
+            }
         }
 
         /// <summary>Рокетджамп: толкаем хозяина от точки взрыва. Падение гасится, чтобы толчок вверх работал всегда.</summary>

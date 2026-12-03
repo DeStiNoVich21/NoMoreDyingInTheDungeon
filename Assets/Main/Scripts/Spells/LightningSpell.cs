@@ -1,4 +1,3 @@
-using System.Collections;
 using Game.Combat;
 using Game.Core;
 using UnityEngine;
@@ -22,7 +21,9 @@ namespace Game.Spells
     }
 
     /// <summary>
-    /// Молния. Заговор — мгновенный луч (hitscan). Заклинание — телепорт к врагу у прицела с добиванием.
+    /// Молния. Заговор — быстрый разряд: рикошетит от стен, а попав во врага или проводник, перекидывается
+    /// на ближайшую цель с падающим уроном (настройки цепи — в параметрах снаряда заговора).
+    /// Заклинание — телепорт к врагу у прицела с добиванием.
     /// Без врага в конусе прицела заклинание не кастуется и ману не тратит.
     /// </summary>
     public sealed class LightningSpell : BasicSpell
@@ -30,13 +31,6 @@ namespace Game.Spells
         private static readonly Collider[] Overlaps = new Collider[64];
         private static readonly RaycastHit[] Hits = new RaycastHit[16];
 
-        [Header("Луч (заговор)")]
-        [SerializeField, Min(1f)] private float _beamRange = 60f;
-        [SerializeField, Min(0f)] private float _beamDamage = 1f;
-        [SerializeField, Tooltip("Материал линии луча. Пусто — без линии.")]
-        private Material _beamMaterial;
-        [SerializeField, Min(0f)] private float _beamWidth = 0.04f;
-        [SerializeField, Min(0f)] private float _beamTime = 0.06f;
 
         [Header("Телепорт")]
         [SerializeField, Min(1f)] private float _teleportRange = 25f;
@@ -51,24 +45,6 @@ namespace Game.Spells
         [SerializeField] private LayerMask _obstacleMask = Physics.DefaultRaycastLayers;
 
         private HealthComponent _target;
-
-        // Заговор молнии — hitscan, снаряд ему не нужен.
-        protected override bool CanCastCantrip() => true;
-
-        protected override void CastCantrip()
-        {
-            Transform aim = System.Aim;
-            Vector3 end = aim.position + aim.forward * _beamRange;
-            if (Raycast(aim.position, aim.forward, _beamRange, _obstacleMask | _targetMask, out RaycastHit hit))
-            {
-                end = hit.point;
-                if (_beamDamage > 0f)
-                    Damage.Hit(hit.collider, new HitInfo(_beamDamage, DamageType.Lightning, System.Owner, Team.Player)
-                        .At(hit.point, aim.forward));
-            }
-
-            if (_beamMaterial) StartCoroutine(Beam(System.MuzzlePosition, end));
-        }
 
         protected override bool CanCastSpell()
         {
@@ -180,19 +156,6 @@ namespace Game.Spells
             for (int i = 1; i < colliders.Length; i++)
                 if (!colliders[i].isTrigger) bounds.Encapsulate(colliders[i].bounds);
             return bounds;
-        }
-
-        private IEnumerator Beam(Vector3 from, Vector3 to)
-        {
-            var line = new GameObject("Lightning Beam").AddComponent<LineRenderer>();
-            line.material = _beamMaterial;
-            line.startWidth = line.endWidth = _beamWidth;
-            line.positionCount = 2;
-            line.SetPosition(0, from);
-            line.SetPosition(1, to);
-            line.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            yield return new WaitForSeconds(_beamTime);
-            Destroy(line.gameObject);
         }
     }
 }

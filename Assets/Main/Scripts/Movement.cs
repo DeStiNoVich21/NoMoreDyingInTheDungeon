@@ -20,6 +20,8 @@ public sealed class Movement : MonoBehaviour
     public MovementState State { get; private set; }
     public bool IsInAir => State is MovementState.Jumping or MovementState.Falling;
     public float WallSide { get; private set; }
+    /// <summary>Нормаль стены, по которой бежим (смотрит от стены). Для камеры и эффектов.</summary>
+    public Vector3 WallNormal => _wallHit.normal;
     public bool IsSliding => _slideRemaining > 0f;
     public float HeightLoss => _standingHeight - _characterController.height;
     public float HorizontalSpeed => _horizontalVelocity.magnitude;
@@ -70,7 +72,16 @@ public sealed class Movement : MonoBehaviour
 
     [Header("Wall Run")]
     [SerializeField] private LayerMask wallRunMask;
-    [SerializeField] private float wallCheckDistance = 0.8f;
+    [SerializeField, Tooltip("Вход в стенран: длина лучей от центра капсулы до стены.")]
+    private float wallCheckDistance = 0.8f;
+    [SerializeField, Min(0f), Tooltip("Выход из стенрана: пока бежим, лучи длиннее — стена «теряется» только дальше этого. Больше входа = нет дёрганья.")]
+    private float wallExitDistance = 1.3f;
+    [SerializeField, Range(0f, 1f), Tooltip("Вход: насколько ввод должен быть направлен вдоль стены (0 — любой, 1 — строго вдоль).")]
+    private float wallRunAlongEnter = 0.35f;
+    [SerializeField, Range(0f, 1f), Tooltip("Выход: ниже этого стенран обрывается. Меньше входа — чтобы не мигало.")]
+    private float wallRunAlongExit = 0.15f;
+    [SerializeField, Min(0f), Tooltip("Касание стены боком капсулы считается найденной стеной столько секунд.")]
+    private float wallContactMemory = 0.1f;
     [SerializeField] private float minWallRunSpeed = 3f;
     [SerializeField] private float wallRunSpeed = 7f;
     [SerializeField] private float wallRunGravity = 4f;
@@ -132,6 +143,9 @@ public sealed class Movement : MonoBehaviour
     private bool _canWallRun;
     private RaycastHit _wallHit;
     private float _wallLostTimer;
+    private Vector3 _wallContactNormal;
+    private Vector3 _wallContactPoint;
+    private float _wallContactTime = float.NegativeInfinity;
     private Vector3 _wallDirection;
     private Vector3 _wishDirection;
     private float _wishSpeed;
@@ -350,35 +364,55 @@ public sealed class Movement : MonoBehaviour
             return;
         }
 
-        if (TryFindWall(out RaycastHit wall))
+        bool running = State == MovementState.WallRun;
+        if (TryFindWall(running ? Mathf.Max(wallExitDistance, wallCheckDistance) : wallCheckDistance, out RaycastHit wall) ||
+            TryWallContact(out wall))
         {
             _wallHit = wall;
-            _canWallRun = CanRunAlong(_wallHit.normal, out _wallDirection);
+            _canWallRun = CanRunAlong(_wallHit.normal, running, out _wallDirection);
             if (_canWallRun) _wallLostTimer = wallLostGrace;
         }
-        else if (State == MovementState.WallRun && _wallLostTimer > 0f)
+        else if (running && _wallLostTimer > 0f)
         {
             // Стена на миг пропала (бортик кончился на уровне центра, стык панелей) — бежим дальше по старой.
             _wallLostTimer -= Time.deltaTime;
-            _canWallRun = CanRunAlong(_wallHit.normal, out _wallDirection);
+            _canWallRun = CanRunAlong(_wallHit.normal, true, out _wallDirection);
         }
 
         if (_canWallRun) _wallDirection.Normalize();
     }
 
     /// <summary>Стена с такой нормалью годится для бега: вертикальная, ввод вдоль неё, хватает скорости.</summary>
-    private bool CanRunAlong(Vector3 wallNormal, out Vector3 direction)
+    /// <param name="running">Уже бежим по стене — проверяем по порогу выхода, иначе по порогу входа.</param>
+    private bool CanRunAlong(Vector3 wallNormal, bool running, out Vector3 direction)
     {
+        direction = Vector3.zero;
+
         //Filtrating floor and other too rotated surfaces
-        bool verticalWall = Mathf.Abs(Vector3.Dot(wallNormal, Vector3.up)) < 0.2f;
+        if (Mathf.Abs(Vector3.Dot(wallNormal, Vector3.up)) >= 0.2f)
+            return false;
 
         direction = Vector3.ProjectOnPlane(_wishDirection, wallNormal);
         direction.y = 0f;
 
-        //to check if we running along wall
-        bool movingAlongWall = direction.sqrMagnitude > 0.1f;
+        //to check if we running along wall (|wish| = 1, so magnitude = доля ввода вдоль стены)
+        float along = direction.magnitude;
+        if (along < (running ? wallRunAlongExit : wallRunAlongEnter))
+            return false;
 
-        return verticalWall && movingAlongWall && _horizontalVelocity.magnitude >= minWallRunSpeed;
+        return _horizontalVelocity.magnitude >= minWallRunSpeed;
+    }
+
+    /// <summary>Капсула недавно упёрлась боком в вертикальную стену — тоже стена, даже если лучи промахнулись.</summary>
+    private bool TryWallContact(out RaycastHit hit)
+    {
+        hit = default;
+        if (Time.time - _wallContactTime > wallContactMemory)
+            return false;
+
+        hit.normal = _wallContactNormal;
+        hit.point = _wallContactPoint;
+        return true;
     }
 
     /// <summary>
@@ -390,7 +424,7 @@ public sealed class Movement : MonoBehaviour
         if (_grounded || _wallRunLockTimer > 0f || (wallRunMask.value & (1 << layer)) == 0)
             return false;
 
-        return CanRunAlong(wallNormal, out _);
+        return CanRunAlong(wallNormal, false, out _);
     }
 
     private bool IsInWaterZone()
@@ -414,7 +448,7 @@ public sealed class Movement : MonoBehaviour
     /// Ищет вертикальную стену рядом: три высоты капсулы (ноги, центр, голова) × несколько направлений.
     /// Во время стенрана сначала луч прямо в текущую стену. Берётся ближайшее попадание.
     /// </summary>
-    private bool TryFindWall(out RaycastHit hit)
+    private bool TryFindWall(float distance, out RaycastHit hit)
     {
         hit = default;
         bool found = false;
@@ -430,18 +464,18 @@ public sealed class Movement : MonoBehaviour
 
             // Сначала — в ту стену, по которой уже бежим: камера может смотреть куда угодно.
             if (State == MovementState.WallRun && _wallHit.normal != Vector3.zero)
-                ProbeWall(origin, -_wallHit.normal, ref hit, ref best, ref found);
+                ProbeWall(origin, -_wallHit.normal, distance, ref hit, ref best, ref found);
 
             foreach (Vector3 local in WallProbeDirections)
-                ProbeWall(origin, transform.TransformDirection(local), ref hit, ref best, ref found);
+                ProbeWall(origin, transform.TransformDirection(local), distance, ref hit, ref best, ref found);
         }
 
         return found;
     }
 
-    private void ProbeWall(Vector3 origin, Vector3 direction, ref RaycastHit hit, ref float best, ref bool found)
+    private void ProbeWall(Vector3 origin, Vector3 direction, float distance, ref RaycastHit hit, ref float best, ref bool found)
     {
-        if (!Physics.Raycast(origin, direction, out RaycastHit candidate, wallCheckDistance, wallRunMask,
+        if (!Physics.Raycast(origin, direction, out RaycastHit candidate, distance, wallRunMask,
                 QueryTriggerInteraction.Ignore))
             return;
 
@@ -667,6 +701,15 @@ public sealed class Movement : MonoBehaviour
     private void OnControllerColliderHit(ControllerColliderHit hit)
     {
         float minGroundY = Mathf.Cos(_characterController.slopeLimit * Mathf.Deg2Rad);
+
+        // Боковое касание вертикальной стены (не ступенька) — запоминаем для стенрана.
+        if (Mathf.Abs(hit.normal.y) < 0.2f && (wallRunMask.value & (1 << hit.gameObject.layer)) != 0 &&
+            hit.point.y > _characterController.bounds.min.y + _characterController.stepOffset)
+        {
+            _wallContactNormal = hit.normal;
+            _wallContactPoint = hit.point;
+            _wallContactTime = Time.time;
+        }
 
         if (hit.normal.y > 0.001f && hit.normal.y >= minGroundY)
         {

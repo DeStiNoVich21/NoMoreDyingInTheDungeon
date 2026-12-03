@@ -54,6 +54,8 @@ namespace Game.Spells
         [Header("Заговор")]
         [SerializeField, Min(0.02f), Tooltip("Пауза между выстрелами заговора, сек.")]
         private float _cantripCooldown = 0.3f;
+        [SerializeField, Tooltip("Вкл — стреляет, пока кнопка зажата. Выкл — как пистолет: один клик = один выстрел.")]
+        private bool _cantripAutoFire = true;
         [SerializeField, Tooltip("Снаряд заговора. Пусто — заговора нет (или наследник стреляет сам).")]
         protected Projectile _cantripProjectile;
         [SerializeField, Tooltip("Параметры снаряда заговора.")]
@@ -69,6 +71,9 @@ namespace Game.Spells
         public float SpellCooldown => _spellCooldown;
         public float SpellCooldownLeft => Mathf.Max(0f, _spellReadyAt - Time.time);
         public bool IsActive => System && System.Active == this;
+        public bool CantripAutoFire => _cantripAutoFire;
+        /// <summary>Откат заговора прошёл.</summary>
+        public bool CantripReady => Time.time >= _cantripReadyAt;
 
         /// <summary>Хозяин: даёт доступ к движению, мане, прицелу.</summary>
         protected SpellSystem System { get; private set; }
@@ -126,13 +131,16 @@ namespace Game.Spells
         protected abstract void CastSpell();
 
         /// <summary>Выпускает снаряд из точки прицела по направлению взгляда.</summary>
-        protected Projectile Fire(Projectile prefab, ProjectileSettings settings)
+        protected Projectile Fire(Projectile prefab, ProjectileSettings settings) =>
+            Fire(prefab, settings, System.Aim.forward);
+
+        /// <summary>Выпускает снаряд из точки прицела в заданном направлении (разброс дробовика и т.п.).</summary>
+        protected Projectile Fire(Projectile prefab, ProjectileSettings settings, Vector3 direction)
         {
             if (!prefab) return null;
 
-            Transform aim = System.Aim;
-            Projectile projectile = Instantiate(prefab, System.MuzzlePosition, aim.rotation);
-            projectile.Launch(settings, aim.forward, System.Owner);
+            Projectile projectile = Instantiate(prefab, System.MuzzlePosition, Quaternion.LookRotation(direction));
+            projectile.Launch(settings, direction, System.Owner);
             return projectile;
         }
 

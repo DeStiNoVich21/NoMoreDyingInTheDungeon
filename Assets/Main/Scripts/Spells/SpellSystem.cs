@@ -21,8 +21,11 @@ namespace Game.Spells
         private float _muzzleOffset = 0.6f;
         [SerializeField, Tooltip("Временный HUD: активный спелл, мана, откаты. Убрать, когда будет настоящий.")]
         private bool _debugHud = true;
+        [SerializeField, Min(0f), Tooltip("Клик во время отката заговора запоминается на столько секунд и стреляет, как только откат пройдёт.")]
+        private float _cantripClickBuffer = 0.15f;
 
         private bool _cantripHeld;
+        private float _cantripQueuedUntil = -1f;
 
         public int ActiveIndex { get; private set; }
         public BasicSpell Active => _spells.Length > 0 ? _spells[ActiveIndex] : null;
@@ -62,8 +65,18 @@ namespace Game.Spells
 
         private void Update()
         {
-            if (_cantripHeld && CanAct)
-                Active?.TryCastCantrip();
+            if (!CanAct) return;
+
+            // Буфер клика: нажал чуть раньше конца отката — выстрел всё равно будет.
+            if (Time.time <= _cantripQueuedUntil && Active.CantripReady)
+            {
+                _cantripQueuedUntil = -1f;
+                Active.TryCastCantrip();
+                return;
+            }
+
+            if (_cantripHeld && Active.CantripAutoFire)
+                Active.TryCastCantrip();
         }
 
         private bool CanAct => isActiveAndEnabled && !Movement.Frozen && Active;
@@ -73,6 +86,7 @@ namespace Game.Spells
         {
             if (index < 0 || index >= _spells.Length || index == ActiveIndex || !_spells[index]) return;
             ActiveIndex = index;
+            _cantripQueuedUntil = -1f;
             ActiveChanged?.Invoke(Active, ActiveIndex);
         }
 
@@ -82,11 +96,18 @@ namespace Game.Spells
             Select(((ActiveIndex + direction) % _spells.Length + _spells.Length) % _spells.Length);
         }
 
-        /// <summary>Заговор стреляет, пока кнопка зажата (с откатом заговора).</summary>
+        /// <summary>
+        /// Нажатие — выстрел (или в буфер, если идёт откат). Зажатая кнопка стреляет дальше
+        /// только у заговоров с автоогнём; у «пистолетных» каждый выстрел — отдельный клик.
+        /// </summary>
         public void SetCantripHeld(bool held)
         {
+            bool pressed = held && !_cantripHeld;
             _cantripHeld = held;
-            if (held && CanAct) Active.TryCastCantrip();
+            if (!pressed || !CanAct) return;
+
+            if (Active.CantripReady) Active.TryCastCantrip();
+            else _cantripQueuedUntil = Time.time + _cantripClickBuffer;
         }
 
         /// <summary>Заклинание активного спелла. Тратит ману; без маны не срабатывает.</summary>
