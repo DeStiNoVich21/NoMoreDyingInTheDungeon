@@ -10,6 +10,10 @@ public sealed class InputPlayer : MonoBehaviour
     private InputAction _rollbackAction;
     private RollbackService _rollback;
 
+    // Спеллы: ЛКМ (Attack) — заговор, пока зажата; ПКМ — заклинание; 1-4 — выбор; колесо — листать.
+    private Game.Spells.SpellSystem _spells;
+    private InputActionMap _spellMap;
+
     internal void BindRollback(RollbackService service) => _rollback = service;
     private void Awake()
     {
@@ -18,10 +22,43 @@ public sealed class InputPlayer : MonoBehaviour
             "<Keyboard>/r", interactions: "hold(duration=0.3)");
         _movement = GetComponent<Movement>();
         _playerCamera = GetComponentInChildren<PlayerCamera>();
+        _spells = GetComponent<Game.Spells.SpellSystem>();
+        CreateSpellActions();
     }
-    
+
+    private void CreateSpellActions()
+    {
+        _spellMap = new InputActionMap("Spells");
+        InputAction cast = _spellMap.AddAction("CastSpell", InputActionType.Button);
+        cast.AddBinding("<Mouse>/rightButton");
+        cast.AddBinding("<Gamepad>/rightShoulder");
+        cast.performed += _ => { if (_spells && !_movement.Frozen) _spells.CastSpell(); };
+
+        for (int i = 0; i < 4; i++)
+        {
+            int index = i;
+            InputAction select = _spellMap.AddAction($"Select{i + 1}", InputActionType.Button, $"<Keyboard>/{i + 1}");
+            select.performed += _ => { if (_spells) _spells.Select(index); };
+        }
+
+        InputAction scroll = _spellMap.AddAction("Scroll", InputActionType.Value, "<Mouse>/scroll/y");
+        scroll.performed += context =>
+        {
+            float value = context.ReadValue<float>();
+            if (_spells && Mathf.Abs(value) > 0.01f) _spells.SelectNext(value > 0f ? -1 : 1);
+        };
+    }
+
+    private void OnCantrip(InputAction.CallbackContext context)
+    {
+        if (_spells) _spells.SetCantripHeld(context.ReadValueAsButton() && !_movement.Frozen);
+    }
+
     private void OnEnable()
     {
+        _spellMap.Enable();
+        _inputActionAsset.Player.Attack.performed += OnCantrip;
+        _inputActionAsset.Player.Attack.canceled += OnCantrip;
         _inputActionAsset.Enable();
         _rollbackAction.performed += OnRollback;
         _rollbackAction.Enable();
@@ -43,6 +80,10 @@ public sealed class InputPlayer : MonoBehaviour
 
     private void OnDisable()
     {
+        _spellMap.Disable();
+        _inputActionAsset.Player.Attack.performed -= OnCantrip;
+        _inputActionAsset.Player.Attack.canceled -= OnCantrip;
+        if (_spells) _spells.SetCantripHeld(false);
         _rollbackAction.performed -= OnRollback;
         _rollbackAction.Disable();
         _inputActionAsset.Disable();
@@ -60,35 +101,36 @@ public sealed class InputPlayer : MonoBehaviour
         
         _inputActionAsset.Player.Crouch.performed -= OnSlide;
         _inputActionAsset.Player.Crouch.canceled -= OnSlideCanceled;
-        _movement.SlideHeld = false;
+        _movement.Input.ReleaseSlide();
     }
 
+    // Инпут только записывает намерения в Movement.Input; исполнять их или нет — решают стейты Movement.
     private void OnMove(InputAction.CallbackContext context)
     {
         Vector2 input = context.ReadValue<Vector2>();
-        _movement.Direction = new Vector3(input.x, 0f, input.y);
+        _movement.Input.Direction = new Vector3(input.x, 0f, input.y);
+    }
+
+    private void OnJump(InputAction.CallbackContext context)
+    {
+        if (_movement.Frozen) return;
+        _movement.Input.PressJump();
     }
 
     private void OnJumpCanceled(InputAction.CallbackContext context)
     {
-        _movement.JumpHeld = false;
+        _movement.Input.ReleaseJump();
     }
-    private void OnJump(InputAction.CallbackContext context)
-    {
-        if (_movement.Frozen) return;
-        _movement.JumpHeld = context.ReadValueAsButton();
-        _movement.Jump();
-    }
+
     private void OnSlide(InputAction.CallbackContext context)
     {
         if (_movement.Frozen) return;
-        _movement.SlideHeld = true;
-        _movement.RequestSlide();
+        _movement.Input.PressSlide();
     }
 
     private void OnSlideCanceled(InputAction.CallbackContext context)
     {
-        _movement.SlideHeld = false;
+        _movement.Input.ReleaseSlide();
     }
     private void OnLook(InputAction.CallbackContext context)
     {
@@ -106,6 +148,7 @@ public sealed class InputPlayer : MonoBehaviour
     private void OnDestroy()
     {
         _rollbackAction?.Dispose();
+        _spellMap?.Dispose();
         _inputActionAsset?.Dispose();
     }
 }

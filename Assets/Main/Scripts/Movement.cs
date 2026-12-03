@@ -1,125 +1,456 @@
-using System;
 using UnityEngine;
-using System.Collections.Generic;
 using Game.Gameplay;
 
+/// <summary>
+/// Паркур-контроллер. Каждый кадр:
+/// 1) CheckSurroundings — только проверки мира (земля, стена, вода);
+/// 2) GetState — выбор стейта, при смене ExitState/EnterState;
+/// 3) стейт читает Input и исполняет разрешённые намерения, остальные игнорирует;
+/// 4) ApplyVelocity — гравитация и CharacterController.Move.
+/// </summary>
 [RequireComponent(typeof(CharacterController))]
 public sealed class Movement : MonoBehaviour
 {
+    /// <summary>Намерения игрока. Пишет InputPlayer, исполняют стейты.</summary>
+    [System.NonSerialized] public MovementInput Input;
+
     /// <summary>Blocks controller motion and actions during rollback.</summary>
     public bool Frozen { get; internal set; }
 
-    //Debug 
     public MovementState State { get; private set; }
-    public bool IsInAir =>
-        State == MovementState.Jumping ||
-        State == MovementState.Falling;
+    public bool IsInAir => State is MovementState.Jumping or MovementState.Falling;
     public float WallSide { get; private set; }
-
-    public float HeightLoss =>
-        _standingHeight - _characterController.height;
-
+    public bool IsSliding => _slideRemaining > 0f;
+    public float HeightLoss => _standingHeight - _characterController.height;
     public float HorizontalSpeed => _horizontalVelocity.magnitude;
-    
-    private CharacterController _characterController;
-    
-    //Main direction 
-    public Vector3 Direction {get; set;}
-    private float _verticalVelocity;
-    private Vector3 _horizontalVelocity;
 
-    #region  Serialized info
+    /// <summary>Текущая скорость (горизонталь + вертикаль), до гравитации этого кадра.</summary>
+    public Vector3 Velocity => new(_horizontalVelocity.x, _verticalVelocity, _horizontalVelocity.z);
+
+    #region Serialized info
     [Header("Regular data")]
     [SerializeField] private float moveSpeed = 5f;
     [SerializeField] private float jumpHeight = 5f;
     [SerializeField] private float gravity = 21f;
     [SerializeField] private int _maxJumps = 1;
-    private int _jumpsUsed = 0;
     [SerializeField] private bool autoBunnyHop = true;
 
-    public bool JumpHeld { get; set; }
-
-    [Header("Jump assist")] 
+    [Header("Jump assist")]
     [SerializeField, Min(0f)] private float coyoteTime = 0.12f;
     [SerializeField, Min(0f)] private float jumpBufferTime = 0.15f;
-    private float _coyoteTimer;
-    private float _jumpBufferTimer;
-    
+
     [Header("Ground movement")]
     [SerializeField, Min(0f)] private float groundAcceleration = 14f;
     [SerializeField, Min(0f)] private float groundFriction = 6f;
     [SerializeField, Min(0f)] private float stopSpeed = 2f;
+
     [Header("Water movement")]
     [SerializeField, Tooltip("Слои триггеров ускорения воды.")]
     private LayerMask _waterZoneMask;
-
     [SerializeField, Min(1f), Tooltip("Множитель целевой скорости внутри воды.")]
     private float _waterSpeedMultiplier = 1.8f;
-
-    [SerializeField, Range(0f, 1f), Tooltip("Доля базовой скорости, доступная при разгоне в воздухе.")]
-    private float _airSpeedMultiplier = 0.8f;
-
     [SerializeField, Min(0f), Tooltip("Прибавка к горизонтальной скорости при прыжке с воды, ед./с.")]
     private float _waterJumpSpeedBoost = 2f;
 
-    private const float WaterProbeRadius = 0.05f;
-    
     [Header("Air movement")]
+    [SerializeField, Range(0f, 1f), Tooltip("Доля базовой скорости, доступная при разгоне в воздухе.")]
+    private float _airSpeedMultiplier = 0.8f;
     [SerializeField, Min(0f)] private float airAcceleration = 14f;
     [SerializeField, Min(0f)] private float airTurnSpeed = 360f;
     [SerializeField, Min(0f)] private float airFriction = 0.2f;
-    
     [SerializeField, Min(0.1f)] private float maxHorizontalSpeed = 24f;
 
-    [Header("Wall Run")] 
+    [Header("Wall Run")]
     [SerializeField] private LayerMask wallRunMask;
     [SerializeField] private float wallCheckDistance = 0.8f;
     [SerializeField] private float minWallRunSpeed = 3f;
     [SerializeField] private float wallRunSpeed = 7f;
     [SerializeField] private float wallRunGravity = 4f;
     [SerializeField] private float wallStickSpeed = 2f;
-    private bool _isWallRunning = false;
-    
-    [Header("Sliding")] 
+
+    [Header("Wall Jump")]
+    [SerializeField, Min(0f), Tooltip("Скорость отскока от стены, ед./с.")]
+    private float wallJumpSpeed = 13f;
+    [SerializeField, Range(0f, 90f), Tooltip("Угол прыжка над горизонталью: 0 — строго от стены, 90 — строго вверх.")]
+    private float wallJumpAngle = 50f;
+    [SerializeField, Range(0f, 1f), Tooltip("Доля скорости вдоль стены, которая сохраняется после прыжка.")]
+    private float wallJumpKeepMomentum = 1f;
+    [SerializeField, Min(0f), Tooltip("Сколько секунд после прыжка нельзя снова зацепиться за стену.")]
+    private float wallJumpLockTime = 0.25f;
+
+    [Header("Sliding")]
     [SerializeField, Min(0.1f)] private float slideSpeed = 9.5f;
     [SerializeField, Min(0.1f)] private float slideHeight = 0.95f;
     [SerializeField, Min(0f)] private float slideFriction = 0.7f;
     [SerializeField, Min(0.01f)] private float slideDuration = 0.8f;
-    public bool SlideHeld { get; set; }
+    [SerializeField, Min(0f), Tooltip("Минимальная скорость для подката с земли, ед./с.")]
+    private float minSlideStartSpeed = 2f;
+    #endregion
 
-    private bool _slideRequested;
-    private bool _landingSlide;
-    private float _slideRemaining;
+    #region Runtime data
+    private const float WaterProbeRadius = 0.05f;
 
+    private CharacterController _characterController;
     private float _standingHeight;
     private Vector3 _standingCenter;
-    private Vector3 _groundNormal = Vector3.up;
 
-    public bool IsSliding => _slideRemaining > 0f;
+    private Vector3 _horizontalVelocity;
+    private float _verticalVelocity;
+
+    private int _jumpsUsed;
+    private float _coyoteTimer;
+    private float _wallRunLockTimer;
+
+    private float _slideRemaining;
+    private bool _landingSlide;
+
+    // Результаты CheckSurroundings: стейты их только читают.
+    private bool _grounded;
+    private bool _inWater;
+    private Vector3 _groundNormal = Vector3.up;
+    private bool _canWallRun;
+    private RaycastHit _wallHit;
+    private Vector3 _wallDirection;
+    private Vector3 _wishDirection;
+    private float _wishSpeed;
+
+    // Прижим к стене, который WallRunState добавляет к скорости этого кадра.
+    private Vector3 _wallAdhesion;
+    #endregion
+
+    #region Update
+    private void Awake()
+    {
+        _characterController = GetComponent<CharacterController>();
+        _standingHeight = _characterController.height;
+        _standingCenter = _characterController.center;
+        Input = new MovementInput(jumpBufferTime);
+    }
+
+    private void Update()
+    {
+        if (Frozen) return;
+
+        CheckSurroundings();
+
+        MovementState state = GetState();
+        if (state != State)
+        {
+            ExitState(State);
+            State = state;
+            EnterState(State);
+        }
+
+        _wallAdhesion = Vector3.zero;
+        switch (State)
+        {
+            case MovementState.Idle:
+            case MovementState.Walking:
+                GroundState();
+                break;
+            case MovementState.Sliding:
+                SlideState();
+                break;
+            case MovementState.WallRun:
+                WallRunState();
+                break;
+            case MovementState.Jumping:
+            case MovementState.Falling:
+                AirState();
+                break;
+        }
+
+        ApplyVelocity();
+        Input.EndFrame(Time.deltaTime);
+    }
+    #endregion
+
+    #region State machine
+    private MovementState GetState()
+    {
+        if (_grounded)
+        {
+            if (IsSliding)
+                return MovementState.Sliding;
+
+            if (Input.Direction.sqrMagnitude > 0.001f)
+                return MovementState.Walking;
+
+            return MovementState.Idle;
+        }
+
+        if (_canWallRun)
+            return MovementState.WallRun;
+
+        if (_verticalVelocity > 0f)
+            return MovementState.Jumping;
+
+        return MovementState.Falling;
+    }
+
+    private void EnterState(MovementState state)
+    {
+        switch (state)
+        {
+            case MovementState.WallRun:
+                // Входим на стену без сильного подъёма или падения.
+                _verticalVelocity = Mathf.Clamp(_verticalVelocity, 0f, 1.2f);
+                break;
+        }
+    }
+
+    private void ExitState(MovementState state)
+    {
+        switch (state)
+        {
+            case MovementState.WallRun:
+                WallSide = 0f;
+                break;
+        }
+    }
+
+    /// <summary>Можно: прыжок, автобаннихоп, подкат (если есть скорость).</summary>
+    private void GroundState()
+    {
+        _verticalVelocity = -2f;
+        TryStand();
+
+        if (Input.WantsJump || (autoBunnyHop && Input.JumpHeld))
+        {
+            if (DoJump()) return;
+        }
+
+        if (Input.WantsSlide && _horizontalVelocity.magnitude >= minSlideStartSpeed)
+        {
+            Input.ConsumeSlide();
+            StartSlide(fromGround: true);
+            return;
+        }
+
+        Run();
+    }
+
+    /// <summary>Можно: прыжок. Подкат кончается по таймеру или когда отпустил кнопку.</summary>
+    private void SlideState()
+    {
+        _verticalVelocity = -2f;
+
+        bool canHop = autoBunnyHop && Input.JumpHeld && !_landingSlide;
+        if (Input.WantsJump || canHop)
+        {
+            if (DoJump()) return;
+        }
+
+        _slideRemaining -= Time.deltaTime;
+        // Подкат после приземления доигрывает до конца, обычный — пока держишь кнопку.
+        if (_slideRemaining <= 0f || (!_landingSlide && !Input.SlideHeld))
+        {
+            StopSlide();
+            Run();
+            return;
+        }
+
+        SlideOnGround();
+    }
+
+    /// <summary>Можно: прыжок от стены. Подкат игнорируется.</summary>
+    private void WallRunState()
+    {
+        if (Input.WantsJump)
+        {
+            DoWallJump();
+            return;
+        }
+
+        RunAlongWall();
+    }
+
+    /// <summary>Можно: прыжок в coyote time или дополнительный прыжок, подкат на приземление.</summary>
+    private void AirState()
+    {
+        // Обычный подкат с земли обрывается, если сорвались с края.
+        if (IsSliding && !_landingSlide)
+            StopSlide();
+        else if (!IsSliding)
+            TryStand();
+
+        if (Input.WantsJump && DoJump())
+            return;
+
+        if (Input.WantsSlide && !_landingSlide)
+        {
+            Input.ConsumeSlide();
+            StartSlide(fromGround: false);
+        }
+
+        ApplyFriction(airFriction);
+        SteerInAir(_wishDirection, _wishSpeed * _airSpeedMultiplier);
+    }
+    #endregion
+
+    #region Checks
+    /// <summary>Только проверки и таймеры, никаких действий игрока.</summary>
+    private void CheckSurroundings()
+    {
+        // + vertical speed means that a jump is already in motion
+        _grounded = _characterController.isGrounded && _verticalVelocity <= 0f;
+        _inWater = IsInWaterZone();
+
+        if (_grounded)
+        {
+            _jumpsUsed = 0;
+            _coyoteTimer = coyoteTime;
+        }
+        else
+        {
+            _coyoteTimer = Mathf.Max(0f, _coyoteTimer - Time.deltaTime);
+            // Сошли с края без прыжка: после coyote time наземный прыжок сгорает.
+            if (_coyoteTimer <= 0f && _jumpsUsed == 0)
+                _jumpsUsed = 1;
+        }
+
+        //Output based on the rotation of the player, clamp doesnt allow the diagonal be faster
+        Vector3 input = Vector3.ClampMagnitude(Input.Direction, 1f);
+        _wishDirection = transform.TransformDirection(input).normalized;
+        _wishSpeed = moveSpeed * input.magnitude * (_inWater ? _waterSpeedMultiplier : 1f);
+
+        CheckWall();
+    }
+
+    private void CheckWall()
+    {
+        _canWallRun = false;
+        _wallRunLockTimer = Mathf.Max(0f, _wallRunLockTimer - Time.deltaTime);
+        if (_grounded || _wallRunLockTimer > 0f || !TryFindWall(out _wallHit))
+            return;
+
+        //Filtrating floor and other too rotated surfaces
+        bool verticalWall = Mathf.Abs(Vector3.Dot(_wallHit.normal, Vector3.up)) < 0.2f;
+
+        _wallDirection = Vector3.ProjectOnPlane(_wishDirection, _wallHit.normal);
+        _wallDirection.y = 0f;
+
+        //to check if we running along wall
+        bool movingAlongWall = _wallDirection.sqrMagnitude > 0.1f;
+
+        _canWallRun = verticalWall && movingAlongWall && _horizontalVelocity.magnitude >= minWallRunSpeed;
+        if (_canWallRun) _wallDirection.Normalize();
+    }
+
     private bool IsInWaterZone()
     {
         Vector3 localFeet = _characterController.center
                             + Vector3.down * (_characterController.height * 0.5f - WaterProbeRadius);
 
-        return Physics.CheckSphere(
-            transform.TransformPoint(localFeet),
-            WaterProbeRadius,
-            _waterZoneMask,
+        return Physics.CheckSphere(transform.TransformPoint(localFeet), WaterProbeRadius, _waterZoneMask,
             QueryTriggerInteraction.Collide);
+    }
+
+    private bool TryFindWall(out RaycastHit hit)
+    {
+        Vector3 origin = transform.TransformPoint(_characterController.center);
+
+        return Physics.Raycast(origin, transform.right, out hit, wallCheckDistance, wallRunMask,
+                   QueryTriggerInteraction.Ignore)
+               ||
+               Physics.Raycast(origin, -transform.right, out hit, wallCheckDistance, wallRunMask,
+                   QueryTriggerInteraction.Ignore);
     }
     #endregion
 
-    #region  Runtime
-    void Awake()
+    #region Actions
+    /// <summary>Обычный прыжок. False — нельзя (кончились прыжки или потолок), намерение остаётся в буфере.</summary>
+    private bool DoJump()
     {
-        _characterController = GetComponent<CharacterController>();
-        _standingHeight = _characterController.height;
-        _standingCenter = _characterController.center;
+        if (_jumpsUsed >= _maxJumps || !TryStand()) return false;
+
+        if (_grounded && _inWater)
+        {
+            // Preserve momentum when running and use input when jumping from rest.
+            Vector3 boostDirection = _horizontalVelocity == Vector3.zero
+                ? Vector3.ProjectOnPlane(_wishDirection, Vector3.up).normalized
+                : _horizontalVelocity.normalized;
+
+            _horizontalVelocity += boostDirection * _waterJumpSpeedBoost;
+        }
+
+        _slideRemaining = 0f;
+        _landingSlide = false;
+
+        _verticalVelocity = Mathf.Sqrt(jumpHeight * 2f * gravity);
+        _jumpsUsed++;
+        _coyoteTimer = 0f;
+        Input.ConsumeJump();
+        return true;
     }
 
-    void Update()
+    /// <summary>Отскок от стены: от неё и вверх под углом wallJumpAngle.</summary>
+    private void DoWallJump()
     {
-        Move();
+        Vector3 awayFromWall = Vector3.ProjectOnPlane(_wallHit.normal, Vector3.up).normalized;
+        float angle = wallJumpAngle * Mathf.Deg2Rad;
+
+        // Скорость вдоль стены сохраняем, чтобы прыжок не обрывал разгон.
+        Vector3 alongWall = Vector3.ProjectOnPlane(_horizontalVelocity, awayFromWall) * wallJumpKeepMomentum;
+
+        _horizontalVelocity = alongWall + awayFromWall * (Mathf.Cos(angle) * wallJumpSpeed);
+        _verticalVelocity = Mathf.Sin(angle) * wallJumpSpeed;
+
+        // Прыжок со стены заменяет наземный: дальше доступны только дополнительные прыжки.
+        _jumpsUsed = Mathf.Max(_jumpsUsed, 1);
+        LockWallRun(wallJumpLockTime);
+        _coyoteTimer = 0f;
+        Input.ConsumeJump();
+    }
+
+    /// <summary>Заменяет скорость снаружи: рикошет, дэш, взрыв. Горизонталь всё равно ограничена maxHorizontalSpeed.</summary>
+    public void SetVelocity(Vector3 velocity)
+    {
+        if (Frozen) return;
+        _horizontalVelocity = new Vector3(velocity.x, 0f, velocity.z);
+        _verticalVelocity = velocity.y;
+    }
+
+    /// <summary>На время запрещает зацепляться за стену (после отскока, рикошета).</summary>
+    public void LockWallRun(float seconds)
+    {
+        _wallRunLockTimer = Mathf.Max(_wallRunLockTimer, seconds);
+        _canWallRun = false;
+    }
+
+    private void StartSlide(bool fromGround)
+    {
+        _slideRemaining = slideDuration;
+        _landingSlide = !fromGround;
+
+        SetHeight(Mathf.Clamp(slideHeight, _characterController.radius * 2f, _standingHeight));
+
+        if (fromGround)
+            _horizontalVelocity = _horizontalVelocity.normalized * Mathf.Max(_horizontalVelocity.magnitude, slideSpeed);
+    }
+
+    private void StopSlide()
+    {
+        _slideRemaining = 0f;
+        _landingSlide = false;
+        TryStand();
+    }
+
+    /// <summary>Launches a descending player while preserving horizontal momentum.</summary>
+    internal void TryBounce(float multiplier, float minSpeed, float maxSpeed, float horizontalMultiplier)
+    {
+        // A trigger and a solid contact can both report the same landing.
+        if (Frozen || _verticalVelocity > 0f)
+            return;
+
+        _verticalVelocity = Mathf.Clamp(-_verticalVelocity * multiplier, minSpeed, maxSpeed);
+        _horizontalVelocity = Vector3.ClampMagnitude(_horizontalVelocity * horizontalMultiplier, maxHorizontalSpeed);
+        _coyoteTimer = 0f;
+        _jumpsUsed = _maxJumps;
+        _wallRunLockTimer = 0f;
+        _slideRemaining = 0f;
+        _landingSlide = false;
+        Input.ConsumeJump();
     }
 
     /// <summary>Moves the player to an authored spawn and clears transient movement state.</summary>
@@ -136,227 +467,78 @@ public sealed class Movement : MonoBehaviour
         _verticalVelocity = 0f;
         _slideRemaining = 0f;
         _landingSlide = false;
-        _slideRequested = false;
-        _isWallRunning = false;
+        _canWallRun = false;
+        _wallAdhesion = Vector3.zero;
         _jumpsUsed = 0;
         _coyoteTimer = 0f;
-        _jumpBufferTimer = 0f;
+        _wallRunLockTimer = 0f;
         _groundNormal = Vector3.up;
-        JumpHeld = false;
-        SlideHeld = false;
+        Input.Clear();
         WallSide = 0f;
         State = MovementState.Idle;
     }
+    #endregion
 
-    private void UpdateState()
+    #region Motion
+    private void Run()
     {
-        if (_characterController.isGrounded && _verticalVelocity <= 0f)
-        {
-            State = Direction.sqrMagnitude > 0.001f ? MovementState.Walking : MovementState.Idle;
-        }
-        else
-        {
-            if (_isWallRunning)
-            {
-                State = MovementState.WallRun;
-                return;
-            }
-            State = _verticalVelocity > 0f ? MovementState.Jumping : MovementState.Falling;
-        }
+        ApplyFriction(groundFriction);
+
+        // Пригнувшись (под потолком после подката) бежим вдвое медленнее.
+        float speed = _characterController.height < _standingHeight ? _wishSpeed * 0.5f : _wishSpeed;
+        Accelerate(_wishDirection, speed);
     }
-    
-    public void Move()
+
+    private void SlideOnGround()
     {
-        if (Frozen) return;
-        // + vertical speed means that jump() is already set in motion 
-        bool grounded = _characterController.isGrounded && _verticalVelocity <= 0f;
+        ApplyFriction(slideFriction);
 
-        
-        if (_slideRequested)
-        {
-            bool canSlide = grounded ? _horizontalVelocity.sqrMagnitude >= 4f : !_landingSlide;
-            
-            if(canSlide) StartSlider(grounded);
-        }
+        //For slopes to accelerate
+        Vector3 downhill = Vector3.ProjectOnPlane(Vector3.down * gravity, _groundNormal);
+        downhill.y = 0f;
+        _horizontalVelocity += downhill * Time.deltaTime;
+    }
 
-        _slideRequested = false;
+    private void RunAlongWall()
+    {
+        WallSide = -Mathf.Sign(Vector3.Dot(Vector3.Cross(Vector3.up, _wallDirection), _wallHit.normal));
 
-        if (!_landingSlide && (!grounded || !SlideHeld))
-            _slideRemaining = 0f;
+        //Keeping the speed along the wall
+        _horizontalVelocity = _wallDirection * Mathf.Max(wallRunSpeed, _horizontalVelocity.magnitude);
 
-        if (_slideRemaining <= 0f)
-        {
-            _landingSlide = false;
-            TryStand();
-            
-        }
+        //Normal looks from the wall, minus — to the wall
+        _wallAdhesion = -_wallHit.normal * wallStickSpeed;
+    }
 
-        if (grounded)
-        {
-            _verticalVelocity = -2f;
-            _jumpsUsed = 0;
-            _coyoteTimer = coyoteTime;
-
-            bool bufferedPress = _jumpBufferTimer > 0f;
-            bool autoHop = grounded && autoBunnyHop && JumpHeld && !_landingSlide;
-            bool canJumpFromGround = grounded || _coyoteTimer > 0f;
-
-            if ((bufferedPress || autoHop) && canJumpFromGround && PerformJump(grounded))
-                grounded = false;
-            
-            if(!grounded)
-                _coyoteTimer = Mathf.Max(0f, _coyoteTimer - Time.deltaTime);
-            _jumpBufferTimer = Mathf.Max(0f, _jumpBufferTimer - Time.deltaTime);
-
-            //if (autoBunnyHop && JumpHeld && !_landingSlide && _maxJumps > 0 && TryStand())
-            //{
-            //    _slideRemaining = 0f;
-            //    _landingSlide = false; 
-            //    
-            //    Jump();
-            //    grounded = false;
-            //}
-        }
-        
-        bool wasWallRunning = _isWallRunning;
-        _isWallRunning = false;
-        WallSide = 0f;
-        //Running on walls isnt a part of horizontal movement
-        Vector3 wallAdhesion = Vector3.zero;
-        
-        
-        //Output based on the rotation of the player, clamp doesnt allow the diagonal be faster
-        Vector3 input = Vector3.ClampMagnitude(Direction, 1f);
-        Vector3 worldDirection = transform.TransformDirection(input);
-        
-        //Separetly get the direction and desired speed
-        Vector3 wishDirection = worldDirection.normalized;
-        float wishSpeed = moveSpeed * input.magnitude;
-
-        if (IsInWaterZone())
-            wishSpeed *= _waterSpeedMultiplier;
-
-        Vector3 supportNormal = _groundNormal;
-        
-        //We check it the character is grounded 
-        if (grounded)
-        {
-            if (IsSliding)
-            {
-                _slideRemaining -= Time.deltaTime;
-                
-                ApplyFriction(slideFriction);
-                
-                //For slopes to accelerate
-                Vector3 downhill = Vector3.ProjectOnPlane(Vector3.down * gravity, supportNormal);
-
-                downhill.y = 0f;
-                _horizontalVelocity += downhill * Time.deltaTime;
-            }
-            else
-            {
-                //We apply both of them when we grounded
-                ApplyFriction(groundFriction);
-                
-                float groundWishSpeed = _characterController.height < _standingHeight ? wishSpeed * 0.5f : wishSpeed;
-                
-                Accelerate(wishDirection, groundWishSpeed);   
-            }
-        }
-        else
-        {
-            if (TryFindWall(out RaycastHit hit))
-            {
-                //Filtrating florr and other too rotated surfaces
-                bool verticalWall = Mathf.Abs(Vector3.Dot(hit.normal, Vector3.up)) < 0.2f;
-
-                Vector3 wallDirection = Vector3.ProjectOnPlane(wishDirection, hit.normal);
-                
-                wallDirection.y = 0f;
-
-                float speed = _horizontalVelocity.magnitude;
-                
-                //to check if we running along wall
-                bool movingAlongWall = wallDirection.sqrMagnitude > 0.1f;
-
-                if (verticalWall && movingAlongWall && speed >= minWallRunSpeed)
-                {
-                    _isWallRunning = true;
-                    
-                    if (!wasWallRunning)
-                    {
-                        _verticalVelocity = Mathf.Clamp(
-                            _verticalVelocity, 0f, 1.2f
-                        );
-                    }
-                    wallDirection.Normalize();
-                    WallSide = -Mathf.Sign(
-                        Vector3.Dot(
-                            Vector3.Cross(Vector3.up, wallDirection),
-                            hit.normal
-                        )
-                    );
-                    //Keeping the speed along the wall;
-                    _horizontalVelocity = wallDirection * Mathf.Max(wallRunSpeed, speed);
-                    
-                    //Nomral looks from the wall , - to the wall
-                    wallAdhesion = -hit.normal * wallStickSpeed;
-                }
-            }
-            
-            //Apply air conditions if not running on walls
-            if (!_isWallRunning)
-            {
-                ApplyFriction(airFriction);
-                SteerInAir(wishDirection, wishSpeed * _airSpeedMultiplier);
-            }
-        }
-        
+    private void ApplyVelocity()
+    {
         //Limit ONLY the horizontal speed.
         _horizontalVelocity = Vector3.ClampMagnitude(_horizontalVelocity, maxHorizontalSpeed);
-        
-        
-        
-        //we calculate the gravity on the Y 
-        //_verticalVelocity -= gravity * Time.deltaTime;
-        float currentGravity = _isWallRunning ? wallRunGravity : gravity;
+
+        float currentGravity = State == MovementState.WallRun ? wallRunGravity : gravity;
         _verticalVelocity -= currentGravity * Time.deltaTime;
-        
-        
-        //In the version without vertical velocity, the gravity didnt work hence so we give the calculated Y velocity
-        //With gravity so the Player can ACTUALLY fall
+
         Vector3 velocity = _horizontalVelocity;
         velocity.y = _verticalVelocity;
-        velocity += wallAdhesion;
-        
-        if (grounded && IsSliding)
-        {
-            float slopeSpeed =
-                -Vector3.Dot(_horizontalVelocity, supportNormal) /
-                supportNormal.y;
+        velocity += _wallAdhesion;
 
+        // Прижимаем к склону во время подката, но не гасим прыжок из подката.
+        if (State == MovementState.Sliding && _verticalVelocity <= 0f)
+        {
+            float slopeSpeed = -Vector3.Dot(_horizontalVelocity, _groundNormal) / _groundNormal.y;
             velocity.y = Mathf.Min(velocity.y, slopeSpeed - 2f);
         }
         _groundNormal = Vector3.up;
 
-        // And now we give the combined velocity to move
         CollisionFlags collisions = _characterController.Move(velocity * Time.deltaTime);
 
         if ((collisions & CollisionFlags.Above) != 0 && _verticalVelocity > 0f)
             _verticalVelocity = 0f;
-
-        UpdateState();
     }
 
-    private void OnCollisionEnter(Collision collision)
-    {
-        if (_characterController.isGrounded && _verticalVelocity <0f) _jumpsUsed = 0;
-    }
     private void OnControllerColliderHit(ControllerColliderHit hit)
     {
-        float minGroundY = Mathf.Cos(
-            _characterController.slopeLimit * Mathf.Deg2Rad
-        );
+        float minGroundY = Mathf.Cos(_characterController.slopeLimit * Mathf.Deg2Rad);
 
         if (hit.normal.y > 0.001f && hit.normal.y >= minGroundY)
         {
@@ -366,101 +548,42 @@ public sealed class Movement : MonoBehaviour
         }
     }
 
-    /// <summary>Launches a descending player while preserving horizontal momentum.</summary>
-    internal void TryBounce(float multiplier, float minSpeed, float maxSpeed, float horizontalMultiplier)
-    {
-        // A trigger and a solid contact can both report the same landing.
-        if (Frozen || _verticalVelocity > 0f)
-            return;
-
-        _verticalVelocity = Mathf.Clamp(-_verticalVelocity * multiplier, minSpeed, maxSpeed);
-        _horizontalVelocity = Vector3.ClampMagnitude(
-            _horizontalVelocity * horizontalMultiplier, maxHorizontalSpeed);
-        _coyoteTimer = 0f;
-        _jumpBufferTimer = 0f;
-        _jumpsUsed = _maxJumps;
-        _slideRemaining = 0f;
-        _landingSlide = false;
-    }
-    #endregion
-
-    #region Main movement methods
-    public void Jump()
-    {
-        if (!Frozen) _jumpBufferTimer = Mathf.Max(jumpBufferTime, Time.deltaTime);
-
-        
-    }
-
-    private bool PerformJump(bool grounded)
-    {
-        if (_jumpsUsed >= _maxJumps || !TryStand()) return false;
-        
-        bool jumpingFromGround = _characterController.isGrounded && _verticalVelocity <= 0f;
-
-        if (jumpingFromGround && IsInWaterZone())
-        {
-            // Preserve momentum when running and use input when jumping from rest.
-            Vector3 boostDirection = _horizontalVelocity == Vector3.zero
-                ? Vector3.ProjectOnPlane(transform.TransformDirection(Direction), Vector3.up).normalized
-                : _horizontalVelocity.normalized;
-
-            _horizontalVelocity += boostDirection * _waterJumpSpeedBoost;
-        }
-
-        _slideRemaining = 0f;
-        _landingSlide = false;
-        
-        _verticalVelocity = Mathf.Sqrt(jumpHeight * 2f * gravity);
-        _jumpsUsed++;
-
-        _coyoteTimer = 0f;
-        _jumpBufferTimer = 0f;
-        return true;
-    }
-
     private void ApplyFriction(float friction)
     {
         float speed = _horizontalVelocity.magnitude;
-
         float drop = Mathf.Max(speed, stopSpeed) * friction * Time.deltaTime;
-
         _horizontalVelocity = Vector3.MoveTowards(_horizontalVelocity, Vector3.zero, drop);
     }
 
     private void Accelerate(Vector3 direction, float wishSpeed)
     {
         float currentSpeed = Vector3.Dot(_horizontalVelocity, direction);
-
         float availableSpeed = wishSpeed - currentSpeed;
-
         if (availableSpeed <= 0f) return;
-        
+
         float addedSpeed = groundAcceleration * wishSpeed * Time.deltaTime;
-        
         _horizontalVelocity += direction * Mathf.Min(availableSpeed, addedSpeed);
     }
-    
+
     private void SteerInAir(Vector3 direction, float wishSpeed)
     {
         //If no input is present we keep the same
         if (wishSpeed <= 0f) return;
-        
+
         float speed = _horizontalVelocity.magnitude;
-        
-        //Acceleration towards desired speed, but if speed is bigger than wished one we keep the current(which means speed)
+
+        //Acceleration towards desired speed, but if speed is bigger than wished one we keep the current
         float nextSpeed = Mathf.MoveTowards(speed, Mathf.Max(speed, wishSpeed), airAcceleration * Time.deltaTime);
 
         Vector3 heading = direction;
 
         if (speed > 0.001f)
         {
-            //Angle beetween desired and current movement
-            float angle = Vector3.SignedAngle(_horizontalVelocity, direction , Vector3.up);
-            
+            //Angle between desired and current movement
+            float angle = Vector3.SignedAngle(_horizontalVelocity, direction, Vector3.up);
+
             // Maximal turn in ONE frame
             float maxTurn = airTurnSpeed * Time.deltaTime;
-            
             float turn = Mathf.Clamp(angle, -maxTurn, maxTurn);
 
             heading = Quaternion.AngleAxis(turn, Vector3.up) * (_horizontalVelocity / speed);
@@ -468,94 +591,43 @@ public sealed class Movement : MonoBehaviour
 
         _horizontalVelocity = heading * nextSpeed;
     }
-
-    private bool TryFindWall(out RaycastHit hit)
-    {
-        Vector3 origin = transform.TransformPoint(_characterController.center);
-
-        return Physics.Raycast(
-            origin,
-            transform.right,
-            out hit,
-            wallCheckDistance,
-            wallRunMask,
-        QueryTriggerInteraction.Ignore
-            )
-            ||
-        Physics.Raycast(
-            origin,
-            -transform.right,
-            out hit,
-            wallCheckDistance,
-            wallRunMask,
-            QueryTriggerInteraction.Ignore);
-
-    }
     #endregion
-    
-    #region Slider
-    public void RequestSlide()
-    {
-        if (!Frozen) _slideRequested = true;
-    }
 
-    private void StartSlider(bool grounded)
-    {
-        _slideRemaining = slideDuration;
-        _landingSlide = !grounded;
-        
-        SetHeight(Mathf.Clamp(
-            slideHeight,
-            _characterController.radius * 2f,
-            _standingHeight));
-
-            if (grounded)
-            {
-                _horizontalVelocity = 
-                    _horizontalVelocity.normalized * Mathf.Max(_horizontalVelocity.magnitude,slideSpeed);
-            }
-    }
-
+    #region Height
     private void SetHeight(float height)
     {
         _characterController.height = height;
-        
         _characterController.center = _standingCenter + Vector3.up * ((height - _standingHeight) * 0.5f);
     }
 
+    /// <summary>Встаёт в полный рост, если над головой свободно.</summary>
     private bool TryStand()
     {
-        if(_characterController.height >= _standingHeight)
+        if (_characterController.height >= _standingHeight)
             return true;
-        
+
         float raise = _standingHeight - _characterController.height;
-        
         float radius = _characterController.radius - _characterController.skinWidth;
-        
-        Vector3 top = transform.TransformPoint(_characterController.center) + 
-                      Vector3.up * (
-                          _characterController.height * 0.5f - _characterController.radius);
+
+        Vector3 top = transform.TransformPoint(_characterController.center) +
+                      Vector3.up * (_characterController.height * 0.5f - _characterController.radius);
 
         if (Physics.SphereCast(top, radius, Vector3.up, out _, raise, Physics.DefaultRaycastLayers,
                 QueryTriggerInteraction.Ignore))
-        {
             return false;
-        }
-        
+
         SetHeight(_standingHeight);
         return true;
     }
-    
-    #endregion 
+    #endregion
 }
 
 public enum MovementState
 {
     Idle,
-    Walking, 
+    Walking,
     Jumping,
     Falling,
-    Sliding, 
-    WallRun 
-    
+    Sliding,
+    WallRun
 }

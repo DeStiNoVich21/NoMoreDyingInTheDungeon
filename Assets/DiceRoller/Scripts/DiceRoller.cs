@@ -78,11 +78,23 @@ namespace Game.Dice
             if (eventData.button == PointerEventData.InputButton.Left) Roll();
         }
 
+        /// <summary>
+        /// Set by DiceStage when the die lives in its own physics scene: the stage simulates it and calls
+        /// <see cref="Step"/>, so rolls keep going while the world's time scale is zero.
+        /// </summary>
+        public bool ManualStepping { get; set; }
+
         private void FixedUpdate()
+        {
+            if (!ManualStepping) Step(Time.fixedDeltaTime);
+        }
+
+        /// <summary>Advances roll completion by one physics step.</summary>
+        public void Step(float deltaTime)
         {
             if (!IsRolling) return;
 
-            _elapsed += Time.fixedDeltaTime;
+            _elapsed += deltaTime;
             if (_elapsed >= _maxRollTime || (_elapsed > 0.3f && _body.IsSleeping()))
                 CompleteRoll();
         }
