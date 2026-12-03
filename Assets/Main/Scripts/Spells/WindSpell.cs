@@ -21,6 +21,14 @@ namespace Game.Spells
         [SerializeField, Tooltip("Дэш по направлению ввода (WASD), если он есть; иначе по взгляду.")]
         private bool _useMoveInput = false;
 
+        [Header("Заряд рикошета")]
+        [SerializeField, Min(1f), Tooltip("Во сколько раз сильнее рикошет, если дэш врежется в стену. 1 — без заряда.")]
+        private float _ricochetBoost = 1.5f;
+        [SerializeField, Min(0f), Tooltip("Сколько секунд после начала дэша заряд живёт. Не врезался — сгорел.")]
+        private float _ricochetBoostTime = 0.4f;
+        [SerializeField, Min(0f), Tooltip("Доп. скорость вверх при отскоке от стены после дэша, ед./с: отскок уходит назад и вверх, набираем высоту.")]
+        private float _ricochetLift = 8f;
+
         private Vector3 _direction;
         private float _timeLeft;
         private Ricochet _ricochet;
@@ -43,6 +51,7 @@ namespace Game.Spells
             _direction = GetDirection();
             _timeLeft = _dashTime;
             System.Movement.SetVelocity(_direction * _dashSpeed);
+            if (_ricochet) _ricochet.ArmBoost(_ricochetBoost, _ricochetBoostTime, lift: _ricochetLift);
         }
 
         private void LateUpdate()

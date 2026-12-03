@@ -56,6 +56,12 @@ namespace Game.Spells
         [SerializeField, Min(0.1f), Tooltip("С какой высоты отскок максимальный, м.")]
         private float _bounceFullHeight = 12f;
 
+        [Header("Заряд рикошета")]
+        [SerializeField, Min(1f), Tooltip("Во сколько раз сильнее следующий рикошет от стены. 1 — без заряда.")]
+        private float _ricochetBoost = 1.4f;
+        [SerializeField, Min(0f), Tooltip("Сколько секунд после удара о землю заряд живёт: отскочил и врезался в стену — рикошет сильнее.")]
+        private float _ricochetBoostTime = 0.6f;
+
         private Phase _phase;
         private float _timer;
         private Vector3 _horizontal;
@@ -144,6 +150,7 @@ namespace Game.Spells
 
             float bounce = Mathf.Lerp(_minBounce, _maxBounce, fallHeight / _bounceFullHeight);
             movement.SetVelocity(Vector3.up * bounce);
+            if (System.Ricochet) System.Ricochet.ArmBoost(_ricochetBoost, _ricochetBoostTime);
             EventBus.Raise(new StoneImpactEvent(feet, _impactRadius, fallHeight, hits));
         }
 
