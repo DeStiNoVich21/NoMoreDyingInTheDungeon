@@ -205,3 +205,30 @@
 .hud .damage-number--lethal {
     color: rgb(235, 40, 40);
 }
+
+.meters {
+    position: absolute;
+    right: 50px;
+    top: 30px;
+    align-items: flex-end;
+}
+
+.meter {
+    flex-direction: row;
+    align-items: flex-end;
+}
+
+.hud .meter__value {
+    font-size: 44px;
+    width: 140px;
+    -unity-text-align: lower-right;
+}
+
+.hud .meter__unit {
+    font-size: 24px;
+    width: 60px;
+    margin-left: 8px;
+    margin-bottom: 6px;
+    -unity-text-align: lower-left;
+    color: rgb(200, 198, 190);
+}

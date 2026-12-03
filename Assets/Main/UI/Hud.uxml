@@ -18,6 +18,16 @@
             <ui:Label class="timer__sep" text=":" />
             <ui:Label name="timer-cs" class="timer__digits" text="00" />
         </ui:VisualElement>
+        <ui:VisualElement name="meters" class="meters" picking-mode="Ignore">
+            <ui:VisualElement class="meter" picking-mode="Ignore">
+                <ui:Label name="speed-value" class="meter__value" text="0.0" />
+                <ui:Label class="meter__unit" text="m/s" />
+            </ui:VisualElement>
+            <ui:VisualElement class="meter" picking-mode="Ignore">
+                <ui:Label name="height-value" class="meter__value" text="0.0" />
+                <ui:Label class="meter__unit" text="m" />
+            </ui:VisualElement>
+        </ui:VisualElement>
         <ui:VisualElement name="style" class="style" picking-mode="Ignore">
             <ui:VisualElement name="rank-head" class="style__head" picking-mode="Ignore">
                 <ui:Label name="rank-die" class="style__die style__die--hidden" />

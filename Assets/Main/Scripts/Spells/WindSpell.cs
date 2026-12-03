@@ -10,12 +10,14 @@ namespace Game.Spells
     public sealed class WindSpell : BasicSpell
     {
         [Header("Дэш")]
-        [SerializeField, Min(0f), Tooltip("Скорость дэша, ед./с. Горизонталь всё равно ограничена Movement.maxHorizontalSpeed.")]
+        [SerializeField, Min(0f), Tooltip("Скорость дэша, ед./с. Пробивает Movement.maxHorizontalSpeed, перегон потом гаснет.")]
         private float _dashSpeed = 24f;
         [SerializeField, Min(0.01f), Tooltip("Сколько держим скорость дэша, сек.")]
         private float _dashTime = 0.16f;
         [SerializeField, Range(0f, 89f), Tooltip("Максимальный наклон дэша вверх/вниз от горизонта.")]
         private float _maxPitch = 35f;
+        [SerializeField, Min(0f), Tooltip("Потолок скорости дэша вверх, ед./с. Дэш идёт в основном по горизонтали и не уносит вверх.")]
+        private float _maxUpSpeed = 6f;
         [SerializeField, Range(0f, 1f), Tooltip("Доля скорости дэша, что остаётся после него.")]
         private float _exitSpeed = 0.75f;
         [SerializeField, Tooltip("Дэш по направлению ввода (WASD), если он есть; иначе по взгляду.")]
@@ -73,7 +75,7 @@ namespace Game.Spells
         {
             _direction = GetDirection();
             _timeLeft = _dashTime;
-            System.Movement.SetVelocity(_direction * _dashSpeed);
+            Push(_dashSpeed);
             if (_ricochet) _ricochet.ArmBoost(_ricochetBoost, _ricochetBoostTime, lift: _ricochetLift);
         }
 
@@ -89,12 +91,19 @@ namespace Game.Spells
             _timeLeft -= Time.deltaTime;
             if (_timeLeft > 0f)
             {
-                System.Movement.SetVelocity(_direction * _dashSpeed);
+                Push(_dashSpeed);
                 return;
             }
 
             _timeLeft = 0f;
-            System.Movement.SetVelocity(_direction * (_dashSpeed * _exitSpeed));
+            Push(_dashSpeed * _exitSpeed);
+        }
+
+        private void Push(float speed)
+        {
+            Vector3 velocity = _direction * speed;
+            velocity.y = Mathf.Min(velocity.y, _maxUpSpeed);
+            System.Movement.SetVelocityOverspeed(velocity);
         }
 
         public override void Interrupt() => _timeLeft = 0f;

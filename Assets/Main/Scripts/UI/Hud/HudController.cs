@@ -20,6 +20,8 @@ namespace Game.UI
         private float _throwResultHold = 2.5f;
         [SerializeField, Min(0.1f), Tooltip("Скорость доезда шкалы ранга, долей в секунду.")]
         private float _barSpeed = 2.5f;
+        [SerializeField, Min(0.1f), Tooltip("Скорость, на которой спидометр полностью окрашен, м/с.")]
+        private float _speedForColor = 26f;
 
         private UIDocument _document;
         private HealthComponent _health;
@@ -27,6 +29,8 @@ namespace Game.UI
         private StyleMeter _style;
         private SavingThrow _save;
         private LevelTimer _timer;
+        private Movement _movement;
+        private float _startHeight;
 
         private VisualElement _root;
         private D20Element _d20;
@@ -34,6 +38,7 @@ namespace Game.UI
         private HeartRowElement _hearts;
         private SkullRowElement _skulls;
         private Label _timerMinutes, _timerSeconds, _timerHundredths;
+        private Label _speedValue, _heightValue;
         private Label _rankDie, _rankLine, _rankAdvantage;
         private SkewBarElement _rankBar;
         private Label _combo;
@@ -55,6 +60,8 @@ namespace Game.UI
             _style = GetComponentInParent<StyleMeter>();
             _save = GetComponentInParent<SavingThrow>();
             _timer = GetComponentInParent<LevelTimer>();
+            _movement = GetComponentInParent<Movement>();
+            if (_movement) _startHeight = _movement.transform.position.y;
             _camera = _health ? _health.GetComponentInChildren<Camera>() : null;
         }
 
@@ -109,6 +116,8 @@ namespace Game.UI
             _timerMinutes = _root.Q<Label>("timer-min");
             _timerSeconds = _root.Q<Label>("timer-sec");
             _timerHundredths = _root.Q<Label>("timer-cs");
+            _speedValue = _root.Q<Label>("speed-value");
+            _heightValue = _root.Q<Label>("height-value");
             _rankDie = _root.Q<Label>("rank-die");
             _rankLine = _root.Q<Label>("rank-line");
             _rankAdvantage = _root.Q<Label>("rank-adv");
@@ -157,6 +166,22 @@ namespace Game.UI
 
             RefreshSave(true);
             RefreshTimer();
+            RefreshMeters();
+        }
+
+        private void RefreshMeters()
+        {
+            if (!_movement) return;
+
+            float speed = _movement.HorizontalSpeed;
+            if (_speedValue != null)
+            {
+                _speedValue.text = speed.ToString("0.0");
+                _speedValue.style.color = Color.Lerp(Color.white, new Color(1f, 0.55f, 0.15f), speed / _speedForColor);
+            }
+
+            if (_heightValue != null)
+                _heightValue.text = (_movement.transform.position.y - _startHeight).ToString("0.0");
         }
 
         private void OnDamage(DamageEvent evt)
