@@ -42,7 +42,7 @@ namespace Game.Gameplay.Rollback
                 _body.angularVelocity = Vector3.zero;
             }
 
-            if (_health) _health.ApplyHealthValue(_initialHealth, Vector3.zero);
+            if (_health) _health.SetHealth(_initialHealth);
             gameObject.SetActive(_active);
             if (_active) _onReset?.Invoke();
         }

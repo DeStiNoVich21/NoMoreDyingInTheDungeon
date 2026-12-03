@@ -863,6 +863,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::HealthComponent
   maxHealth: 3
   currentHealth: 0
+  _team: 1
+  onHit:
+    m_PersistentCalls:
+      m_Calls: []
   isDie:
     m_PersistentCalls:
       m_Calls: []
@@ -2210,6 +2214,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::HealthComponent
   maxHealth: 100
   currentHealth: 0
+  _team: 0
+  onHit:
+    m_PersistentCalls:
+      m_Calls: []
   isDie:
     m_PersistentCalls:
       m_Calls:
@@ -2522,6 +2530,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::HealthComponent
   maxHealth: 100
   currentHealth: 0
+  _team: 0
+  onHit:
+    m_PersistentCalls:
+      m_Calls: []
   isDie:
     m_PersistentCalls:
       m_Calls:
@@ -3317,6 +3329,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::HealthComponent
   maxHealth: 100
   currentHealth: 0
+  _team: 0
+  onHit:
+    m_PersistentCalls:
+      m_Calls: []
   isDie:
     m_PersistentCalls:
       m_Calls:

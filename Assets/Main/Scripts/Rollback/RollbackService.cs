@@ -134,7 +134,7 @@ namespace Game.Gameplay.Rollback
             _applyingFall = true;
             try
             {
-                _health.GetDamage(damage);
+                _health.TakeHit(new Game.Combat.HitInfo(damage, Game.Combat.DamageType.Fall));
             }
             finally
             {
@@ -290,7 +290,7 @@ namespace Game.Gameplay.Rollback
             if (_cameraEffects) _cameraEffects.ResetAfterTeleport();
 
             if (restart || context.RestoreVitals)
-                _health.ApplyHealthValue(_health.maxHealth, Vector3.zero);
+                _health.SetHealth(_health.maxHealth);
 
             if (restart) RunRestarted?.Invoke();
             else
