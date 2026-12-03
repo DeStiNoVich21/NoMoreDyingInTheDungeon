@@ -41,6 +41,8 @@ namespace Game.Spells
         [SerializeField, Min(0f), Tooltip("Урон добивания.")] private float _finisherDamage = 100f;
         [SerializeField, Min(0f), Tooltip("Подброс после телепорта, ед./с., чтобы продолжить в воздухе.")]
         private float _popUpSpeed = 7f;
+        [SerializeField, Range(0f, 1.5f), Tooltip("Сколько горизонтальной скорости сохраняется после телепорта (по записям о ГМ-боге — импульс сохраняется). Она поворачивается туда, куда смотрим после телепорта.")]
+        private float _keepMomentum = 1f;
         [SerializeField] private LayerMask _targetMask = Physics.DefaultRaycastLayers;
         [SerializeField] private LayerMask _obstacleMask = Physics.DefaultRaycastLayers;
 
@@ -59,6 +61,8 @@ namespace Game.Spells
             Bounds bounds = TargetBounds(_target);
 
             Vector3 from = movement.transform.position;
+            Vector3 before = movement.Velocity;
+            float carriedSpeed = new Vector3(before.x, 0f, before.z).magnitude * _keepMomentum;
             Vector3 toPlayer = Vector3.ProjectOnPlane(from - bounds.center, Vector3.up);
             if (toPlayer.sqrMagnitude < 0.01f) toPlayer = -System.Aim.forward;
             toPlayer.Normalize();
@@ -82,7 +86,9 @@ namespace Game.Spells
             bool killed = target.TakeHit(new HitInfo(_finisherDamage, DamageType.Lightning, System.Owner, Team.Player)
                               .At(bounds.center, -toPlayer)) && !target.IsAlive;
 
-            movement.SetVelocity(Vector3.up * _popUpSpeed);
+            // Импульс сохраняется: та же горизонтальная скорость, но по новому взгляду (сквозь врага), плюс подброс.
+            Vector3 carried = facing * Vector3.forward * carriedSpeed;
+            movement.SetVelocityOverspeed(carried + Vector3.up * Mathf.Max(_popUpSpeed, before.y));
             EventBus.Raise(new LightningTeleportEvent(from, destination, target, killed));
             _target = null;
         }

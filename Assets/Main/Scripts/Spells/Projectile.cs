@@ -51,11 +51,14 @@ namespace Game.Spells
         public readonly Vector3 Point;
         public readonly float Radius;
         public readonly DamageType Type;
-        public ExplosionEvent(Vector3 point, float radius, DamageType type)
+        /// <summary>Взрыв подбросил своего игрока (рокетджамп).</summary>
+        public readonly bool OwnerLaunched;
+        public ExplosionEvent(Vector3 point, float radius, DamageType type, bool ownerLaunched = false)
         {
             Point = point;
             Radius = radius;
             Type = type;
+            OwnerLaunched = ownerLaunched;
         }
     }
 
@@ -356,8 +359,8 @@ namespace Game.Spells
                 }
 
                 if (_settings.ExplosionKnockback > 0f) PushTargets(point, radius);
-                PushOwner(point, radius);
-                EventBus.Raise(new ExplosionEvent(point, radius, _settings.Type));
+                bool launched = PushOwner(point, radius);
+                EventBus.Raise(new ExplosionEvent(point, radius, _settings.Type, launched));
             }
 
             Destroy(gameObject);
@@ -384,15 +387,15 @@ namespace Game.Spells
         }
 
         /// <summary>Рокетджамп: толкаем хозяина от точки взрыва. Падение гасится, чтобы толчок вверх работал всегда.</summary>
-        private void PushOwner(Vector3 point, float radius)
+        private bool PushOwner(Vector3 point, float radius)
         {
-            if (!_ownerMovement || _settings.SelfKnockback <= 0f) return;
+            if (!_ownerMovement || _settings.SelfKnockback <= 0f) return false;
 
             var controller = _ownerMovement.GetComponent<CharacterController>();
             Vector3 center = controller ? controller.bounds.center : _ownerMovement.transform.position;
             Vector3 closest = controller ? controller.ClosestPoint(point) : center;
             float distance = Vector3.Distance(point, closest);
-            if (distance > radius) return;
+            if (distance > radius) return false;
 
             Vector3 direction = center - point;
             if (direction.sqrMagnitude < 0.0001f) direction = Vector3.up;
@@ -402,6 +405,7 @@ namespace Game.Spells
             Vector3 velocity = _ownerMovement.Velocity;
             if (velocity.y < 0f) velocity.y = 0f;
             _ownerMovement.SetVelocity(velocity + direction * force);
+            return true;
         }
     }
 }

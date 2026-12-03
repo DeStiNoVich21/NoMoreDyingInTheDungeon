@@ -514,6 +514,11 @@ MonoBehaviour:
   _obstacles:
     serializedVersion: 2
     m_Bits: 4294967291
+--- !u!1 &247039452 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 7938759819557112726, guid: 1c5fa8d158f320b49b87257cadb7ce33, type: 3}
+  m_PrefabInstance: {fileID: 5168844094440938491}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &270627904
 GameObject:
   m_ObjectHideFlags: 0
@@ -662,12 +667,88 @@ MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 8983720953124161711, guid: 1c5fa8d158f320b49b87257cadb7ce33, type: 3}
   m_PrefabInstance: {fileID: 5168844094440938491}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
+  m_GameObject: {fileID: 247039452}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1b80146614e99b6bdb464055c14a97db, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Movement
+--- !u!114 &294568374
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 247039452}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bae5ff95473fa0d49a75a2ffc3677adb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Style.StyleMeter
+  _pointsPerRank: 100
+  _rankDice: 000000000400000006000000080000000a0000000c0000000c000000
+  _rankLines:
+  - "\u0421\u043A\u0443\u0447\u043D\u043E\u2026"
+  - "\u041D\u0435\u043F\u043B\u043E\u0445\u043E."
+  - "\u0417\u0430\u043D\u044F\u0442\u043D\u043E!"
+  - "\u042D\u043F\u0438\u0447\u043D\u043E!"
+  - "\u041B\u0435\u0433\u0435\u043D\u0434\u0430\u0440\u043D\u043E!"
+  - "\u0414\u043E\u0441\u0442\u043E\u0439\u043D\u043E \u0433\u0435\u0440\u043E\u044F!"
+  - "\u0412\u0414\u041E\u0425\u041D\u041E\u0412\u0415\u041D\u0418\u0415!"
+  _advantageOnMaxRank: 1
+  _values:
+  - Action: 0
+    Label: "\u0423\u0411\u0418\u0419\u0421\u0422\u0412\u041E"
+    Points: 25
+  - Action: 1
+    Label: "\u0423\u0411\u0418\u0419\u0421\u0422\u0412\u041E \u0412 \u0412\u041E\u0417\u0414\u0423\u0425\u0415"
+    Points: 40
+  - Action: 2
+    Label: "\u041C\u0423\u041B\u042C\u0422\u0418\u041A\u0418\u041B\u041B"
+    Points: 30
+  - Action: 3
+    Label: "\u0420\u0418\u041A\u041E\u0428\u0415\u0422"
+    Points: 12
+  - Action: 4
+    Label: "\u0423\u0421\u0418\u041B\u0415\u041D\u041D\u042B\u0419 \u0420\u0418\u041A\u041E\u0428\u0415\u0422"
+    Points: 25
+  - Action: 5
+    Label: "\u0426\u0415\u041F\u042C"
+    Points: 8
+  - Action: 6
+    Label: "\u041C\u041E\u041B\u041D\u0418\u0415\u041D\u041E\u0421\u041D\u041E"
+    Points: 35
+  - Action: 7
+    Label: "\u041A\u0410\u041C\u041D\u0415\u041F\u0410\u0414"
+    Points: 20
+  - Action: 8
+    Label: "\u0420\u041E\u041A\u0415\u0422\u0414\u0416\u0410\u041C\u041F"
+    Points: 15
+  - Action: 9
+    Label: "\u041A\u0420\u0418\u0421\u0422\u0410\u041B\u041B \u0412 \u041F\u041E\u041B\u0401\u0422\u0415"
+    Points: 15
+  - Action: 10
+    Label: "\u041F\u041E \u0421\u0422\u0415\u041D\u0415"
+    Points: 6
+  - Action: 11
+    Label: "\u0421\u041E \u0421\u0422\u0415\u041D\u042B \u041D\u0410 \u0421\u0422\u0415\u041D\u0423"
+    Points: 14
+  _wallRunPerSecond: 4
+  _stoneMinHeight: 3
+  _multiKillWindow: 1.5
+  _repeatMultiplier: 0.6
+  _repeatRecovery: 2
+  _comboWindow: 2.5
+  _comboStep: 0.1
+  _comboMaxBonus: 1
+  _decayDelay: 1.5
+  _decayBase: 3
+  _decayPerRank: 5
+  _decayInMotion: 0.35
+  _decayStanding: 1.75
+  _ranksLostOnHit: 1
+  _ranksLostOnSpend: 99
+  _debugHud: 1
 --- !u!1 &313160143
 GameObject:
   m_ObjectHideFlags: 0
@@ -3549,7 +3630,10 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 7938759819557112726, guid: 1c5fa8d158f320b49b87257cadb7ce33, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 294568374}
   m_SourcePrefab: {fileID: 100100000, guid: 1c5fa8d158f320b49b87257cadb7ce33, type: 3}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:

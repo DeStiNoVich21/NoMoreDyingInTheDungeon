@@ -12,6 +12,8 @@ namespace Game.Gameplay.Rollback
     /// то есть ровно когда HealthComponent игрока дошёл до нуля (урон или падение).
     /// Успех — DC растёт, крит снимает черепок. Провал — черепок, на последнем черепке рестарт забега.
     /// Кубик берётся из DiceStage; если сцены кубика нет (тесты, голая сцена) — бросок числом.
+    /// Вдохновение ГМ-бога (IInspirationSource на игроке, ранг стиля): +кубик вдохновения, на максимуме —
+    /// преимущество (второй d20, берётся лучший). На спасброске вдохновение тратится.
     /// </summary>
     public sealed class SavingThrow : RollbackParticipant, IDeathInterceptor
     {
@@ -36,13 +38,20 @@ namespace Game.Gameplay.Rollback
         private DiceStage _stage;
         private int _roll;
         private bool _frozen;
+        private IInspirationSource _inspiration;
 
-        private void Awake() => Dc = _baseDc;
+        private void Awake()
+        {
+            Dc = _baseDc;
+            _inspiration = GetComponent<IInspirationSource>();
+        }
 
         public IEnumerator Resolve(DeathContext context)
         {
-            _roll = 0;
             DiceStage stage = DiceStage.Instance;
+            int die = _inspiration?.InspirationDie ?? 0;
+            bool advantage = _inspiration?.Advantage ?? false;
+            int first, second = 0;
 
             try
             {
@@ -52,19 +61,18 @@ namespace Game.Gameplay.Rollback
                     stage.OnComplete += OnDiceComplete;
                 }
 
-                if (stage && stage.Roll())
-                {
-                    if (_freezeWorld && !_frozen)
-                    {
-                        TimeManager.Freeze();
-                        _frozen = true;
-                    }
+                _roll = 0;
+                yield return RollD20(stage);
+                first = _roll;
 
-                    while (_roll == 0) yield return null;
-                }
-                else
+                // Преимущество: второй бросок тем же кубиком.
+                if (advantage)
                 {
-                    _roll = Random.Range(1, 21);
+                    for (float t = 0f; stage && t < _resultHold * 0.5f; t += Time.unscaledDeltaTime)
+                        yield return null;
+                    _roll = 0;
+                    yield return RollD20(stage);
+                    second = _roll;
                 }
             }
             finally
@@ -72,10 +80,32 @@ namespace Game.Gameplay.Rollback
                 Cleanup();
             }
 
-            Apply(_roll, context);
+            int inspirationRoll = die > 0 ? Random.Range(1, die + 1) : 0;
+            if (die > 0 || advantage) _inspiration.SpendInspiration();
+
+            Apply(first, second, die, inspirationRoll, context);
 
             for (float t = 0f; stage && t < _resultHold; t += Time.unscaledDeltaTime)
                 yield return null;
+        }
+
+        /// <summary>Физический d20 из DiceStage (с заморозкой мира) или число, если сцены кубика нет.</summary>
+        private IEnumerator RollD20(DiceStage stage)
+        {
+            if (stage && stage.Roll())
+            {
+                if (_freezeWorld && !_frozen)
+                {
+                    TimeManager.Freeze();
+                    _frozen = true;
+                }
+
+                while (_roll == 0) yield return null;
+            }
+            else
+            {
+                _roll = Random.Range(1, 21);
+            }
         }
 
         private void OnDiceComplete(int value) => _roll = value;
@@ -95,9 +125,10 @@ namespace Game.Gameplay.Rollback
 
         private void OnDisable() => Cleanup();
 
-        private void Apply(int roll, DeathContext context)
+        private void Apply(int first, int second, int die, int inspirationRoll, DeathContext context)
         {
-            int total = roll + Bonus;
+            int roll = Mathf.Max(first, second);
+            int total = roll + Bonus + inspirationRoll;
             int dc = Dc;
             bool success = total >= dc;
 
@@ -111,7 +142,7 @@ namespace Game.Gameplay.Rollback
                 context.Outcome = RespawnKind.RestartRun;
             }
 
-            Resolved?.Invoke(new SavingThrowResult(roll, total, dc, success));
+            Resolved?.Invoke(new SavingThrowResult(roll, total, dc, success, first, second, die, inspirationRoll));
         }
 
         public override void OnCheckpointReached(LevelSection section) => Dc = _baseDc;
@@ -132,13 +163,26 @@ namespace Game.Gameplay.Rollback
         public readonly int Total;
         public readonly int Dc;
         public readonly bool Success;
+        /// <summary>Первый d20 и второй (0 — без преимущества). Roll = лучший из них.</summary>
+        public readonly int FirstRoll;
+        public readonly int SecondRoll;
+        /// <summary>Грани кубика вдохновения (0 — не было) и что на нём выпало.</summary>
+        public readonly int InspirationDie;
+        public readonly int InspirationRoll;
 
-        public SavingThrowResult(int roll, int total, int dc, bool success)
+        public SavingThrowResult(int roll, int total, int dc, bool success,
+            int firstRoll = 0, int secondRoll = 0, int inspirationDie = 0, int inspirationRoll = 0)
         {
             Roll = roll;
             Total = total;
             Dc = dc;
             Success = success;
+            FirstRoll = firstRoll == 0 ? roll : firstRoll;
+            SecondRoll = secondRoll;
+            InspirationDie = inspirationDie;
+            InspirationRoll = inspirationRoll;
         }
+
+        public bool HadAdvantage => SecondRoll > 0;
     }
 }
