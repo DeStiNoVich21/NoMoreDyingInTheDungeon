@@ -35,11 +35,38 @@ public sealed class PlayerCamera : MonoBehaviour
         _cinemachineVirtualCamera.PreviousStateIsValid = false;
     }
 
-    public void RotateTo(Vector3 dir)
+    /// <summary>
+    /// Плавно разворачивает взгляд по направлению <paramref name="direction"/> (направление, не точка).
+    /// Крутит те же величины, что и мышь: yaw тела и pitch. Доворот добавляется по шагам,
+    /// поэтому мышь во время твина продолжает работать.
+    /// </summary>
+    /// <param name="keepPitch">true — только поворот влево/вправо, наклон не трогаем.</param>
+    public void RotateTo(Vector3 direction, float duration = 0.2f, bool keepPitch = true)
     {
+        Vector3 flat = Vector3.ProjectOnPlane(direction, Vector3.up);
+        if (flat.sqrMagnitude < 0.0001f) return;
+
+        Vector3 bodyForward = Vector3.ProjectOnPlane(playerBody.forward, Vector3.up);
+        float yawDelta = Vector3.SignedAngle(bodyForward, flat, Vector3.up);
+
+        // Положительный pitch — взгляд вниз.
+        float targetPitch = keepPitch ? _currentPitch : -Mathf.Asin(Mathf.Clamp(direction.normalized.y, -1f, 1f)) * Mathf.Rad2Deg;
+        float pitchDelta = Mathf.Clamp(targetPitch, -turnLimit, turnLimit) - _currentPitch;
+
         _RotTween?.Kill();
-        _RotTween = transform.DOLookAt(dir,0.2f);
+        float applied = 0f;
+        _RotTween = DOVirtual.Float(0f, 1f, duration, t =>
+            {
+                float step = t - applied;
+                applied = t;
+                playerBody.Rotate(0f, yawDelta * step, 0f);
+                _currentPitch = Mathf.Clamp(_currentPitch + pitchDelta * step, -turnLimit, turnLimit);
+            })
+            .SetEase(Ease.OutCubic)
+            .SetUpdate(true); // хитстоп/слоумо не тормозят камеру
     }
+
+    private void OnDestroy() => _RotTween?.Kill();
 
     public void Look(Vector2 input, bool isPointer)
     {

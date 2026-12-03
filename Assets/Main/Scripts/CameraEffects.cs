@@ -25,6 +25,9 @@ public class CameraEffects : MonoBehaviour
     [Header("Landing")]
     [SerializeField] private float landingStrength = 0.075f;
 
+    /// <summary>Добавка к FOV от скорости. Пишет SpeedFov.</summary>
+    public float SpeedFovOffset { get; set; }
+
     private Vector3 _restPosition;
     private float _baseFov;
     private float _eyeHeight;
@@ -135,7 +138,7 @@ public class CameraEffects : MonoBehaviour
 
         lens.FieldOfView = Mathf.Lerp(
             lens.FieldOfView,
-            Mathf.Min(179f, _baseFov + boost),
+            Mathf.Clamp(_baseFov + boost + SpeedFovOffset, 1f, 179f),
             blend
         );
 

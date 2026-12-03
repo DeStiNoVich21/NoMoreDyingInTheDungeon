@@ -36,6 +36,8 @@ namespace Game.Gameplay
         private float _maxAngleFromNormal = 55f;
         [SerializeField, Range(0f, 0.5f), Tooltip("Насколько стена может быть наклонена: |normal.y| не больше этого.")]
         private float _maxWallTilt = 0.2f;
+        [SerializeField, Tooltip("Не отскакивать от стены, по которой можно побежать (ввод вдоль стены). Лобовые удары отскакивают всегда.")]
+        private bool _preferWallRun = true;
 
         [Header("Как отскакиваем")]
         [SerializeField, Range(0f, 1.5f), Tooltip("Доля скорости в стену, которая возвращается обратно. 1 — идеальный мяч.")]
@@ -77,6 +79,10 @@ namespace Game.Gameplay
 
             // Ступеньки и бордюры, на которые CharacterController и так шагает, не считаем стеной.
             if (hit.point.y < _controller.bounds.min.y + _controller.stepOffset)
+                return;
+
+            // Стенран в приоритете: игрок держит ввод вдоль стены — значит, хочет бежать по ней, а не отскочить.
+            if (_preferWallRun && _movement.CanWallRunOn(hit.normal, hit.gameObject.layer))
                 return;
 
             TryRicochet(hit.normal, hit.point);

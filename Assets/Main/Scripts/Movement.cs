@@ -324,17 +324,35 @@ public sealed class Movement : MonoBehaviour
         if (_grounded || _wallRunLockTimer > 0f || !TryFindWall(out _wallHit))
             return;
 
-        //Filtrating floor and other too rotated surfaces
-        bool verticalWall = Mathf.Abs(Vector3.Dot(_wallHit.normal, Vector3.up)) < 0.2f;
+        _canWallRun = CanRunAlong(_wallHit.normal, out _wallDirection);
+        if (_canWallRun) _wallDirection.Normalize();
+    }
 
-        _wallDirection = Vector3.ProjectOnPlane(_wishDirection, _wallHit.normal);
-        _wallDirection.y = 0f;
+    /// <summary>Стена с такой нормалью годится для бега: вертикальная, ввод вдоль неё, хватает скорости.</summary>
+    private bool CanRunAlong(Vector3 wallNormal, out Vector3 direction)
+    {
+        //Filtrating floor and other too rotated surfaces
+        bool verticalWall = Mathf.Abs(Vector3.Dot(wallNormal, Vector3.up)) < 0.2f;
+
+        direction = Vector3.ProjectOnPlane(_wishDirection, wallNormal);
+        direction.y = 0f;
 
         //to check if we running along wall
-        bool movingAlongWall = _wallDirection.sqrMagnitude > 0.1f;
+        bool movingAlongWall = direction.sqrMagnitude > 0.1f;
 
-        _canWallRun = verticalWall && movingAlongWall && _horizontalVelocity.magnitude >= minWallRunSpeed;
-        if (_canWallRun) _wallDirection.Normalize();
+        return verticalWall && movingAlongWall && _horizontalVelocity.magnitude >= minWallRunSpeed;
+    }
+
+    /// <summary>
+    /// Игрок сейчас может (и хочет) побежать по этой стене. Рикошет спрашивает это перед отскоком:
+    /// стенран в приоритете, когда ввод направлен вдоль стены.
+    /// </summary>
+    public bool CanWallRunOn(Vector3 wallNormal, int layer)
+    {
+        if (_grounded || _wallRunLockTimer > 0f || (wallRunMask.value & (1 << layer)) == 0)
+            return false;
+
+        return CanRunAlong(wallNormal, out _);
     }
 
     private bool IsInWaterZone()
