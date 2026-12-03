@@ -5,12 +5,12 @@ using UnityEngine.Rendering.RenderGraphModule;
 
 public class CustomRenderPass : ScriptableRenderPass
 {
-    private readonly CustomRenderPassFeature.CustomRenderPassSettings settings;
+    private readonly CustomRenderPassFeature feature;
 
-    public CustomRenderPass(CustomRenderPassFeature.CustomRenderPassSettings settings)
+    public CustomRenderPass(CustomRenderPassFeature feature)
     {
-        this.settings = settings;
-        renderPassEvent = settings.renderPassEvent;
+        this.feature = feature;
+        renderPassEvent = feature.settings.renderPassEvent;
         requiresIntermediateTexture = true;
     }
 
@@ -23,7 +23,8 @@ public class CustomRenderPass : ScriptableRenderPass
     public override void RecordRenderGraph(RenderGraph renderGraph, ContextContainer frameData)
     {
         var resources = frameData.Get<UniversalResourceData>();
-        if (resources.isActiveTargetBackBuffer || settings.material == null)
+        Material material = feature.ActiveMaterial;
+        if (resources.isActiveTargetBackBuffer || material == null)
             return;
 
         TextureHandle source = resources.activeColorTexture;
@@ -35,7 +36,7 @@ public class CustomRenderPass : ScriptableRenderPass
         using (var builder = renderGraph.AddRasterRenderPass<PassData>("Anime Speed Lines", out var data))
         {
             data.source = source;
-            data.material = settings.material;
+            data.material = material;
             builder.UseTexture(source, AccessFlags.Read);
             builder.SetRenderAttachment(destination, 0, AccessFlags.Write);
             builder.SetRenderFunc((PassData pass, RasterGraphContext context) =>

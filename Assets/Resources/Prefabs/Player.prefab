@@ -767,7 +767,7 @@ MonoBehaviour:
   _cantripProjectile: {fileID: 1742363929399292061, guid: 355b808c05d67fc439a6e630e174537b, type: 3}
   _cantripSettings:
     Speed: 22
-    Gravity: 22
+    Gravity: 10
     Radius: 0.4
     Damage: 2
     Type: 6

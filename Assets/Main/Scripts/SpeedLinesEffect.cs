@@ -2,10 +2,12 @@ using UnityEngine;
 
 public sealed class SpeedLinesEffect : MonoBehaviour
 {
-    [SerializeField] private Material _material;
+    [SerializeField, Tooltip("Ассет материала. Во время игры меняется его копия, сам ассет не трогаем.")]
+    private Material _material;
     [SerializeField] private CharacterController _characterController;
     [SerializeField] private Camera _viewCamera;
     private Vector3 _effectDirection = Vector3.forward;
+    private Material _runtimeMaterial;
 
     [Tooltip("Скорость, с которой эффект только начинает появляться")]
     [SerializeField] private float minEffectSpeed = 6f;
@@ -28,8 +30,26 @@ public sealed class SpeedLinesEffect : MonoBehaviour
             enabled = false;
             return;
         }
-        _material.SetFloat("_SpeedLinesRemap", 1);
-        _material.SetVector("_SpeedLinesDirection", new Vector4(0f, 0f, 1f, 0f));
+        // Копия: рантайм-значения не попадают в ассет (и в git).
+        _runtimeMaterial = new Material(_material) { name = _material.name + " (Runtime)" };
+        _runtimeMaterial.SetFloat("_SpeedLinesRemap", 1);
+        _runtimeMaterial.SetVector("_SpeedLinesDirection", new Vector4(0f, 0f, 1f, 0f));
+    }
+
+    private void OnEnable()
+    {
+        if (_runtimeMaterial) CustomRenderPassFeature.RuntimeMaterial = _runtimeMaterial;
+    }
+
+    private void OnDisable()
+    {
+        if (CustomRenderPassFeature.RuntimeMaterial == _runtimeMaterial)
+            CustomRenderPassFeature.RuntimeMaterial = null;
+    }
+
+    private void OnDestroy()
+    {
+        if (_runtimeMaterial) Destroy(_runtimeMaterial);
     }
 
     void LateUpdate()
@@ -52,8 +72,8 @@ public sealed class SpeedLinesEffect : MonoBehaviour
     private void ApplyEffects(float intensity, Vector3 viewDirection)
     {
         // Intensity remains controlled by Remap.
-        _material.SetFloat("_SpeedLinesRemap", 1f - intensity);
-        _material.SetVector("_SpeedLinesDirection",
+        _runtimeMaterial.SetFloat("_SpeedLinesRemap", 1f - intensity);
+        _runtimeMaterial.SetVector("_SpeedLinesDirection",
             new Vector4(viewDirection.x, viewDirection.y, viewDirection.z, 0f));
     }
 }
