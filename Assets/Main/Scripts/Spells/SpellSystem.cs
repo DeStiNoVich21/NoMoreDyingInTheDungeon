@@ -114,12 +114,14 @@ namespace Game.Spells
         {
             InterruptAll();
             ResetCooldowns();
+            if (Ricochet) Ricochet.CancelBoost();
         }
 
         public override void OnRunRestart()
         {
             InterruptAll();
             ResetCooldowns();
+            if (Ricochet) Ricochet.CancelBoost();
         }
 
         private void OnGUI()

@@ -24,6 +24,12 @@ public sealed class Movement : MonoBehaviour
     public float HeightLoss => _standingHeight - _characterController.height;
     public float HorizontalSpeed => _horizontalVelocity.magnitude;
 
+    /// <summary>Множитель обычной гравитации (не стенрана). Меняют внешние компоненты, например ApexHang.</summary>
+    public float GravityScale { get; set; } = 1f;
+
+    /// <summary>Текущий потолок горизонтальной скорости: maxHorizontalSpeed или выше, пока гаснет перегон.</summary>
+    public float SpeedCap => Mathf.Max(maxHorizontalSpeed, _overspeedCap);
+
     /// <summary>Текущая скорость (горизонталь + вертикаль), до гравитации этого кадра.</summary>
     public Vector3 Velocity => new(_horizontalVelocity.x, _verticalVelocity, _horizontalVelocity.z);
 
@@ -59,6 +65,8 @@ public sealed class Movement : MonoBehaviour
     [SerializeField, Min(0f)] private float airTurnSpeed = 360f;
     [SerializeField, Min(0f)] private float airFriction = 0.2f;
     [SerializeField, Min(0.1f)] private float maxHorizontalSpeed = 24f;
+    [SerializeField, Min(0f), Tooltip("Как быстро «перегон» сверх maxHorizontalSpeed (усиленный рикошет и т.п.) гаснет обратно к потолку, ед./с за секунду.")]
+    private float overspeedDecay = 12f;
 
     [Header("Wall Run")]
     [SerializeField] private LayerMask wallRunMask;
@@ -67,6 +75,10 @@ public sealed class Movement : MonoBehaviour
     [SerializeField] private float wallRunSpeed = 7f;
     [SerializeField] private float wallRunGravity = 4f;
     [SerializeField] private float wallStickSpeed = 2f;
+    [SerializeField, Range(0f, 1f), Tooltip("Где по высоте капсулы стоят верхний и нижний лучи поиска стены: 0 — все в центре, 1 — у макушки и у ног.")]
+    private float wallCheckHeightSpread = 0.8f;
+    [SerializeField, Min(0f), Tooltip("Сколько секунд стенран держится, если стена на миг пропала (край, щель, стык). Убирает дёрганье.")]
+    private float wallLostGrace = 0.12f;
 
     [Header("Wall Jump")]
     [SerializeField, Min(0f), Tooltip("Скорость отскока от стены, ед./с.")]
@@ -75,8 +87,14 @@ public sealed class Movement : MonoBehaviour
     private float wallJumpAngle = 50f;
     [SerializeField, Range(0f, 1f), Tooltip("Доля скорости вдоль стены, которая сохраняется после прыжка.")]
     private float wallJumpKeepMomentum = 1f;
+    [SerializeField, Min(0f), Tooltip("Множитель силы в сторону от стены. Больше — дальше улетаем, чтобы перепрыгивать на стену напротив.")]
+    private float wallJumpSideMultiplier = 1f;
+    [SerializeField, Min(0f), Tooltip("Множитель силы вверх при прыжке от стены.")]
+    private float wallJumpUpMultiplier = 1f;
     [SerializeField, Min(0f), Tooltip("Сколько секунд после прыжка нельзя снова зацепиться за стену.")]
     private float wallJumpLockTime = 0.25f;
+    [SerializeField, Min(0f), Tooltip("Сколько секунд после прыжка от стены поворот в воздухе ослаблен, чтобы W не перекручивал инерцию от стены во «вперёд». Управление возвращается плавно.")]
+    private float wallJumpAirControlLock = 0.4f;
 
     [Header("Sliding")]
     [SerializeField, Min(0.1f)] private float slideSpeed = 9.5f;
@@ -100,6 +118,9 @@ public sealed class Movement : MonoBehaviour
     private int _jumpsUsed;
     private float _coyoteTimer;
     private float _wallRunLockTimer;
+    private float _overspeedCap;
+    private float _airControlLock;
+    private float _airControlLockDuration;
 
     private float _slideRemaining;
     private bool _landingSlide;
@@ -110,6 +131,7 @@ public sealed class Movement : MonoBehaviour
     private Vector3 _groundNormal = Vector3.up;
     private bool _canWallRun;
     private RaycastHit _wallHit;
+    private float _wallLostTimer;
     private Vector3 _wallDirection;
     private Vector3 _wishDirection;
     private float _wishSpeed;
@@ -321,10 +343,26 @@ public sealed class Movement : MonoBehaviour
     {
         _canWallRun = false;
         _wallRunLockTimer = Mathf.Max(0f, _wallRunLockTimer - Time.deltaTime);
-        if (_grounded || _wallRunLockTimer > 0f || !TryFindWall(out _wallHit))
+        _airControlLock = Mathf.Max(0f, _airControlLock - Time.deltaTime);
+        if (_grounded || _wallRunLockTimer > 0f)
+        {
+            _wallLostTimer = 0f;
             return;
+        }
 
-        _canWallRun = CanRunAlong(_wallHit.normal, out _wallDirection);
+        if (TryFindWall(out RaycastHit wall))
+        {
+            _wallHit = wall;
+            _canWallRun = CanRunAlong(_wallHit.normal, out _wallDirection);
+            if (_canWallRun) _wallLostTimer = wallLostGrace;
+        }
+        else if (State == MovementState.WallRun && _wallLostTimer > 0f)
+        {
+            // Стена на миг пропала (бортик кончился на уровне центра, стык панелей) — бежим дальше по старой.
+            _wallLostTimer -= Time.deltaTime;
+            _canWallRun = CanRunAlong(_wallHit.normal, out _wallDirection);
+        }
+
         if (_canWallRun) _wallDirection.Normalize();
     }
 
@@ -364,15 +402,56 @@ public sealed class Movement : MonoBehaviour
             QueryTriggerInteraction.Collide);
     }
 
+    // Направления поиска в локальных осях игрока: вбок и вбок-вперёд/назад, чтобы поворот камеры не терял стену.
+    private static readonly Vector3[] WallProbeDirections =
+    {
+        new(1f, 0f, 0f), new(-1f, 0f, 0f),
+        new(0.7071f, 0f, 0.7071f), new(-0.7071f, 0f, 0.7071f),
+        new(0.7071f, 0f, -0.7071f), new(-0.7071f, 0f, -0.7071f),
+    };
+
+    /// <summary>
+    /// Ищет вертикальную стену рядом: три высоты капсулы (ноги, центр, голова) × несколько направлений.
+    /// Во время стенрана сначала луч прямо в текущую стену. Берётся ближайшее попадание.
+    /// </summary>
     private bool TryFindWall(out RaycastHit hit)
     {
-        Vector3 origin = transform.TransformPoint(_characterController.center);
+        hit = default;
+        bool found = false;
+        float best = float.MaxValue;
 
-        return Physics.Raycast(origin, transform.right, out hit, wallCheckDistance, wallRunMask,
-                   QueryTriggerInteraction.Ignore)
-               ||
-               Physics.Raycast(origin, -transform.right, out hit, wallCheckDistance, wallRunMask,
-                   QueryTriggerInteraction.Ignore);
+        Vector3 center = transform.TransformPoint(_characterController.center);
+        float halfSpan = Mathf.Max(0f, _characterController.height * 0.5f - _characterController.radius) * wallCheckHeightSpread;
+        Vector3 up = transform.up * halfSpan;
+
+        for (int h = -1; h <= 1; h++)
+        {
+            Vector3 origin = center + up * h;
+
+            // Сначала — в ту стену, по которой уже бежим: камера может смотреть куда угодно.
+            if (State == MovementState.WallRun && _wallHit.normal != Vector3.zero)
+                ProbeWall(origin, -_wallHit.normal, ref hit, ref best, ref found);
+
+            foreach (Vector3 local in WallProbeDirections)
+                ProbeWall(origin, transform.TransformDirection(local), ref hit, ref best, ref found);
+        }
+
+        return found;
+    }
+
+    private void ProbeWall(Vector3 origin, Vector3 direction, ref RaycastHit hit, ref float best, ref bool found)
+    {
+        if (!Physics.Raycast(origin, direction, out RaycastHit candidate, wallCheckDistance, wallRunMask,
+                QueryTriggerInteraction.Ignore))
+            return;
+
+        // Только вертикальные стены: пол и потолок не считаем.
+        if (Mathf.Abs(candidate.normal.y) >= 0.2f || candidate.distance >= best)
+            return;
+
+        best = candidate.distance;
+        hit = candidate;
+        found = true;
     }
     #endregion
 
@@ -411,14 +490,26 @@ public sealed class Movement : MonoBehaviour
         // Скорость вдоль стены сохраняем, чтобы прыжок не обрывал разгон.
         Vector3 alongWall = Vector3.ProjectOnPlane(_horizontalVelocity, awayFromWall) * wallJumpKeepMomentum;
 
-        _horizontalVelocity = alongWall + awayFromWall * (Mathf.Cos(angle) * wallJumpSpeed);
-        _verticalVelocity = Mathf.Sin(angle) * wallJumpSpeed;
+        _horizontalVelocity = alongWall + awayFromWall * (Mathf.Cos(angle) * wallJumpSpeed * wallJumpSideMultiplier);
+        _verticalVelocity = Mathf.Sin(angle) * wallJumpSpeed * wallJumpUpMultiplier;
 
         // Прыжок со стены заменяет наземный: дальше доступны только дополнительные прыжки.
         _jumpsUsed = Mathf.Max(_jumpsUsed, 1);
         LockWallRun(wallJumpLockTime);
+        LockAirControl(wallJumpAirControlLock);
         _coyoteTimer = 0f;
         Input.ConsumeJump();
+    }
+
+    /// <summary>
+    /// На время ослабляет поворот скорости в воздухе: сначала ввод почти не крутит инерцию, к концу — как обычно.
+    /// Для прыжка от стены, рикошета, взрывов — чтобы полёт не гасился зажатым W.
+    /// </summary>
+    public void LockAirControl(float seconds)
+    {
+        if (seconds <= _airControlLock) return;
+        _airControlLock = seconds;
+        _airControlLockDuration = seconds;
     }
 
     /// <summary>Заменяет скорость снаружи: рикошет, дэш, взрыв. Горизонталь всё равно ограничена maxHorizontalSpeed.</summary>
@@ -427,6 +518,17 @@ public sealed class Movement : MonoBehaviour
         if (Frozen) return;
         _horizontalVelocity = new Vector3(velocity.x, 0f, velocity.z);
         _verticalVelocity = velocity.y;
+    }
+
+    /// <summary>
+    /// Как SetVelocity, но горизонталь может пробить maxHorizontalSpeed: потолок временно поднимается
+    /// до этой скорости и плавно гаснет обратно (overspeedDecay). Для усиленных рикошетов, взрывов и т.п.
+    /// </summary>
+    public void SetVelocityOverspeed(Vector3 velocity)
+    {
+        if (Frozen) return;
+        SetVelocity(velocity);
+        _overspeedCap = Mathf.Max(_overspeedCap, _horizontalVelocity.magnitude);
     }
 
     /// <summary>На время запрещает зацепляться за стену (после отскока, рикошета).</summary>
@@ -462,7 +564,7 @@ public sealed class Movement : MonoBehaviour
             return;
 
         _verticalVelocity = Mathf.Clamp(-_verticalVelocity * multiplier, minSpeed, maxSpeed);
-        _horizontalVelocity = Vector3.ClampMagnitude(_horizontalVelocity * horizontalMultiplier, maxHorizontalSpeed);
+        _horizontalVelocity = Vector3.ClampMagnitude(_horizontalVelocity * horizontalMultiplier, SpeedCap);
         _coyoteTimer = 0f;
         _jumpsUsed = _maxJumps;
         _wallRunLockTimer = 0f;
@@ -483,6 +585,8 @@ public sealed class Movement : MonoBehaviour
 
         _horizontalVelocity = Vector3.zero;
         _verticalVelocity = 0f;
+        _overspeedCap = 0f;
+        _airControlLock = 0f;
         _slideRemaining = 0f;
         _landingSlide = false;
         _canWallRun = false;
@@ -531,9 +635,15 @@ public sealed class Movement : MonoBehaviour
     private void ApplyVelocity()
     {
         //Limit ONLY the horizontal speed.
-        _horizontalVelocity = Vector3.ClampMagnitude(_horizontalVelocity, maxHorizontalSpeed);
+        // Перегон: потолок не выше текущей скорости (затормозил — потерял запас) и плавно опускается к обычному.
+        if (_overspeedCap > maxHorizontalSpeed)
+        {
+            _overspeedCap = Mathf.Min(_overspeedCap, _horizontalVelocity.magnitude);
+            _overspeedCap = Mathf.MoveTowards(_overspeedCap, maxHorizontalSpeed, overspeedDecay * Time.deltaTime);
+        }
+        _horizontalVelocity = Vector3.ClampMagnitude(_horizontalVelocity, SpeedCap);
 
-        float currentGravity = State == MovementState.WallRun ? wallRunGravity : gravity;
+        float currentGravity = State == MovementState.WallRun ? wallRunGravity : gravity * GravityScale;
         _verticalVelocity -= currentGravity * Time.deltaTime;
 
         Vector3 velocity = _horizontalVelocity;
@@ -583,6 +693,14 @@ public sealed class Movement : MonoBehaviour
         _horizontalVelocity += direction * Mathf.Min(availableSpeed, addedSpeed);
     }
 
+    /// <summary>0 сразу после LockAirControl → 1, когда блокировка закончилась. Квадрат — управление возвращается к концу.</summary>
+    private float AirControlFactor()
+    {
+        if (_airControlLock <= 0f || _airControlLockDuration <= 0f) return 1f;
+        float t = 1f - _airControlLock / _airControlLockDuration;
+        return t * t;
+    }
+
     private void SteerInAir(Vector3 direction, float wishSpeed)
     {
         //If no input is present we keep the same
@@ -600,8 +718,8 @@ public sealed class Movement : MonoBehaviour
             //Angle between desired and current movement
             float angle = Vector3.SignedAngle(_horizontalVelocity, direction, Vector3.up);
 
-            // Maximal turn in ONE frame
-            float maxTurn = airTurnSpeed * Time.deltaTime;
+            // Maximal turn in ONE frame (ослаблен сразу после прыжка от стены/рикошета)
+            float maxTurn = airTurnSpeed * AirControlFactor() * Time.deltaTime;
             float turn = Mathf.Clamp(angle, -maxTurn, maxTurn);
 
             heading = Quaternion.AngleAxis(turn, Vector3.up) * (_horizontalVelocity / speed);
