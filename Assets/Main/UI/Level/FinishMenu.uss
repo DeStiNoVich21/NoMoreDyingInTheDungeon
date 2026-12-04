@@ -1,0 +1,85 @@
+.finish {
+    --paper: rgb(246, 239, 227);
+    --ink: rgb(12, 8, 12);
+    --crimson: rgb(205, 25, 58);
+    --muted: rgb(150, 128, 132);
+    position: absolute; left: 0; right: 0; top: 0; bottom: 0;
+    align-items: center; justify-content: center;
+    background-color: rgba(0, 0, 0, 0.65);
+    color: var(--paper);
+    -unity-font-definition: url("project://database/Assets/Main/Fonts/OpenSans-VariableFont_wdth,wght.ttf");
+    opacity: 0;
+    transition-property: opacity; transition-duration: 0.35s; transition-timing-function: ease-out-cubic;
+}
+.finish--shown { opacity: 1; }
+.finish Label { margin: 0; padding: 0; color: var(--paper); }
+.finish__card {
+    width: 1040px; max-width: 92%;
+    padding: 44px 56px 48px 56px;
+    background-color: rgba(10, 6, 12, 0.97);
+    border-top-width: 4px; border-top-color: var(--crimson);
+    border-bottom-width: 1px; border-bottom-color: var(--crimson);
+    translate: 0px 40px; scale: 0.96 0.96;
+    transition-property: translate, scale; transition-duration: 0.45s; transition-timing-function: ease-out-back;
+}
+.finish--shown .finish__card { translate: 0px 0px; scale: 1 1; }
+.finish .finish__title {
+    -unity-font-definition: url("project://database/Assets/Main/Fonts/Chokokutai/Chokokutai-Regular.ttf");
+    font-size: 72px;
+    -unity-text-outline-width: 2px; -unity-text-outline-color: var(--ink);
+    text-shadow: 4px 5px 0px rgb(143, 15, 40);
+    rotate: -1.5deg;
+}
+.finish .finish__subtitle { font-size: 22px; color: var(--muted); letter-spacing: 4px; margin-top: 6px; }
+.finish__rule { width: 76px; height: 4px; background-color: var(--crimson); margin-top: 22px; margin-bottom: 28px; }
+.finish__body { flex-direction: row; }
+.finish__stats { flex-grow: 1; flex-basis: 0; margin-right: 48px; }
+.finish__board {
+    flex-grow: 1; flex-basis: 0;
+    padding-left: 40px;
+    border-left-width: 2px; border-left-color: rgb(60, 40, 46);
+}
+.finish .finish__caption { font-size: 18px; letter-spacing: 5px; color: var(--crimson); -unity-font-style: bold; margin-bottom: 8px; }
+.finish .finish__time {
+    font-size: 84px; -unity-font-style: bold;
+    text-shadow: 4px 4px 0px rgba(0, 0, 0, 0.8);
+    margin-bottom: 4px;
+}
+.finish .finish__badge {
+    align-self: flex-start;
+    font-size: 20px; -unity-font-style: bold; letter-spacing: 3px;
+    color: var(--ink); background-color: var(--paper);
+    padding: 4px 12px; margin-bottom: 12px;
+    rotate: -2deg;
+}
+.stat {
+    flex-direction: row; justify-content: space-between; align-items: center;
+    padding: 10px 0px;
+    border-bottom-width: 1px; border-bottom-color: rgb(48, 32, 38);
+}
+.finish .stat__name { font-size: 24px; color: var(--muted); }
+.finish .stat__value { font-size: 26px; -unity-font-style: bold; }
+.board { flex-grow: 0; }
+.board__row {
+    flex-direction: row; align-items: center;
+    padding: 8px 0px;
+    border-bottom-width: 1px; border-bottom-color: rgb(48, 32, 38);
+}
+.finish .board__place { width: 44px; font-size: 22px; color: var(--crimson); -unity-font-style: bold; }
+.finish .board__name { flex-grow: 1; font-size: 22px; overflow: hidden; text-overflow: ellipsis; }
+.finish .board__time { font-size: 22px; -unity-font-style: bold; }
+.finish .board__empty { font-size: 22px; color: var(--muted); -unity-font-style: italic; margin-top: 18px; }
+.finish__buttons { flex-direction: row; justify-content: flex-end; margin-top: 40px; }
+.finish__button {
+    height: 64px; min-width: 260px; margin: 0px 0px 0px 18px; padding: 0px 28px;
+    border-width: 0; border-radius: 0;
+    background-color: rgba(0, 0, 0, 0); background-image: none;
+    border-bottom-width: 2px; border-bottom-color: var(--paper);
+    color: var(--paper); font-size: 24px; -unity-font-style: bold; letter-spacing: 2px;
+    scale: 1 1;
+    transition-property: background-color, color, scale; transition-duration: 0.16s; transition-timing-function: ease-out-cubic;
+}
+.finish__button--primary { background-color: var(--paper); color: var(--ink); rotate: -1deg; }
+.finish__button:hover, .finish__button:focus { background-color: var(--crimson); color: var(--paper); scale: 1.04 1.04; border-bottom-color: var(--crimson); }
+.finish__button:active { scale: 0.98 0.98; }
+.hidden { display: none; }

@@ -1,0 +1,42 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="FinishMenu.uss" />
+    <ui:VisualElement name="finish" class="finish hidden">
+        <ui:VisualElement class="finish__card">
+            <ui:Label class="finish__title" text="Level Cleared" picking-mode="Ignore" />
+            <ui:Label name="level-name" class="finish__subtitle" text="Level" picking-mode="Ignore" />
+            <ui:VisualElement class="finish__rule" picking-mode="Ignore" />
+            <ui:VisualElement class="finish__body" picking-mode="Ignore">
+                <ui:VisualElement class="finish__stats" picking-mode="Ignore">
+                    <ui:Label class="finish__caption" text="TIME" picking-mode="Ignore" />
+                    <ui:Label name="time" class="finish__time" text="00:00.00" picking-mode="Ignore" />
+                    <ui:Label name="new-best" class="finish__badge hidden" text="NEW BEST!" picking-mode="Ignore" />
+                    <ui:VisualElement class="stat" picking-mode="Ignore">
+                        <ui:Label class="stat__name" text="Best" picking-mode="Ignore" />
+                        <ui:Label name="best" class="stat__value" text="--:--.--" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="stat" picking-mode="Ignore">
+                        <ui:Label class="stat__name" text="Rollbacks" picking-mode="Ignore" />
+                        <ui:Label name="rollbacks" class="stat__value" text="0" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="stat" picking-mode="Ignore">
+                        <ui:Label class="stat__name" text="Style" picking-mode="Ignore" />
+                        <ui:Label name="style" class="stat__value" text="-" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="stat" picking-mode="Ignore">
+                        <ui:Label class="stat__name" text="Style points" picking-mode="Ignore" />
+                        <ui:Label name="score" class="stat__value" text="0" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:VisualElement class="finish__board" picking-mode="Ignore">
+                    <ui:Label class="finish__caption" text="LEADERBOARD" picking-mode="Ignore" />
+                    <ui:VisualElement name="leaderboard" class="board" picking-mode="Ignore" />
+                    <ui:Label name="leaderboard-empty" class="board__empty" text="No records yet" picking-mode="Ignore" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement class="finish__buttons">
+                <ui:Button name="next" class="finish__button finish__button--primary" text="NEXT LEVEL" />
+                <ui:Button name="exit" class="finish__button" text="SAVE &amp; EXIT" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

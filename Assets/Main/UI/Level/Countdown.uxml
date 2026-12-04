@@ -1,0 +1,7 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="Countdown.uss" />
+    <ui:VisualElement name="countdown" class="countdown hidden" picking-mode="Ignore">
+        <ui:VisualElement class="countdown__vignette" picking-mode="Ignore" />
+        <ui:Label name="countdown-text" class="countdown__text" text="3" picking-mode="Ignore" />
+    </ui:VisualElement>
+</ui:UXML>

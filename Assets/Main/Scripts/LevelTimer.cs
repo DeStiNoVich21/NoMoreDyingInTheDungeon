@@ -6,7 +6,12 @@ public sealed class LevelTimer : MonoBehaviour
     public float Elapsed { get; private set; }
     public bool Running { get; private set; }
 
-    private void Start() => Running = true;
+    private bool _held;
+
+    private void Start()
+    {
+        if (!_held) Running = true;
+    }
 
     private void Update()
     {
@@ -16,8 +21,16 @@ public sealed class LevelTimer : MonoBehaviour
 
     public void Stop() => Running = false;
 
+    public void Hold()
+    {
+        _held = true;
+        Elapsed = 0f;
+        Running = false;
+    }
+
     public void Restart()
     {
+        _held = false;
         Elapsed = 0f;
         Running = true;
     }

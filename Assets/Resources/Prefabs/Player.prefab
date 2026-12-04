@@ -2872,7 +2872,7 @@ MonoBehaviour:
   _spells: {fileID: 362581293846212240}
   _statePrefix: ArmArmature|
   _idle: ArmIdle
-  _fall: ArmIdle
+  _fall: ArmDown
   _locomotionFade: 0.15
   _idleSpeed:
     _atRest: 1
