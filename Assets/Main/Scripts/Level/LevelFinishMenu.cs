@@ -30,7 +30,7 @@ namespace Game.Level
         private VisualElement _panel;
         private Label _levelName, _time, _newBest, _best, _rollbacks, _style, _score, _boardEmpty;
         private VisualElement _board;
-        private Button _next, _exit;
+        private Button _next, _restart, _exit;
         private Movement _player;
         private bool _frozeTime;
         private bool _leaving;
@@ -105,6 +105,12 @@ namespace Game.Level
 
             LevelProgress.SaveContinue(_resolvedNext);
             Leave(_resolvedNext);
+        }
+
+        public void RestartLevel()
+        {
+            if (_leaving) return;
+            Leave(SceneManager.GetActiveScene().name);
         }
 
         public void SaveAndExit()
@@ -189,17 +195,21 @@ namespace Game.Level
             _board = root.Q("leaderboard");
             _boardEmpty = root.Q<Label>("leaderboard-empty");
             _next = root.Q<Button>("next");
+            _restart = root.Q<Button>("restart");
             _exit = root.Q<Button>("exit");
             if (_next != null) _next.clicked += NextLevel;
+            if (_restart != null) _restart.clicked += RestartLevel;
             if (_exit != null) _exit.clicked += SaveAndExit;
         }
 
         private void Unbind()
         {
             if (_next != null) _next.clicked -= NextLevel;
+            if (_restart != null) _restart.clicked -= RestartLevel;
             if (_exit != null) _exit.clicked -= SaveAndExit;
             _panel = null;
             _next = null;
+            _restart = null;
             _exit = null;
         }
     }

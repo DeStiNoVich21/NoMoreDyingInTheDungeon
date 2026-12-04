@@ -71,7 +71,7 @@
 .finish .board__empty { font-size: 22px; color: var(--muted); -unity-font-style: italic; margin-top: 18px; }
 .finish__buttons { flex-direction: row; justify-content: flex-end; margin-top: 40px; }
 .finish__button {
-    height: 64px; min-width: 260px; margin: 0px 0px 0px 18px; padding: 0px 28px;
+    height: 64px; min-width: 240px; margin: 0px 0px 0px 18px; padding: 0px 28px;
     border-width: 0; border-radius: 0;
     background-color: rgba(0, 0, 0, 0); background-image: none;
     border-bottom-width: 2px; border-bottom-color: var(--paper);

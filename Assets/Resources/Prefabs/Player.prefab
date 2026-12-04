@@ -202,6 +202,23 @@ MonoBehaviour:
   _aimMask:
     serializedVersion: 2
     m_Bits: 4294967291
+--- !u!114 &3244040897223182243
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3380195477316289087}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 61967200479d495690411292e69b3ad0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.UI.CheckpointNotifier
+  _sound: {fileID: 8300000, guid: ac698066ca7bdf92c5f8c9a416897a0b, type: 3}
+  _volume: 0.8
+  _text: CHECKPOINT REACHED
+  _showTime: 2.2
+  _skipFirstSection: 1
 --- !u!1 &3446844649970041753
 GameObject:
   m_ObjectHideFlags: 0
@@ -1243,6 +1260,7 @@ Transform:
   - {fileID: 8344468051868421284}
   - {fileID: 4305928581835243533}
   - {fileID: 3945555418438653674}
+  - {fileID: 5464455646893218573}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &1536957728503557782
@@ -1633,6 +1651,8 @@ MonoBehaviour:
   wallMaxLean: 45
   wallCheckHeightSpread: 0.8
   wallLostGrace: 0.12
+  wallStallSpeed: 2
+  wallStallTime: 0.1
   wallCornerTurn: 1
   wallCornerMinAngle: 25
   wallCornerLook: 0
@@ -1722,6 +1742,9 @@ MonoBehaviour:
   _bounciness: 0.8
   _keepAlongWall: 1
   _upwardBoost: 2
+  _maxImpactSpeed: 20
+  _maxInheritedRise: 4
+  _maxBounceUp: 14
   _wallRunLock: 0.2
   _airControlLock: 0.3
   _cooldown: 0.1
@@ -2177,6 +2200,76 @@ MonoBehaviour:
     m_VarianceClampScale: 0.9
     m_ContrastAdaptiveSharpening: 0
   m_Version: 2
+--- !u!1001 &1913994015149637951
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 368632270384868995}
+    m_Modifications:
+    - target: {fileID: 645333180910295110, guid: 78ae0390cb2440645882aa079bf6403c, type: 3}
+      propertyPath: m_Name
+      value: Pause Menu
+      objectReference: {fileID: 0}
+    - target: {fileID: 4094896870649308896, guid: 78ae0390cb2440645882aa079bf6403c, type: 3}
+      propertyPath: _player
+      value: 
+      objectReference: {fileID: 8983720953124161711}
+    - target: {fileID: 4094896870649308896, guid: 78ae0390cb2440645882aa079bf6403c, type: 3}
+      propertyPath: _rollback
+      value: 
+      objectReference: {fileID: 0}
+    - target: {fileID: 5862132138618739250, guid: 78ae0390cb2440645882aa079bf6403c, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 1.5283799
+      objectReference: {fileID: 0}
+    - target: {fileID: 5862132138618739250, guid: 78ae0390cb2440645882aa079bf6403c, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 5.0554504
+      objectReference: {fileID: 0}
+    - target: {fileID: 5862132138618739250, guid: 78ae0390cb2440645882aa079bf6403c, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 46.799362
+      objectReference: {fileID: 0}
+    - target: {fileID: 5862132138618739250, guid: 78ae0390cb2440645882aa079bf6403c, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 5862132138618739250, guid: 78ae0390cb2440645882aa079bf6403c, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5862132138618739250, guid: 78ae0390cb2440645882aa079bf6403c, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5862132138618739250, guid: 78ae0390cb2440645882aa079bf6403c, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5862132138618739250, guid: 78ae0390cb2440645882aa079bf6403c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5862132138618739250, guid: 78ae0390cb2440645882aa079bf6403c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5862132138618739250, guid: 78ae0390cb2440645882aa079bf6403c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 78ae0390cb2440645882aa079bf6403c, type: 3}
+--- !u!4 &5464455646893218573 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 5862132138618739250, guid: 78ae0390cb2440645882aa079bf6403c, type: 3}
+  m_PrefabInstance: {fileID: 1913994015149637951}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &1925390279312441552
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -2937,20 +3030,3 @@ MonoBehaviour:
     TapOnly: 0
     HoldAt: 0.35
   _castInterruptsEmote: 1
---- !u!114 &3244040897223182243
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3380195477316289087}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 61967200479d495690411292e69b3ad0, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Game.UI.CheckpointNotifier
-  _sound: {fileID: 8300000, guid: ac698066ca7bdf92c5f8c9a416897a0b, type: 3}
-  _volume: 0.8
-  _text: CHECKPOINT REACHED
-  _showTime: 2.2
-  _skipFirstSection: 1

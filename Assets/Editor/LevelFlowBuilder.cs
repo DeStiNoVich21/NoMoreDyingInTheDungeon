@@ -15,6 +15,36 @@ namespace Game.EditorTools
         private const string FinishUxml = "Assets/Main/UI/Level/FinishMenu.uxml";
         private const string VaneModel = "Assets/Main/Models/Fluger/Vane.fbx";
         private const string VanePath = Folder + "/Weathervane.prefab";
+        private const string PauseUxml = "Assets/Main/UI/Level/PauseMenu.uxml";
+        private const string PausePath = Folder + "/Pause Menu.prefab";
+
+        [MenuItem("Tools/Level/Create Pause Menu Prefab")]
+        private static void BuildPauseMenu()
+        {
+            var panel = AssetDatabase.LoadAssetAtPath<PanelSettings>(PanelPath);
+            var tree = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(PauseUxml);
+            if (!panel || !tree)
+            {
+                Debug.LogError($"LevelFlowBuilder: не найдены {PanelPath} или {PauseUxml}.");
+                return;
+            }
+
+            System.IO.Directory.CreateDirectory(Folder);
+            var root = new GameObject("Pause Menu");
+            try
+            {
+                SetupDocument(root.AddComponent<UIDocument>(), panel, tree, 40f);
+                root.AddComponent<PauseMenu>();
+                PrefabUtility.SaveAsPrefabAsset(root, PausePath);
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+            }
+
+            EditorGUIUtility.PingObject(AssetDatabase.LoadAssetAtPath<GameObject>(PausePath));
+            Debug.Log($"LevelFlowBuilder: создан {PausePath}. Перетащи его в сцену уровня.");
+        }
 
         [MenuItem("Tools/Level/Create Weathervane Prefab")]
         private static void BuildWeathervane()
