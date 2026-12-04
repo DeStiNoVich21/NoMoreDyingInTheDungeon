@@ -115,6 +115,7 @@ public class EventSoundInstance
 
     public AudioClip[] sequence;
     public ISoundData[] data;
+    public bool ignoreTimeScale;
     private Dictionary<Type, ISoundData> _data;
     
     public void SetData<T>(T data) where T : ISoundData
@@ -274,6 +275,69 @@ public class PlayIndex : EventMod
         e.clip = e.sequence[index];
     }
 }
+[System.Serializable]
+public class ClipSlice : EventMod
+{
+    [Tooltip("Начало куска, сек. При From End — отступ от конца клипа.")] public float start;
+    [Tooltip("Длина куска, сек. 0 — до конца.")] public float length;
+    public bool fromEnd;
+    public bool reverse;
+    [Tooltip("Плавное появление, сек.")] public float fadeIn;
+    [Tooltip("Плавное затухание, сек.")] public float fadeOut = 0.05f;
+
+    [NonSerialized] private AudioClip _source;
+    [NonSerialized] private AudioClip _result;
+
+    public void Execute(EventSoundInstance e)
+    {
+        AudioClip clip = e.clip ? e.clip : e.sequence != null && e.sequence.Length > 0 ? e.sequence[0] : null;
+        if (!clip) return;
+        if (clip != _source || !_result)
+        {
+            _source = clip;
+            _result = Slice(clip);
+        }
+        e.clip = _result ? _result : clip;
+    }
+
+    private AudioClip Slice(AudioClip clip)
+    {
+        int channels = clip.channels;
+        var data = new float[clip.samples * channels];
+        if (!clip.GetData(data, 0)) return null;
+
+        int frequency = clip.frequency;
+        int total = clip.samples;
+        int from = Mathf.Clamp(Mathf.RoundToInt(start * frequency), 0, total - 1);
+        int count = length > 0f ? Mathf.RoundToInt(length * frequency) : total;
+        if (fromEnd) from = Mathf.Max(0, total - from - (length > 0f ? count : 0));
+        count = Mathf.Clamp(count, 1, total - from);
+
+        var output = new float[count * channels];
+        int fadeInFrames = Mathf.RoundToInt(fadeIn * frequency);
+        int fadeOutFrames = Mathf.RoundToInt(fadeOut * frequency);
+        for (int frame = 0; frame < count; frame++)
+        {
+            int source = from + (reverse ? count - 1 - frame : frame);
+            float gain = 1f;
+            if (fadeInFrames > 0 && frame < fadeInFrames) gain = frame / (float)fadeInFrames;
+            if (fadeOutFrames > 0 && frame > count - fadeOutFrames) gain = Mathf.Min(gain, (count - frame) / (float)fadeOutFrames);
+            for (int c = 0; c < channels; c++)
+                output[frame * channels + c] = data[source * channels + c] * gain;
+        }
+
+        var result = AudioClip.Create(clip.name + " (Slice)", count, channels, frequency, false);
+        result.SetData(output, 0);
+        return result;
+    }
+}
+
+[System.Serializable]
+public class IgnoreTimeScale : EventMod
+{
+    public void Execute(EventSoundInstance e) => e.ignoreTimeScale = true;
+}
+
 [System.Serializable]
 public class RandomIndex : EventMod
 {

@@ -22,6 +22,7 @@ namespace Game.Core
         public static float TimeScale => Time.timeScale;
         public static bool IsFrozen => _freezeCount > 0;
         public static bool IsHitStopping => _hitStop != null;
+        public static float ScaleWithoutHitStop => _freezeCount > 0 ? 0f : _slowMotionScale * _dramaScale;
 
         // Static state survives play sessions when domain reload is disabled.
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]

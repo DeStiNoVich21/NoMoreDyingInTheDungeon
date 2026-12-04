@@ -1,0 +1,41 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5457346a5bc5d9c119b4221f0477b973, type: 3}
+  m_Name: StoneSpell
+  m_EditorClassIdentifier: Assembly-CSharp::EventSound
+  serializationData:
+    SerializedFormat: 2
+    SerializedBytes: 
+    ReferencedUnityObjects: []
+    SerializedBytesString: 
+    Prefab: {fileID: 0}
+    PrefabModificationsReferencedUnityObjects: []
+    PrefabModifications: []
+    SerializationNodes: []
+  clipSequence:
+  - {fileID: 8300000, guid: 34ca171fc23f5a8418555978a6343a56, type: 3}
+  volume: 0.85
+  pitch: 0.76
+  minDistance: 2
+  maxDistance: 30
+  rolloffMode: 1
+  spatialBlend: 0
+  mixerGroup: {fileID: 0}
+  mods:
+  - rid: 2878822807265083513
+  references:
+    version: 2
+    RefIds:
+    - rid: 2878822807265083513
+      type: {class: PitchRange, ns: , asm: Assembly-CSharp}
+      data:
+        pitch: {x: 0.72, y: 0.8}

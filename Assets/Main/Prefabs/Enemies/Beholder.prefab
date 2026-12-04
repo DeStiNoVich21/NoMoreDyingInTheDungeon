@@ -156,6 +156,7 @@ MonoBehaviour:
   _ground:
     serializedVersion: 2
     m_Bits: 379
+  _chargeSound: {fileID: 11400000, guid: 6c28717f32d30ed49b346dec883f2351, type: 2}
 --- !u!1 &3012520925445729358
 GameObject:
   m_ObjectHideFlags: 0

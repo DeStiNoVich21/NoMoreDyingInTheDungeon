@@ -1,3 +1,4 @@
+using Game.Audio;
 using Game.Combat;
 using UnityEngine;
 
@@ -18,6 +19,7 @@ namespace Game.Enemies
         private float _beamDamage = 999f;
         [SerializeField, Tooltip("Главный глаз. Пусто — глаза из EnemyVision.")] private Transform _eye;
         [SerializeField] private LayerMask _ground = Physics.DefaultRaycastLayers;
+        [SerializeField, Tooltip("Звук зарядки луча. Обрывается, если игрок спрятался.")] private EventSound _chargeSound;
 
         private Hover _combat;
         private Hover _search;
@@ -25,6 +27,9 @@ namespace Game.Enemies
         private LineRenderer _beam;
         private float _charge;
         private float _cooldownUntil;
+        private AudioSource _chargeSource;
+        private AudioClip _chargeClip;
+        private bool _charging;
 
         public float Charge => _charge;
 
@@ -53,8 +58,10 @@ namespace Game.Enemies
             Vector3 eye = _eye ? _eye.position : Vision.EyePosition;
             Vector3 point = Vision.TargetPoint;
             DrawBeam(locked, eye, point);
+            SetCharging(locked && ready);
 
             if (!locked || _charge < 1f) return;
+            SetCharging(false);
             Target.TakeHit(new HitInfo(_beamDamage, DamageType.Generic, gameObject, Team.Enemy).At(point, (point - eye).normalized));
             _charge = 0f;
             _cooldownUntil = Time.time + _cooldown;
@@ -75,8 +82,31 @@ namespace Game.Enemies
             _beam.SetPosition(1, point);
         }
 
+        private void SetCharging(bool charging)
+        {
+            if (charging == _charging) return;
+            _charging = charging;
+            if (charging)
+            {
+                _chargeSource = _chargeSound ? AudioManager.Instance.PlayAt(_chargeSound, transform.position) : null;
+                _chargeClip = _chargeSource ? _chargeSource.clip : null;
+                return;
+            }
+
+            if (_chargeSource && _chargeSource.clip == _chargeClip) AudioManager.Instance.Stop(_chargeSource);
+            _chargeSource = null;
+            _chargeClip = null;
+        }
+
+        protected override void OnDisable()
+        {
+            base.OnDisable();
+            SetCharging(false);
+        }
+
         protected override void OnResetState()
         {
+            SetCharging(false);
             _charge = 0f;
             _cooldownUntil = 0f;
             if (_beam) _beam.enabled = false;

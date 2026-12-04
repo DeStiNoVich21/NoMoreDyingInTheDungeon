@@ -83,6 +83,10 @@ namespace Game.Style
         private float _coinStackBonus = 0.5f;
         [SerializeField, Min(0f), Tooltip("Очков в секунду, пока бежим по стене (без ленты и комбо).")]
         private float _wallRunPerSecond = 4f;
+        [SerializeField, Range(0f, 90f), Tooltip("Насколько должна отличаться нормаль новой стены, чтобы это считалось другой стеной, градусы.")]
+        private float _newWallAngle = 35f;
+        [SerializeField, Min(0f), Tooltip("Та же плоскость, но дальше этого от точки схода — тоже другая стена (соседняя колонна).")]
+        private float _newWallDistance = 4f;
         [Header("Спиной вперёд")]
         [SerializeField, Range(-1f, 0f), Tooltip("Движение «спиной»: косинус между скоростью и взглядом не больше этого (-0.5 = отвернулся больше чем на 120°).")]
         private float _backwardDot = -0.5f;
@@ -193,6 +197,9 @@ namespace Game.Style
         private readonly Dictionary<DamageType, float> _freshness = new();
         private readonly Dictionary<DamageType, float> _lastCast = new();
         private bool _wallChain;
+        private bool _hasLastWall;
+        private Vector3 _lastWallNormal;
+        private Vector3 _lastWallPoint;
 
         private void Awake()
         {
@@ -306,6 +313,14 @@ namespace Game.Style
             Combo = 0;
         }
 
+        private bool IsNewWall()
+        {
+            if (!_hasLastWall) return true;
+            Vector3 normal = _movement.WallNormal;
+            if (Vector3.Angle(normal, _lastWallNormal) >= _newWallAngle) return true;
+            return Vector3.ProjectOnPlane(_movement.transform.position - _lastWallPoint, normal).magnitude >= _newWallDistance;
+        }
+
         /// <summary>Бег по стене: очки за вход (со стены на стену — больше) и понемногу, пока бежим.</summary>
         private void TrackMovement(float dt)
         {
@@ -314,11 +329,18 @@ namespace Game.Style
 
             bool backward = MovingBackward;
 
-            if (wallRun && _previousState != MovementState.WallRun)
+            if (wallRun && _previousState != MovementState.WallRun && IsNewWall())
             {
                 Score(_wallChain ? StyleAction.WallToWall : StyleAction.WallRun);
                 if (backward) Score(StyleAction.BackwardWallRun);
                 _wallChain = true;
+            }
+
+            if (wallRun)
+            {
+                _hasLastWall = true;
+                _lastWallNormal = _movement.WallNormal;
+                _lastWallPoint = _movement.transform.position;
             }
 
             // Прыжок спиной: только что оттолкнулись (с земли или со стены), летим спиной вперёд.
@@ -328,7 +350,10 @@ namespace Game.Style
             TrackBackward(dt, state, backward);
 
             if (state is MovementState.Idle or MovementState.Walking or MovementState.Sliding && !_movement.IsInAir)
+            {
                 _wallChain = false;
+                _hasLastWall = false;
+            }
 
             if (wallRun && _wallRunPerSecond > 0f)
                 SetPoints(Points + _wallRunPerSecond * dt);
@@ -530,6 +555,7 @@ namespace Game.Style
             Combo = 0;
             _killStreak = 0;
             _wallChain = false;
+            _hasLastWall = false;
         }
 
         public override void OnRunRestart()
@@ -537,6 +563,7 @@ namespace Game.Style
             Combo = 0;
             _killStreak = 0;
             _wallChain = false;
+            _hasLastWall = false;
             _repeats.Clear();
             ResetFreshness();
             SetPoints(0f);
@@ -636,13 +663,24 @@ namespace Game.Style
 
         public static string RankLine(int rank) => rank switch
         {
-            <= 0 => "Boring…",
-            1 => "Not bad.",
-            2 => "Curious!",
-            3 => "Epic!",
-            4 => "Legendary!",
-            5 => "Worthy of a hero!",
-            _ => "INSPIRED!",
+            <= 0 => "Dull",
+            1 => "Cunning",
+            2 => "Bold",
+            3 => "Arcane",
+            4 => "Spectacular",
+            5 => "Spellbound",
+            _ => "Sung by Bards",
+        };
+
+        public static string RankLetter(int rank) => rank switch
+        {
+            <= 0 => "D",
+            1 => "C",
+            2 => "B",
+            3 => "A",
+            4 => "S",
+            5 => "SS",
+            _ => "SSS",
         };
 
         private static string FreshnessLabel(int index) => index switch

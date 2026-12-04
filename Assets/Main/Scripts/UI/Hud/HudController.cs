@@ -49,7 +49,8 @@ namespace Game.UI
         private SkullRowElement _skulls;
         private Label _timerMinutes, _timerSeconds, _timerHundredths;
         private Label _speedValue, _heightValue;
-        private Label _rankDie, _rankLine, _rankAdvantage;
+        private Label _rankDie, _rankLine, _rankAdvantage, _rankInspiration;
+        private VisualElement _styleBlock;
         private SkewBarElement _rankBar;
         private Label _combo;
         private VisualElement _feed;
@@ -161,6 +162,8 @@ namespace Game.UI
             _rankDie = _root.Q<Label>("rank-die");
             _rankLine = _root.Q<Label>("rank-line");
             _rankAdvantage = _root.Q<Label>("rank-adv");
+            _rankInspiration = _root.Q<Label>("rank-insp");
+            _styleBlock = _root.Q("style");
             _rankBar = _root.Q<SkewBarElement>("rank-bar");
             _combo = _root.Q<Label>("combo");
             _feed = _root.Q("feed");
@@ -203,6 +206,7 @@ namespace Game.UI
                 if (_rankBar != null)
                     _rankBar.Value = Mathf.MoveTowards(_rankBar.Value, _style.RankProgress, _barSpeed * Time.unscaledDeltaTime);
                 SetCombo(_style.Combo, true);
+                _styleBlock?.EnableInClassList("style--empty", _style.Rank <= 0 && _style.Points <= 0.01f);
             }
 
             RefreshSave(true);
@@ -312,11 +316,20 @@ namespace Game.UI
 
             if (_rankDie != null)
             {
-                _rankDie.text = die > 0 ? "d" + die : string.Empty;
+                _rankDie.text = StyleMeter.RankLetter(rank);
                 _rankDie.style.color = color;
-                _rankDie.EnableInClassList("style__die--hidden", die <= 0);
+                _rankDie.EnableInClassList("style__die--hidden", false);
             }
-            if (_rankLine != null) _rankLine.text = StyleMeter.RankLine(rank);
+            if (_rankLine != null)
+            {
+                _rankLine.text = StyleMeter.RankLine(rank);
+                _rankLine.style.color = color;
+            }
+            if (_rankInspiration != null)
+            {
+                _rankInspiration.text = "INSPIRATION d" + die;
+                _rankInspiration.EnableInClassList("style__insp--hidden", die <= 0);
+            }
             _rankAdvantage?.EnableInClassList("style__adv--hidden", !_style.Advantage);
             if (_rankBar != null) _rankBar.Fill = color;
             if (_rankFx != null) _rankFx.Jitter = _style.Advantage ? 1.5f : 0f;

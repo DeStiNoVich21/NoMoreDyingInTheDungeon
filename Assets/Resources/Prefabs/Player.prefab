@@ -729,14 +729,14 @@ MonoBehaviour:
   _color: {r: 1, g: 0.45, b: 0.1, a: 1}
   _manaCost: 1
   _spellCooldown: 1.75
-  _cantripCooldown: 0.11
-  _cantripAutoFire: 0
+  _cantripCooldown: 0.2
+  _cantripAutoFire: 1
   _cantripProjectile: {fileID: 8198208289577860883, guid: 981cffc0cc33b284b9e3e398fb063f5b, type: 3}
   _cantripSettings:
     Speed: 65
     Gravity: 0
     Radius: 0.12
-    Damage: 1
+    Damage: 0.5
     Type: 4
     Lifetime: 2
     Bounces: 2
@@ -973,6 +973,7 @@ MonoBehaviour:
   _finisherDamage: 100
   _popUpSpeed: 7
   _keepMomentum: 1
+  _teleportDelay: 0.5
   _targetMask:
     serializedVersion: 2
     m_Bits: 379
@@ -1014,6 +1015,8 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 368632270384868995}
+  - component: {fileID: 387173284005747271}
+  - component: {fileID: 7435486907158931749}
   - component: {fileID: 5095215563079966964}
   - component: {fileID: 8300472646656357943}
   - component: {fileID: 1958448386482791999}
@@ -1030,6 +1033,8 @@ GameObject:
   - component: {fileID: 1537374850980328180}
   - component: {fileID: 8123482113657245577}
   - component: {fileID: 5388307855346524013}
+  - component: {fileID: 3988725074978737514}
+  - component: {fileID: 8323814417563519273}
   m_Layer: 0
   m_Name: Player
   m_TagString: Untagged
@@ -1056,6 +1061,56 @@ Transform:
   - {fileID: 4305928581835243533}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &387173284005747271
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7938759819557112726}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 31e0ed23284a4dce8a85e1c44720268b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Vfx.CameraShake
+  _gain: 1
+  _maxForce: 0.8
+  _explosionPerRadius: 0.07
+  _rocketJumpBonus: 1.4
+  _stoneImpact: 0.45
+  _falloffDistance: 35
+  _teleport: 0.2
+  _kill: 0.07
+  _ricochet: 0.1
+  _coin: 0.05
+  _playerHurt: 0.3
+--- !u!114 &7435486907158931749
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7938759819557112726}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cf0196ba9bd7a1d45b6fd77567bdae2f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Combat.CombatFeedback
+  _enemyHit:
+    Duration: 0.03
+    TimeScale: 0.1
+    Recover: 0.02
+  _enemyKill:
+    Duration: 0.08
+    TimeScale: 0.05
+    Recover: 0.06
+  _playerHurt:
+    Duration: 0.2
+    TimeScale: 0.2
+    Recover: 0.1
+  _enemyHitSound: {fileID: 0}
+  _enemyKillSound: {fileID: 0}
+  _playerHurtSound: {fileID: 0}
 --- !u!33 &5095215563079966964
 MeshFilter:
   m_ObjectHideFlags: 0
@@ -1456,6 +1511,8 @@ MonoBehaviour:
     Points: 35
   _coinStackBonus: 0.5
   _wallRunPerSecond: 4
+  _newWallAngle: 35
+  _newWallDistance: 4
   _backwardDot: -0.5
   _backwardMinSpeed: 3
   _backwardPerSecond: 3
@@ -1493,6 +1550,69 @@ MonoBehaviour:
   _ranksLostOnHit: 1
   _ranksLostOnSpend: 99
   _debugHud: 0
+--- !u!114 &3988725074978737514
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7938759819557112726}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dfbc3e2a616ca874795d2ff89fe71dce, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Vfx.SpellImpactVfx
+  _density: 1
+  _scale: 1
+  _lights: 1
+  _maxLights: 4
+  _surfaceMask:
+    serializedVersion: 2
+    m_Bits: 4294967291
+--- !u!114 &8323814417563519273
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7938759819557112726}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e028785eb4dd294a8316d1487810b57, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Audio.PlayerSounds
+  _footstep: {fileID: 11400000, guid: 90e9d46b367fd9e4cabd3e8bd99be7bf, type: 2}
+  _footstepWet: {fileID: 11400000, guid: 49c0c09abbc027446a6d8200b8f6dd53, type: 2}
+  _wetLayers:
+    serializedVersion: 2
+    m_Bits: 16
+  _jump: {fileID: 11400000, guid: a06181facad94894ba1bf67d80a45631, type: 2}
+  _slide: {fileID: 11400000, guid: ad5e67ed677482e4bbcb56b03da4d492, type: 2}
+  _ricochetSound: {fileID: 11400000, guid: 460b561b09423264f90cec297cf03fb9, type: 2}
+  _trampoline: {fileID: 11400000, guid: 81098e5c8a435e44db48c2253560fb10, type: 2}
+  _fireCantrip: {fileID: 11400000, guid: a4c57eac4cb71a7428b3e83e9ebd7db0, type: 2}
+  _windCantrip: {fileID: 11400000, guid: 54a0ed76f5f27284ebb7d13d15a1cb3d, type: 2}
+  _stoneCantrip: {fileID: 11400000, guid: a067485de43a9b84aaf0a81fd67a0d2f, type: 2}
+  _lightningCantrip: {fileID: 11400000, guid: b69941d200170be4ba6d2e7ef28622b9, type: 2}
+  _fireSpell: {fileID: 11400000, guid: c58d3e9f1c33da04ab821a6d2c6faeee, type: 2}
+  _windSpell: {fileID: 11400000, guid: 12b8db7b177087241963c9df6e566b82, type: 2}
+  _stoneSpell: {fileID: 11400000, guid: 7168a416a8643004eb31ced1ad51f091, type: 2}
+  _lightningTeleport: {fileID: 11400000, guid: 213bd52bfbc16644e9ac41a0db5737e4, type: 2}
+  _stoneImpact: {fileID: 11400000, guid: be1fd616887de0142a20128e8bbcd628, type: 2}
+  _chainJump: {fileID: 11400000, guid: 77f904bcd3b61b44990e6727fbb80246, type: 2}
+  _fireExplosion: {fileID: 0}
+  _windFade: {fileID: 0}
+  _lightningFade: {fileID: 0}
+  _fadeInterval: 0.06
+  _hitmarker: {fileID: 11400000, guid: f1fce2a6517a0b140b3bf33389797012, type: 2}
+  _killmarker: {fileID: 11400000, guid: a6165b16f2bffb84a832dd1b26fc542e, type: 2}
+  _trickshot: {fileID: 11400000, guid: c442c73376a26f64baef93912e2a5c5b, type: 2}
+  _hitmarkerInterval: 0.05
+  _manaCrystal: {fileID: 11400000, guid: e55665412ade9a745b23b398f3e611a3, type: 2}
+  _rankUp: {fileID: 11400000, guid: 562c2d6d150c673448db48400d88b1fc, type: 2}
+  _saveSuccess: {fileID: 11400000, guid: 86a7d55653b1dc74c8c05fc693b48e66, type: 2}
+  _saveFail: {fileID: 11400000, guid: 541e56e291d80f0449ae8595b8261854, type: 2}
+  _saveCritical: {fileID: 11400000, guid: 16b04d507b7eb2b4f85ad136f9cb2413, type: 2}
 --- !u!1 &8115843115259022280
 GameObject:
   m_ObjectHideFlags: 0
@@ -2068,6 +2188,7 @@ MonoBehaviour:
         m_Flags: 0
       m_Flags: 0
       m_Priority: 0
+    TapOnly: 0
   - State: ArmStrongestSpell
     Key:
       m_Name: ArmStrongestSpell
@@ -2087,4 +2208,5 @@ MonoBehaviour:
         m_Flags: 0
       m_Flags: 0
       m_Priority: 0
+    TapOnly: 0
   _castInterruptsEmote: 1

@@ -123,6 +123,24 @@
     display: none;
 }
 
+.hud .style__insp {
+    font-size: 22px;
+    color: rgb(200, 198, 190);
+}
+
+.style__insp--hidden {
+    display: none;
+}
+
+.style--empty {
+    opacity: 0;
+}
+
+.style {
+    transition-property: opacity;
+    transition-duration: 0.25s;
+}
+
 .style__bar {
     width: 320px;
     height: 26px;

@@ -20,6 +20,17 @@ namespace Game.Spells
         }
     }
 
+    public readonly struct LightningChargeEvent
+    {
+        public readonly HealthComponent Target;
+        public readonly float Delay;
+        public LightningChargeEvent(HealthComponent target, float delay)
+        {
+            Target = target;
+            Delay = delay;
+        }
+    }
+
     /// <summary>
     /// Молния. Заговор — быстрый разряд: рикошетит от стен, а попав во врага или проводник, перекидывается
     /// на ближайшую цель с падающим уроном (настройки цепи — в параметрах снаряда заговора).
@@ -43,10 +54,16 @@ namespace Game.Spells
         private float _popUpSpeed = 7f;
         [SerializeField, Range(0f, 1.5f), Tooltip("Сколько горизонтальной скорости сохраняется после телепорта (по записям о ГМ-боге — импульс сохраняется). Она поворачивается туда, куда смотрим после телепорта.")]
         private float _keepMomentum = 1f;
+        [SerializeField, Min(0f), Tooltip("Задержка телепорта после каста, сек: появляемся у врага на кадре удара анимации руки.")]
+        private float _teleportDelay = 0.25f;
         [SerializeField] private LayerMask _targetMask = Physics.DefaultRaycastLayers;
         [SerializeField] private LayerMask _obstacleMask = Physics.DefaultRaycastLayers;
 
         private HealthComponent _target;
+        private HealthComponent _pending;
+        private float _teleportAt;
+
+        public bool TeleportPending => _pending;
 
         [Header("Монетка")]
         [SerializeField, Tooltip("Заговор отражается от своего камня-«монетки» в ближайшего врага.")]
@@ -61,15 +78,43 @@ namespace Game.Spells
 
         protected override bool CanCastSpell()
         {
+            if (_pending) return false;
             _target = FindTarget();
             return _target;
         }
 
         protected override void CastSpell()
         {
+            HealthComponent target = _target;
+            _target = null;
+            if (_teleportDelay <= 0f)
+            {
+                Teleport(target);
+                return;
+            }
+
+            _pending = target;
+            _teleportAt = Time.time + _teleportDelay;
+            EventBus.Raise(new LightningChargeEvent(target, _teleportDelay));
+        }
+
+        private void Update()
+        {
+            if (!_pending || Time.time < _teleportAt) return;
+            HealthComponent target = _pending;
+            _pending = null;
+            if (System.Movement.Frozen) return;
+            Teleport(target);
+        }
+
+        public override void Interrupt() => _pending = null;
+
+        private void Teleport(HealthComponent target)
+        {
+            if (!target) return;
             Movement movement = System.Movement;
             var controller = movement.GetComponent<CharacterController>();
-            Bounds bounds = TargetBounds(_target);
+            Bounds bounds = TargetBounds(target);
 
             Vector3 from = movement.transform.position;
             Vector3 before = movement.Velocity;
@@ -82,7 +127,7 @@ namespace Game.Spells
             float halfHeight = controller.height * 0.5f;
             Vector3 destination = bounds.center + toPlayer * (_standOff + bounds.extents.x);
             destination.y = bounds.min.y + halfHeight - controller.center.y + 0.05f;
-            if (Blocked(destination, controller))
+            if (Blocked(destination, controller, target))
                 destination = new Vector3(bounds.center.x, bounds.max.y + halfHeight - controller.center.y + 0.1f, bounds.center.z);
 
             Quaternion facing = Quaternion.LookRotation(-toPlayer, Vector3.up);
@@ -93,7 +138,6 @@ namespace Game.Spells
             var effects = movement.GetComponentInChildren<CameraEffects>();
             if (effects) effects.ResetAfterTeleport();
 
-            HealthComponent target = _target;
             bool killed = target.TakeHit(new HitInfo(_finisherDamage, DamageType.Lightning, System.Owner, Team.Player)
                               .At(bounds.center, -toPlayer)) && !target.IsAlive;
 
@@ -101,7 +145,6 @@ namespace Game.Spells
             Vector3 carried = facing * Vector3.forward * carriedSpeed;
             movement.SetVelocityOverspeed(carried + Vector3.up * Mathf.Max(_popUpSpeed, before.y));
             EventBus.Raise(new LightningTeleportEvent(from, destination, target, killed));
-            _target = null;
         }
 
         /// <summary>Живой враг ближе всего к центру прицела, в радиусе, конусе и прямой видимости.</summary>
@@ -152,7 +195,7 @@ namespace Game.Spells
         }
 
         /// <summary>Капсула игрока в точке задевает что-то, кроме самого игрока и цели.</summary>
-        private bool Blocked(Vector3 position, CharacterController controller)
+        private bool Blocked(Vector3 position, CharacterController controller, HealthComponent target)
         {
             Vector3 center = position + controller.center;
             float offset = Mathf.Max(0f, controller.height * 0.5f - controller.radius);
@@ -160,7 +203,7 @@ namespace Game.Spells
                 controller.radius, Overlaps, _obstacleMask, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
                 if (!Overlaps[i].transform.IsChildOf(controller.transform) &&
-                    Overlaps[i].GetComponentInParent<HealthComponent>() != _target)
+                    Overlaps[i].GetComponentInParent<HealthComponent>() != target)
                     return true;
             return false;
         }

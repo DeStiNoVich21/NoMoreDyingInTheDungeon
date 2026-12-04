@@ -110,6 +110,28 @@ namespace Game.Spells
         }
     }
 
+    public enum ProjectileImpactKind { Bounce, Wall, Target, Expired }
+
+    public readonly struct ProjectileImpactEvent
+    {
+        public readonly Vector3 Point;
+        public readonly Vector3 Normal;
+        public readonly Vector3 Direction;
+        public readonly DamageType Type;
+        public readonly ProjectileImpactKind Kind;
+        public readonly float Speed;
+
+        public ProjectileImpactEvent(Vector3 point, Vector3 normal, Vector3 direction, DamageType type, ProjectileImpactKind kind, float speed)
+        {
+            Point = point;
+            Normal = normal;
+            Direction = direction;
+            Type = type;
+            Kind = kind;
+            Speed = speed;
+        }
+    }
+
     /// <summary>Перескок цепной молнии — для VFX дуги From → To.</summary>
     public readonly struct ChainJumpEvent
     {
@@ -191,6 +213,8 @@ namespace Game.Spells
             if (!_launched) return;
             if (Time.time >= _dieAt)
             {
+                EventBus.Raise(new ProjectileImpactEvent(transform.position, Vector3.up, _velocity.normalized, _settings.Type,
+                    ProjectileImpactKind.Expired, _velocity.magnitude));
                 Explode(transform.position);
                 return;
             }
@@ -254,6 +278,9 @@ namespace Game.Spells
             transform.position = hit.point;
             bool damageable = Damage.TryGetHealth(hit.collider, out HealthComponent target);
             Vector3 direction = _velocity.normalized;
+            Vector3 normal = hit.normal.sqrMagnitude > 0.0001f ? hit.normal : -direction;
+            if (damageable)
+                EventBus.Raise(new ProjectileImpactEvent(hit.point, normal, direction, _settings.Type, ProjectileImpactKind.Target, _velocity.magnitude));
 
             if (damageable && _damage > 0f)
             {
@@ -288,6 +315,7 @@ namespace Game.Spells
             if (!explodeHere && _bouncesLeft > 0)
             {
                 _bouncesLeft--;
+                EventBus.Raise(new ProjectileImpactEvent(hit.point, normal, direction, _settings.Type, ProjectileImpactKind.Bounce, _velocity.magnitude));
                 _velocity = Vector3.Reflect(_velocity, hit.normal);
                 transform.position = hit.point + hit.normal * (_settings.Radius + 0.01f);
                 _homingTarget = null;
@@ -295,6 +323,8 @@ namespace Game.Spells
                 return;
             }
 
+            if (!damageable)
+                EventBus.Raise(new ProjectileImpactEvent(hit.point, normal, direction, _settings.Type, ProjectileImpactKind.Wall, _velocity.magnitude));
             Explode(hit.point);
         }
 

@@ -1,4 +1,5 @@
 using Game.Core;
+using Game.Vfx;
 using UnityEngine;
 
 namespace Game.Spells
@@ -43,7 +44,8 @@ namespace Game.Spells
         {
             Vector3 normal = Vector3.up;
             Vector3 point = evt.Point;
-            if (Physics.Raycast(point + Vector3.up * 0.5f, Vector3.down, out RaycastHit hit, 1.5f, _groundMask, QueryTriggerInteraction.Ignore))
+            bool surface = SurfaceProbe.TryFind(point + Vector3.up * 0.1f, 1.5f, _groundMask, out RaycastHit hit);
+            if (surface)
             {
                 point = hit.point;
                 normal = hit.normal;
@@ -55,7 +57,10 @@ namespace Game.Spells
 
             if (_dustCount > 0) SpawnDust(root.transform, evt.Radius, scale);
             if (_chunkCount > 0) SpawnChunks(root.transform, scale);
-            if (_crackScale > 0f) SpawnCrack(root.transform, evt.Radius * _crackScale * 2f);
+            float crackRadius = surface && _crackScale > 0f
+                ? SurfaceProbe.FitRadius(point, normal, evt.Radius * _crackScale, _groundMask)
+                : 0f;
+            if (crackRadius > 0f) SpawnCrack(root.transform, crackRadius * 2f);
 
             Destroy(root, Mathf.Max(_crackLifetime, _dustLifetime + 0.5f, 2f));
         }

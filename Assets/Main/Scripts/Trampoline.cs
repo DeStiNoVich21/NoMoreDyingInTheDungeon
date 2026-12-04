@@ -1,7 +1,14 @@
+using Game.Core;
 using UnityEngine;
 
 namespace Game.Gameplay
 {
+    public readonly struct TrampolineBounceEvent
+    {
+        public readonly Vector3 Point;
+        public TrampolineBounceEvent(Vector3 point) => Point = point;
+    }
+
     /// <summary>Launches the parkour controller when it reaches the top of the pad.</summary>
     [RequireComponent(typeof(BoxCollider))]
     public sealed class Trampoline : MonoBehaviour
@@ -41,6 +48,7 @@ namespace Game.Gameplay
                 _minBounceSpeed,
                 Mathf.Max(_minBounceSpeed, _maxBounceSpeed),
                 _horizontalMultiplier);
+            EventBus.Raise(new TrampolineBounceEvent(movement.transform.position));
         }
     }
 }

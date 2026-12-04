@@ -1,0 +1,77 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5457346a5bc5d9c119b4221f0477b973, type: 3}
+  m_Name: Footstep
+  m_EditorClassIdentifier: Assembly-CSharp::EventSound
+  serializationData:
+    SerializedFormat: 2
+    SerializedBytes: 
+    ReferencedUnityObjects: []
+    SerializedBytesString: 
+    Prefab: {fileID: 0}
+    PrefabModificationsReferencedUnityObjects: []
+    PrefabModifications: []
+    SerializationNodes: []
+  clipSequence:
+  - {fileID: 8300000, guid: 7835265a738dc1a439bc62361d645b04, type: 3}
+  - {fileID: 8300000, guid: 4860ec231c9da854da6dce475f445b4b, type: 3}
+  - {fileID: 8300000, guid: e6e61fcd5ceba1c46bd190d8fe99bc8a, type: 3}
+  - {fileID: 8300000, guid: b7e161f3581bf9d4dbc5bcadce005296, type: 3}
+  - {fileID: 8300000, guid: c81eefb2a9143894b8889d523368ee81, type: 3}
+  - {fileID: 8300000, guid: eb06cbf587f7d6f4f8970150e17065a7, type: 3}
+  - {fileID: 8300000, guid: 3e00a5df0f1cc784484aeffce30ed9c5, type: 3}
+  - {fileID: 8300000, guid: 15a42f0722154cb4799b120a98ebbe00, type: 3}
+  - {fileID: 8300000, guid: aade0d65943f86f4da623d662c719743, type: 3}
+  - {fileID: 8300000, guid: 8eb375158155d524faf09a21d690db45, type: 3}
+  - {fileID: 8300000, guid: 27fb3ab6e4b4521428d5b74763e32733, type: 3}
+  - {fileID: 8300000, guid: 1c9d1ff8567a2044b998877bb469effc, type: 3}
+  - {fileID: 8300000, guid: 13fa82f16e8381048bb25c7df86a672d, type: 3}
+  - {fileID: 8300000, guid: f75e8ecce0a4077458be343044ec5078, type: 3}
+  - {fileID: 8300000, guid: 98eafa0574a7d8a4db037aabf2ada6c7, type: 3}
+  - {fileID: 8300000, guid: 4461f72c451c0ea469a3fd9d97118f39, type: 3}
+  - {fileID: 8300000, guid: b94029087c1780e4b8e78ed4b4bdc464, type: 3}
+  - {fileID: 8300000, guid: 52d62c4b2e8b94d4cbf4557471c3fb18, type: 3}
+  - {fileID: 8300000, guid: 45eecb0cdfd4d7d4390dd88d591652f5, type: 3}
+  - {fileID: 8300000, guid: d23eb3881341651469b065fedfdedf4f, type: 3}
+  - {fileID: 8300000, guid: a877ced3742e99143a0a10fc13b90b01, type: 3}
+  - {fileID: 8300000, guid: 078d0945316850344a25ebcc40ef3286, type: 3}
+  - {fileID: 8300000, guid: 726059c3956b64b43a224dfd57498a07, type: 3}
+  - {fileID: 8300000, guid: c9f15b696f24c5a4c9744eee12f86e99, type: 3}
+  - {fileID: 8300000, guid: 590c2c38f707a694eaffb95a89591da6, type: 3}
+  - {fileID: 8300000, guid: 14e4ac8266efb9a4fab3774dda8100de, type: 3}
+  - {fileID: 8300000, guid: 98a5f1462d1240645b219e6db8fdef75, type: 3}
+  - {fileID: 8300000, guid: c57cf2d4e79f7994ba231d17ee622128, type: 3}
+  volume: 0.4
+  pitch: 1
+  minDistance: 2
+  maxDistance: 30
+  rolloffMode: 1
+  spatialBlend: 0
+  mixerGroup: {fileID: 0}
+  mods:
+  - rid: 2878822807265083497
+  - rid: 2878822807265083498
+  - rid: 2878822807265083499
+  references:
+    version: 2
+    RefIds:
+    - rid: 2878822807265083497
+      type: {class: RandomIndex, ns: , asm: Assembly-CSharp}
+      data: 
+    - rid: 2878822807265083498
+      type: {class: PitchRange, ns: , asm: Assembly-CSharp}
+      data:
+        pitch: {x: 0.92, y: 1.08}
+    - rid: 2878822807265083499
+      type: {class: VolumeRange, ns: , asm: Assembly-CSharp}
+      data:
+        vol: {x: 0.3, y: 0.45}

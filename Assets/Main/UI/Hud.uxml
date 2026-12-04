@@ -34,7 +34,8 @@
                 <ui:Label name="rank-die" class="style__die style__die--hidden" />
                 <ui:VisualElement class="style__meta" picking-mode="Ignore">
                     <ui:Label name="rank-adv" class="style__adv style__adv--hidden" text="ADVANTAGE" />
-                    <ui:Label name="rank-line" class="style__line" text="Boring…" />
+                    <ui:Label name="rank-line" class="style__line" text="Dull" />
+                    <ui:Label name="rank-insp" class="style__insp style__insp--hidden" text="INSPIRATION d4" />
                 </ui:VisualElement>
             </ui:VisualElement>
             <hud:SkewBarElement name="rank-bar" class="style__bar" />

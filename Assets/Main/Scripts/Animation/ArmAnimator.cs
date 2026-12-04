@@ -27,11 +27,14 @@ namespace Game.Animations
         {
             public string State;
             public InputAction Key;
+            [Tooltip("Сыграть один раз по нажатию. Выключено — играет по кругу, пока клавиша зажата.")]
+            public bool TapOnly;
 
             public Emote(string state, string binding)
             {
                 State = state;
                 Key = new InputAction(state, InputActionType.Button, binding);
+                TapOnly = false;
             }
         }
 
@@ -76,6 +79,8 @@ namespace Game.Animations
         private string _action;
         private bool _actionIsEmote;
         private bool _actionEntered;
+        private Func<bool> _holdWhile;
+        private bool _holdLoop;
         private int _shotIndex;
         private WindSpell _wind;
         private float _dashUntil;
@@ -126,6 +131,14 @@ namespace Game.Animations
             _rules.Tick();
         }
 
+        public void PlayHeld(string state, Func<bool> holdWhile, bool loop = true, bool emote = false)
+        {
+            PlayAction(state, emote);
+            if (_action != state) return;
+            _holdWhile = holdWhile;
+            _holdLoop = loop;
+        }
+
         public void PlayAction(string state, bool emote = false)
         {
             if (string.IsNullOrEmpty(state) || !_animator || IsDashing()) return;
@@ -139,6 +152,7 @@ namespace Game.Animations
             _action = state;
             _actionIsEmote = emote;
             _actionEntered = false;
+            _holdWhile = null;
             _animator.CrossFadeInFixedTime(hash, _actionFade, 0, 0f);
             SetCurrent(state);
         }
@@ -148,10 +162,16 @@ namespace Game.Animations
             if (index < 0 || index >= _emotes.Length) return;
             if (_action != null && !_actionIsEmote) return;
             if (_movement && _movement.Frozen) return;
-            PlayAction(_emotes[index].State, true);
+            Emote emote = _emotes[index];
+            if (emote.TapOnly || emote.Key == null) PlayAction(emote.State, true);
+            else PlayHeld(emote.State, emote.Key.IsPressed, true, true);
         }
 
-        public void StopAction() => _action = null;
+        public void StopAction()
+        {
+            _action = null;
+            _holdWhile = null;
+        }
 
         private void OnCast(SpellCastEvent evt)
         {
@@ -160,7 +180,7 @@ namespace Game.Animations
             {
                 _wind = wind;
                 _dashUntil = Time.time + _dashMinTime;
-                _action = null;
+                StopAction();
                 return;
             }
 
@@ -183,16 +203,28 @@ namespace Game.Animations
         private void TrackAction()
         {
             if (_action == null) return;
+
+            bool holding = _holdWhile != null && _holdWhile();
+            if (_holdWhile != null && !holding || holding && _movement && _movement.Frozen)
+            {
+                StopAction();
+                return;
+            }
+
             AnimatorStateInfo info = _animator.GetCurrentAnimatorStateInfo(0);
-            bool inAction = info.shortNameHash == Hash(_action) || info.fullPathHash == Hash(_action);
+            int hash = Hash(_action);
+            bool inAction = info.shortNameHash == hash || info.fullPathHash == hash;
             if (!inAction)
             {
-                if (_actionEntered && !_animator.IsInTransition(0)) _action = null;
+                if (_actionEntered && !_animator.IsInTransition(0)) StopAction();
                 return;
             }
 
             _actionEntered = true;
-            if (!_animator.IsInTransition(0) && info.normalizedTime >= _actionExit) _action = null;
+            if (_animator.IsInTransition(0) || info.normalizedTime < (holding ? 1f : _actionExit)) return;
+
+            if (!holding) StopAction();
+            else if (_holdLoop && !info.loop) _animator.Play(hash, 0, 0f);
         }
 
         private string SpellState(DamageType element)

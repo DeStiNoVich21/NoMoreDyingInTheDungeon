@@ -77,7 +77,7 @@ namespace Game.Audio
             for (int i = 0; i < _initialPoolSize; i++)
                 _pool.Enqueue(CreateSource());
 
-            _timeScale = Time.timeScale;
+            _timeScale = TimeManager.ScaleWithoutHitStop;
             TimeManager.TimeScaleChanged += OnTimeScaleChanged;
         }
 
@@ -117,7 +117,7 @@ namespace Game.Audio
             if (sound.Init() == null)
                 return null;
 
-            AudioSource source = Acquire(sound.mixer ? sound.mixer : SfxGroup, sound.pitch, true);
+            AudioSource source = Acquire(sound.mixer ? sound.mixer : SfxGroup, sound.pitch, !sound.ignoreTimeScale);
             source.clip = sound.clip;
             source.volume = sound.volume;
             source.loop = false;
@@ -239,8 +239,9 @@ namespace Game.Audio
 
         #endregion
 
-        private void OnTimeScaleChanged(float scale)
+        private void OnTimeScaleChanged(float _)
         {
+            float scale = TimeManager.ScaleWithoutHitStop;
             _timeScale = scale;
             foreach (ActiveSound sound in _active)
                 if (sound.Source && sound.FollowTime)
