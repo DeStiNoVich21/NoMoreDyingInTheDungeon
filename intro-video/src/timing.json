@@ -1,0 +1,21 @@
+{
+  "fps": 30,
+  "voiceFrames": [
+    277,
+    241,
+    215,
+    172,
+    243,
+    238
+  ],
+  "kingdom": 349,
+  "god": 298,
+  "party": 495,
+  "wizard": 646,
+  "failureAt": 278,
+  "wizardSecondAt": 303,
+  "total": 1788,
+  "ruptureAt": 337,
+  "turnAt": 620,
+  "burnAt": 1094
+}
