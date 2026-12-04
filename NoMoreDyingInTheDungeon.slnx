@@ -6,6 +6,7 @@
   <Project Path="RealSpellsDemo.Editor.csproj" />
   <Project Path="Assembly-CSharp-firstpass.csproj" />
   <Project Path="SteamAudioUnityEditor.csproj" />
+  <Project Path="Game.Gameplay.EditModeTests.csproj" />
   <Project Path="RealSpellsDemo.Demo.csproj" />
   <Project Path="Sirenix.OdinInspector.Modules.UnityMathematics.csproj" />
   <Project Path="DigitalDust.csproj" />
