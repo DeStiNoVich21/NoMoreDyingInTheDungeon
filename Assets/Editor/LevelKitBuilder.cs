@@ -69,7 +69,7 @@ namespace Game.EditorTools
                 point.SetParent(section.transform, false);
                 point.SetPositionAndRotation(spawn, facing);
 
-                var levelSection = section.AddComponent<LevelSection>();
+                var levelSection = section.AddComponent<SectionCheckpoint>();
                 SetReference(levelSection, "_spawnPoint", point);
 
                 var service = kit.GetComponentInChildren<RollbackService>(true);

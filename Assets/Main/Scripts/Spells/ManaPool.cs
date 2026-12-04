@@ -82,7 +82,7 @@ namespace Game.Spells
             Changed?.Invoke(Slots, _maxSlots);
         }
 
-        public override void OnCheckpointReached(LevelSection section) => Refill();
+        public override void OnCheckpointReached(SectionCheckpoint section) => Refill();
         public override void OnRespawn(DeathContext context) => Refill();
         public override void OnRunRestart() => Refill();
     }

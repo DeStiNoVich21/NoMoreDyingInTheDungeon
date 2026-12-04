@@ -43,5 +43,12 @@
             <ui:VisualElement name="feed" class="feed" picking-mode="Ignore" />
         </ui:VisualElement>
         <hud:ManaBarElement name="mana" step="10" />
+        <ui:VisualElement name="checkpoint-toast" class="toast" picking-mode="Ignore">
+            <ui:VisualElement class="toast__row" picking-mode="Ignore">
+                <ui:VisualElement class="toast__rule" picking-mode="Ignore" />
+                <ui:Label name="checkpoint-text" class="toast__text" text="CHECKPOINT REACHED" picking-mode="Ignore" />
+                <ui:VisualElement class="toast__rule" picking-mode="Ignore" />
+            </ui:VisualElement>
+        </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

@@ -73,7 +73,7 @@ namespace Game.Editor
             var section = new GameObject($"Section_{index:00}");
             section.transform.SetParent(parent);
             section.transform.position = new Vector3(0f, 1f, z);
-            var component = section.AddComponent<LevelSection>();
+            var component = section.AddComponent<SectionCheckpoint>();
             ConfigureTrigger(section, new Vector3(7f, 3f, 3f));
 
             var spawn = new GameObject("SpawnPoint");

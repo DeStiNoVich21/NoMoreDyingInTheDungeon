@@ -13,6 +13,39 @@ namespace Game.EditorTools
         private const string PanelPath = "Assets/Main/UI/HudPanelSettings.asset";
         private const string CountdownUxml = "Assets/Main/UI/Level/Countdown.uxml";
         private const string FinishUxml = "Assets/Main/UI/Level/FinishMenu.uxml";
+        private const string VaneModel = "Assets/Main/Models/Fluger/Vane.fbx";
+        private const string VanePath = Folder + "/Weathervane.prefab";
+
+        [MenuItem("Tools/Level/Create Weathervane Prefab")]
+        private static void BuildWeathervane()
+        {
+            var model = AssetDatabase.LoadAssetAtPath<GameObject>(VaneModel);
+            if (!model)
+            {
+                Debug.LogError($"LevelFlowBuilder: не найдена модель {VaneModel}.");
+                return;
+            }
+
+            System.IO.Directory.CreateDirectory(Folder);
+            var root = new GameObject("Weathervane");
+            try
+            {
+                var rotor = (GameObject)PrefabUtility.InstantiatePrefab(model);
+                rotor.transform.SetParent(root.transform, false);
+                var vane = root.AddComponent<Weathervane>();
+                var serialized = new SerializedObject(vane);
+                serialized.FindProperty("_rotor").objectReferenceValue = rotor.transform;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+                PrefabUtility.SaveAsPrefabAsset(root, VanePath);
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+            }
+
+            EditorGUIUtility.PingObject(AssetDatabase.LoadAssetAtPath<GameObject>(VanePath));
+            Debug.Log($"LevelFlowBuilder: создан {VanePath}. Положи его внутрь нужной Section_XX.");
+        }
 
         [MenuItem("Tools/Level/Create Countdown And Finish Prefabs")]
         private static void Build()

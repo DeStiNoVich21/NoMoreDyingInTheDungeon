@@ -260,3 +260,42 @@
     margin-left: -60px;
     margin-top: -60px;
 }
+
+.toast {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 110px;
+    align-items: center;
+    opacity: 0;
+    translate: 0 30px;
+    transition-property: opacity, translate;
+    transition-duration: 0.35s, 0.45s;
+    transition-timing-function: ease-out-cubic, ease-out-back;
+}
+
+.toast--shown {
+    opacity: 1;
+    translate: 0 0;
+}
+
+.toast__row {
+    flex-direction: row;
+    align-items: center;
+}
+
+.toast__rule {
+    width: 70px;
+    height: 3px;
+    background-color: rgb(205, 25, 58);
+}
+
+.hud .toast__text {
+    font-size: 44px;
+    letter-spacing: 4px;
+    margin: 0 22px;
+    color: rgb(255, 240, 200);
+    -unity-text-outline-width: 1px;
+    -unity-text-outline-color: rgb(12, 8, 12);
+    text-shadow: 3px 4px 0 rgb(143, 15, 40);
+}

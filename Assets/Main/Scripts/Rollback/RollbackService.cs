@@ -33,7 +33,7 @@ namespace Game.Gameplay.Rollback
         [SerializeField, Min(0f), Tooltip("За сколько секунд реального времени время после респавна возвращается к норме.")]
         private float _respawnRampTime = 0.6f;
 
-        private readonly List<LevelSection> _sections = new();
+        private readonly List<SectionCheckpoint> _sections = new();
         private readonly HashSet<TransientObject> _transients = new();
         private RollbackParticipant[] _participants;
         private readonly List<IDeathInterceptor> _interceptors = new();
@@ -48,10 +48,10 @@ namespace Game.Gameplay.Rollback
         private bool _applyingFall;
 
         public Phase Current { get; private set; }
-        public LevelSection ActiveSection { get; private set; }
+        public SectionCheckpoint ActiveSection { get; private set; }
         public int RespawnCount { get; private set; }
 
-        public event Action<LevelSection> CheckpointReached;
+        public event Action<SectionCheckpoint> CheckpointReached;
         public event Action<DeathContext> DeathStarted;
         public event Action<DeathContext> Respawned;
         public event Action RunRestarted;
@@ -69,12 +69,12 @@ namespace Game.Gameplay.Rollback
             _camera = _player.GetComponentInChildren<PlayerCamera>();
             _cameraEffects = _player.GetComponentInChildren<CameraEffects>();
             foreach (Transform child in _sectionsRoot)
-                if (child.TryGetComponent(out LevelSection section))
+                if (child.TryGetComponent(out SectionCheckpoint section))
                     _sections.Add(section);
 
             if (_sections.Count == 0)
             {
-                Debug.LogError("RollbackService requires at least one direct child LevelSection.", this);
+                Debug.LogError("RollbackService requires at least one direct child SectionCheckpoint.", this);
                 enabled = false;
                 return;
             }
@@ -86,7 +86,7 @@ namespace Game.Gameplay.Rollback
                     _interceptors.Add(interceptor);
 
             _interceptors.Sort((first, second) => first.Priority.CompareTo(second.Priority));
-            foreach (LevelSection section in _sections)
+            foreach (SectionCheckpoint section in _sections)
                 section.Capture(this);
 
             _health.isDie.AddListener(OnPlayerDeath);
@@ -132,7 +132,7 @@ namespace Game.Gameplay.Rollback
             _player && collider.transform == _player.transform;
 
         /// <summary>Records a forward checkpoint owned by this service.</summary>
-        public void ReachCheckpoint(LevelSection section)
+        public void ReachCheckpoint(SectionCheckpoint section)
         {
             if (!isActiveAndEnabled || Current != Phase.Playing || !_sections.Contains(section) ||
                 (ActiveSection && section.Index <= ActiveSection.Index))
@@ -179,7 +179,7 @@ namespace Game.Gameplay.Rollback
 
         private void OnPlayerDeath() => Die(DeathCause.Damage, true);
 
-        private void Activate(LevelSection section)
+        private void Activate(SectionCheckpoint section)
         {
             ActiveSection = section;
             foreach (RollbackParticipant participant in _participants)
@@ -323,7 +323,7 @@ namespace Game.Gameplay.Rollback
                 if (item) item.Despawn();
 
             bool restart = context.Outcome == RespawnKind.RestartRun;
-            foreach (LevelSection section in _sections)
+            foreach (SectionCheckpoint section in _sections)
                 if (section && (restart || section.Index >= ActiveSection.Index))
                     section.ResetContent();
 
