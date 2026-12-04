@@ -177,6 +177,8 @@ public sealed class Movement : MonoBehaviour
     private float _cornerGraceTimer;
     private float _wallStallTimer;
     private bool _wallStalled;
+    private bool _floorContact;
+    private bool _wallFootContact;
     private Vector3 _wishDirection;
     private float _wishSpeed;
 
@@ -372,7 +374,7 @@ public sealed class Movement : MonoBehaviour
     private void CheckSurroundings()
     {
         // + vertical speed means that a jump is already in motion
-        _grounded = _characterController.isGrounded && _verticalVelocity <= 0f;
+        _grounded = _characterController.isGrounded && _verticalVelocity <= 0f && (_floorContact || !_wallFootContact);
         _inWater = IsInWaterZone();
 
         if (_grounded)
@@ -706,6 +708,7 @@ public sealed class Movement : MonoBehaviour
         float step = Mathf.Min(_dashRemaining, _dashSpeed * Time.deltaTime);
         SetDashVelocity(_dashDirection * _dashSpeed);
         Vector3 before = transform.position;
+        ResetContacts();
         _characterController.Move(_dashDirection * step);
         if (_dashInterrupted || !IsDashing) return;
 
@@ -888,6 +891,7 @@ public sealed class Movement : MonoBehaviour
         _groundNormal = Vector3.up;
 
         Vector3 positionBefore = transform.position;
+        ResetContacts();
         CollisionFlags collisions = _characterController.Move(velocity * Time.deltaTime);
         if (State == MovementState.WallRun) CheckWallStall(transform.position - positionBefore);
 
@@ -914,9 +918,19 @@ public sealed class Movement : MonoBehaviour
         _canWallRun = false;
     }
 
+    private void ResetContacts()
+    {
+        _floorContact = false;
+        _wallFootContact = false;
+    }
+
     private void OnControllerColliderHit(ControllerColliderHit hit)
     {
         float minGroundY = Mathf.Cos(_characterController.slopeLimit * Mathf.Deg2Rad);
+
+        if (hit.normal.y > 0.001f && hit.normal.y >= minGroundY) _floorContact = true;
+        else if (hit.normal.y > 0.001f && IsRunnableWall(hit.normal) && (wallRunMask.value & (1 << hit.gameObject.layer)) != 0)
+            _wallFootContact = true;
 
         // Боковое касание вертикальной стены (не ступенька) — запоминаем для стенрана.
         if (IsRunnableWall(hit.normal) && (wallRunMask.value & (1 << hit.gameObject.layer)) != 0 &&

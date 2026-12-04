@@ -37,7 +37,7 @@ namespace Game.Tests.PlayMode
             {
                 GameObject section = Create("Section " + index, sectionRoot);
                 section.transform.position = new Vector3(index * 20f, 100f, 0f);
-                _sections[index] = section.AddComponent(Rollback("LevelSection"));
+                _sections[index] = section.AddComponent(Rollback("SectionCheckpoint"));
                 section.GetComponent<BoxCollider>().isTrigger = true;
                 Rigidbody body = section.GetComponent<Rigidbody>();
                 body.isKinematic = true;

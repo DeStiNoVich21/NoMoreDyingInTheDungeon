@@ -132,6 +132,7 @@ GameObject:
   - component: {fileID: 4305928581835243533}
   - component: {fileID: 6093965956029414696}
   - component: {fileID: 4925416534923629840}
+  - component: {fileID: 3244040897223182243}
   m_Layer: 0
   m_Name: HUD
   m_TagString: Untagged
@@ -2936,3 +2937,20 @@ MonoBehaviour:
     TapOnly: 0
     HoldAt: 0.35
   _castInterruptsEmote: 1
+--- !u!114 &3244040897223182243
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3380195477316289087}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 61967200479d495690411292e69b3ad0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.UI.CheckpointNotifier
+  _sound: {fileID: 8300000, guid: ac698066ca7bdf92c5f8c9a416897a0b, type: 3}
+  _volume: 0.8
+  _text: CHECKPOINT REACHED
+  _showTime: 2.2
+  _skipFirstSection: 1

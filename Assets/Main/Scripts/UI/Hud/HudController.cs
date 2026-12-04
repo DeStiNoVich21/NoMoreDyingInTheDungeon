@@ -64,7 +64,7 @@ namespace Game.UI
         private int _shownCombo, _shownDc = -1, _shownSkulls = -1;
         private float _resultUntil;
         private bool _started;
-        private static readonly string[] AccentElements = { "style", "d20", "damage-numbers" };
+        private static readonly string[] AccentElements = { "style", "d20", "damage-numbers", "checkpoint-toast" };
         private static TextCoreFontAsset _accentAsset, _technicalAsset;
 
         private void Awake()

@@ -127,7 +127,7 @@ namespace Game.Gameplay.Rollback
             Resolved?.Invoke(new SavingThrowResult(roll, total, dc, success, first, second, inspiration));
         }
 
-        public override void OnCheckpointReached(LevelSection section) => Dc = _baseDc;
+        public override void OnCheckpointReached(SectionCheckpoint section) => Dc = _baseDc;
 
         public override void OnRespawn(DeathContext context) => Cleanup();
 

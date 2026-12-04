@@ -6,7 +6,7 @@ namespace Game.Gameplay.Rollback
     public abstract class RollbackParticipant : MonoBehaviour
     {
         public virtual int Order => 0;
-        public virtual void OnCheckpointReached(LevelSection section) { }
+        public virtual void OnCheckpointReached(SectionCheckpoint section) { }
         public virtual void OnRespawn(DeathContext context) { }
         public virtual void OnRunRestart() { }
     }
