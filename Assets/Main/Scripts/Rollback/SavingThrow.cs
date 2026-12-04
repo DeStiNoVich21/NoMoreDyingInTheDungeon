@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using Game.Core;
 using Game.Dice;
 using UnityEngine;
@@ -11,7 +12,8 @@ namespace Game.Gameplay.Rollback
     /// Спасбросок при 0 ХП: d20 + бонус против DC. Срабатывает из отката как перехватчик смерти,
     /// то есть ровно когда HealthComponent игрока дошёл до нуля (урон или падение).
     /// Успех — DC растёт, крит снимает черепок. Провал — черепок, на последнем черепке рестарт забега.
-    /// Кубик берётся из DiceStage; если сцены кубика нет (тесты, голая сцена) — бросок числом.
+    /// Все кубики броска (d20, второй d20 при преимуществе, кубик вдохновения) летят в лоток DiceStage разом;
+    /// если сцены кубика нет (тесты, голая сцена) — бросок числами.
     /// Вдохновение ГМ-бога (IInspirationSource на игроке, ранг стиля): +кубик вдохновения, на максимуме —
     /// преимущество (второй d20, берётся лучший). На спасброске вдохновение тратится.
     /// </summary>
@@ -35,8 +37,6 @@ namespace Game.Gameplay.Rollback
         /// <summary>(выпало на кубике, итог с бонусом, DC, успех) — для HUD и звуков.</summary>
         public event Action<SavingThrowResult> Resolved;
 
-        private DiceStage _stage;
-        private int _roll;
         private bool _frozen;
         private IInspirationSource _inspiration;
 
@@ -51,28 +51,23 @@ namespace Game.Gameplay.Rollback
             DiceStage stage = DiceStage.Instance;
             int die = _inspiration?.InspirationDie ?? 0;
             bool advantage = _inspiration?.Advantage ?? false;
-            int first, second = 0;
 
+            var sides = new List<int> { 20 };
+            if (advantage) sides.Add(20);
+            if (die > 0) sides.Add(die);
+
+            int[] results = null;
             try
             {
-                if (stage)
+                if (stage && stage.RollMany(sides, values => results = values))
                 {
-                    _stage = stage;
-                    stage.OnComplete += OnDiceComplete;
-                }
+                    if (_freezeWorld && !_frozen)
+                    {
+                        TimeManager.Freeze();
+                        _frozen = true;
+                    }
 
-                _roll = 0;
-                yield return RollD20(stage);
-                first = _roll;
-
-                // Преимущество: второй бросок тем же кубиком.
-                if (advantage)
-                {
-                    for (float t = 0f; stage && t < _resultHold * 0.5f; t += Time.unscaledDeltaTime)
-                        yield return null;
-                    _roll = 0;
-                    yield return RollD20(stage);
-                    second = _roll;
+                    while (results == null && stage) yield return null;
                 }
             }
             finally
@@ -80,7 +75,15 @@ namespace Game.Gameplay.Rollback
                 Cleanup();
             }
 
-            int inspirationRoll = die > 0 ? Random.Range(1, die + 1) : 0;
+            if (results == null || results.Length != sides.Count)
+            {
+                results = new int[sides.Count];
+                for (int i = 0; i < sides.Count; i++) results[i] = Random.Range(1, sides[i] + 1);
+            }
+
+            int first = results[0];
+            int second = advantage ? results[1] : 0;
+            int inspirationRoll = die > 0 ? results[^1] : 0;
             if (die > 0 || advantage) _inspiration.SpendInspiration();
 
             Apply(first, second, die, inspirationRoll, context);
@@ -89,35 +92,12 @@ namespace Game.Gameplay.Rollback
                 yield return null;
         }
 
-        /// <summary>Физический d20 из DiceStage (с заморозкой мира) или число, если сцены кубика нет.</summary>
-        private IEnumerator RollD20(DiceStage stage)
-        {
-            if (stage && stage.Roll())
-            {
-                if (_freezeWorld && !_frozen)
-                {
-                    TimeManager.Freeze();
-                    _frozen = true;
-                }
-
-                while (_roll == 0) yield return null;
-            }
-            else
-            {
-                _roll = Random.Range(1, 21);
-            }
-        }
-
-        private void OnDiceComplete(int value) => _roll = value;
-
         /// <summary>
         /// Снимает подписку и заморозку. Вызывается и из finally, и из колбэков отката:
         /// если откат прервал бросок по таймауту, корутина остановлена без finally.
         /// </summary>
         private void Cleanup()
         {
-            if (_stage) _stage.OnComplete -= OnDiceComplete;
-            _stage = null;
             if (!_frozen) return;
             _frozen = false;
             TimeManager.Unfreeze();

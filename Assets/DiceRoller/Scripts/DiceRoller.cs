@@ -52,6 +52,8 @@ namespace Game.Dice
             IsRolling = false;
         }
 
+        public void SetOrigin(Vector3 position) => _origin = position;
+
         /// <summary>Starts a new roll if the die is available.</summary>
         public void Roll()
         {
