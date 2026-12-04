@@ -86,10 +86,26 @@ public sealed class Movement : MonoBehaviour
     [SerializeField] private float wallRunSpeed = 7f;
     [SerializeField] private float wallRunGravity = 4f;
     [SerializeField] private float wallStickSpeed = 2f;
+    [SerializeField, Range(0f, 80f), Tooltip("Насколько стена может нависать над игроком (наклон на нас), градусы от вертикали. Прилипание удерживает даже там, где гравитация сбросила бы.")]
+    private float wallMaxOverhang = 45f;
+    [SerializeField, Range(0f, 80f), Tooltip("Насколько стена может быть заваленной от игрока (наклон от нас), градусы от вертикали. Больше наклона склона персонажа — это уже пол.")]
+    private float wallMaxLean = 45f;
     [SerializeField, Range(0f, 1f), Tooltip("Где по высоте капсулы стоят верхний и нижний лучи поиска стены: 0 — все в центре, 1 — у макушки и у ног.")]
     private float wallCheckHeightSpread = 0.8f;
     [SerializeField, Min(0f), Tooltip("Сколько секунд стенран держится, если стена на миг пропала (край, щель, стык). Убирает дёрганье.")]
     private float wallLostGrace = 0.12f;
+
+    [Header("Wall Run Corners")]
+    [SerializeField, Tooltip("Повороты на углах во время стенрана: во внутренний угол — всегда, за внешний — если смотрим в стену.")]
+    private bool wallCornerTurn = true;
+    [SerializeField, Range(10f, 80f), Tooltip("Насколько должна отличаться нормаль новой стены, чтобы это считалось углом, градусы. Плавные изгибы меньше — обычный бег.")]
+    private float wallCornerMinAngle = 25f;
+    [SerializeField, Range(-1f, 1f), Tooltip("Внешний угол: поворачиваем, если взгляд направлен в стену сильнее этого (скалярное взгляда и минус нормали). 0 — смотрим хоть чуть-чуть в стену — поворачиваем, от стены — спрыгиваем.")]
+    private float wallCornerLook = 0f;
+    [SerializeField, Min(0f), Tooltip("Сколько секунд после поворота стенран не обрывается из-за ввода, пока доворачиваем камеру.")]
+    private float wallCornerGrace = 0.3f;
+    [SerializeField, Min(0f), Tooltip("Насколько дальше кадра заглядываем вперёд в поисках угла, м.")]
+    private float wallCornerLookAhead = 0.05f;
 
     [Header("Wall Jump")]
     [SerializeField, Min(0f), Tooltip("Скорость отскока от стены, ед./с.")]
@@ -147,6 +163,8 @@ public sealed class Movement : MonoBehaviour
     private Vector3 _wallContactPoint;
     private float _wallContactTime = float.NegativeInfinity;
     private Vector3 _wallDirection;
+    private Vector3 _cornerDirection;
+    private float _cornerGraceTimer;
     private Vector3 _wishDirection;
     private float _wishSpeed;
 
@@ -365,8 +383,14 @@ public sealed class Movement : MonoBehaviour
         }
 
         bool running = State == MovementState.WallRun;
-        if (TryFindWall(running ? Mathf.Max(wallExitDistance, wallCheckDistance) : wallCheckDistance, out RaycastHit wall) ||
-            TryWallContact(out wall))
+        _cornerGraceTimer = running ? Mathf.Max(0f, _cornerGraceTimer - Time.deltaTime) : 0f;
+        if (running && wallCornerTurn && TryCorner())
+        {
+            _canWallRun = true;
+            _wallLostTimer = wallLostGrace;
+        }
+        else if ((TryFindWall(running ? Mathf.Max(wallExitDistance, wallCheckDistance) : wallCheckDistance, out RaycastHit wall) ||
+                  TryWallContact(out wall)) && (!running || AcceptWall(wall)))
         {
             _wallHit = wall;
             _canWallRun = CanRunAlong(_wallHit.normal, running, out _wallDirection);
@@ -389,11 +413,17 @@ public sealed class Movement : MonoBehaviour
         direction = Vector3.zero;
 
         //Filtrating floor and other too rotated surfaces
-        if (Mathf.Abs(Vector3.Dot(wallNormal, Vector3.up)) >= 0.2f)
+        if (!IsRunnableWall(wallNormal))
             return false;
 
-        direction = Vector3.ProjectOnPlane(_wishDirection, wallNormal);
-        direction.y = 0f;
+        Vector3 tangent = Vector3.Cross(Vector3.up, wallNormal).normalized;
+        if (running && _cornerGraceTimer > 0f)
+        {
+            direction = tangent * Mathf.Sign(Vector3.Dot(_cornerDirection, tangent));
+            return _horizontalVelocity.magnitude >= minWallRunSpeed;
+        }
+
+        direction = tangent * Vector3.Dot(_wishDirection, tangent);
 
         //to check if we running along wall (|wish| = 1, so magnitude = доля ввода вдоль стены)
         float along = direction.magnitude;
@@ -401,6 +431,86 @@ public sealed class Movement : MonoBehaviour
             return false;
 
         return _horizontalVelocity.magnitude >= minWallRunSpeed;
+    }
+
+    private bool AcceptWall(RaycastHit wall)
+    {
+        Vector3 current = _wallHit.normal;
+        if (!wallCornerTurn || current == Vector3.zero || Vector3.Angle(Flat(current), Flat(wall.normal)) < wallCornerMinAngle)
+            return true;
+
+        float side = Vector3.Dot(Flat(wall.normal), _wallDirection);
+        if (side < -0.3f) return TurnCorner(wall, false);
+        if (side > 0.3f) return PassedEdge(wall) && LooksIntoWall() && TurnCorner(wall, true);
+        return true;
+    }
+
+    private bool TryCorner()
+    {
+        Vector3 normal = Flat(_wallHit.normal);
+        Vector3 direction = Flat(_wallDirection);
+        if (normal == Vector3.zero || direction == Vector3.zero) return false;
+
+        Vector3 center = transform.TransformPoint(_characterController.center);
+        float radius = _characterController.radius;
+        float ahead = radius + _horizontalVelocity.magnitude * Time.deltaTime * 2f + wallCornerLookAhead;
+
+        if (CornerRay(center, direction, ahead + 0.2f, out RaycastHit inner) &&
+            Vector3.Dot(Flat(inner.normal), direction) < -0.3f && IsCorner(inner.normal))
+            return TurnCorner(inner, false);
+
+        float toWall = Mathf.Max(0f, Vector3.Dot(center - _wallHit.point, normal));
+        Vector3 probe = center + direction * ahead;
+        float reach = toWall + radius + 0.15f;
+        if (Physics.Raycast(probe, -normal, reach, wallRunMask, QueryTriggerInteraction.Ignore))
+            return false;
+
+        if (!CornerRay(probe - normal * reach, -direction, ahead + radius + 0.3f, out RaycastHit outer) ||
+            Vector3.Dot(Flat(outer.normal), direction) <= 0.3f || !IsCorner(outer.normal) ||
+            Vector3.Dot(center - outer.point, Flat(outer.normal)) < radius)
+            return false;
+
+        return LooksIntoWall() && TurnCorner(outer, true);
+    }
+
+    private bool CornerRay(Vector3 origin, Vector3 direction, float distance, out RaycastHit hit) =>
+        Physics.Raycast(origin, direction, out hit, distance, wallRunMask, QueryTriggerInteraction.Ignore) &&
+        IsRunnableWall(hit.normal);
+
+    private bool IsCorner(Vector3 normal) => Vector3.Angle(Flat(_wallHit.normal), Flat(normal)) >= wallCornerMinAngle;
+
+    private bool PassedEdge(RaycastHit wall) =>
+        Vector3.Dot(transform.TransformPoint(_characterController.center) - wall.point, Flat(wall.normal)) >= _characterController.radius;
+
+    private bool LooksIntoWall() => Vector3.Dot(Flat(transform.forward), -Flat(_wallHit.normal)) > wallCornerLook;
+
+    private bool TurnCorner(RaycastHit wall, bool outer)
+    {
+        Vector3 oldNormal = Flat(_wallHit.normal);
+        Vector3 newNormal = Flat(wall.normal);
+        Vector3 tangent = Vector3.Cross(Vector3.up, newNormal).normalized;
+        Vector3 direction = tangent * (Vector3.Dot(tangent, oldNormal) >= 0f == !outer ? 1f : -1f);
+
+        _wallHit = wall;
+        _wallDirection = direction;
+        _cornerDirection = direction;
+        _cornerGraceTimer = wallCornerGrace;
+        _horizontalVelocity = direction * Mathf.Max(wallRunSpeed, _horizontalVelocity.magnitude);
+        return true;
+    }
+
+    private static Vector3 Flat(Vector3 vector)
+    {
+        vector.y = 0f;
+        return vector.normalized;
+    }
+
+    private bool IsRunnableWall(Vector3 normal)
+    {
+        if (new Vector2(normal.x, normal.z).sqrMagnitude < 0.0001f) return false;
+        if (_characterController && normal.y >= Mathf.Cos(_characterController.slopeLimit * Mathf.Deg2Rad)) return false;
+        float tilt = Mathf.Asin(Mathf.Clamp(normal.y, -1f, 1f)) * Mathf.Rad2Deg;
+        return tilt >= 0f ? tilt <= Mathf.Max(wallMaxLean, 11.5f) : -tilt <= Mathf.Max(wallMaxOverhang, 11.5f);
     }
 
     /// <summary>Капсула недавно упёрлась боком в вертикальную стену — тоже стена, даже если лучи промахнулись.</summary>
@@ -480,7 +590,7 @@ public sealed class Movement : MonoBehaviour
             return;
 
         // Только вертикальные стены: пол и потолок не считаем.
-        if (Mathf.Abs(candidate.normal.y) >= 0.2f || candidate.distance >= best)
+        if (!IsRunnableWall(candidate.normal) || candidate.distance >= best)
             return;
 
         best = candidate.distance;
@@ -683,7 +793,10 @@ public sealed class Movement : MonoBehaviour
 
         Vector3 velocity = _horizontalVelocity;
         velocity.y = _verticalVelocity;
-        velocity += _wallAdhesion;
+        if (State == MovementState.WallRun && _wallHit.normal != Vector3.zero)
+            velocity -= _wallHit.normal * (Vector3.Dot(velocity, _wallHit.normal) + wallStickSpeed);
+        else
+            velocity += _wallAdhesion;
 
         // Прижимаем к склону во время подката, но не гасим прыжок из подката.
         if (State == MovementState.Sliding && _verticalVelocity <= 0f)
@@ -704,7 +817,7 @@ public sealed class Movement : MonoBehaviour
         float minGroundY = Mathf.Cos(_characterController.slopeLimit * Mathf.Deg2Rad);
 
         // Боковое касание вертикальной стены (не ступенька) — запоминаем для стенрана.
-        if (Mathf.Abs(hit.normal.y) < 0.2f && (wallRunMask.value & (1 << hit.gameObject.layer)) != 0 &&
+        if (IsRunnableWall(hit.normal) && (wallRunMask.value & (1 << hit.gameObject.layer)) != 0 &&
             hit.point.y > _characterController.bounds.min.y + _characterController.stepOffset)
         {
             _wallContactNormal = hit.normal;

@@ -1,3 +1,4 @@
+using System.Collections;
 using Game.Combat;
 using Game.Core;
 using UnityEngine;
@@ -56,6 +57,8 @@ namespace Game.Spells
         private float _keepMomentum = 1f;
         [SerializeField, Min(0f), Tooltip("Задержка телепорта после каста, сек: появляемся у врага на кадре удара анимации руки.")]
         private float _teleportDelay = 0.25f;
+        [SerializeField, Min(0f), Tooltip("Сколько секунд после телепорта игрок проходит сквозь цель (если она выжила), чтобы не застрять в ней.")]
+        private float _passThroughTime = 0.5f;
         [SerializeField] private LayerMask _targetMask = Physics.DefaultRaycastLayers;
         [SerializeField] private LayerMask _obstacleMask = Physics.DefaultRaycastLayers;
 
@@ -135,15 +138,18 @@ namespace Game.Spells
                 destination = new Vector3(bounds.center.x, bounds.max.y + halfHeight - controller.center.y + 0.1f, bounds.center.z);
 
             Quaternion facing = Quaternion.LookRotation(-toPlayer, Vector3.up);
+            Collider[] targetColliders = target.GetComponentsInChildren<Collider>();
+            SetIgnored(controller, targetColliders, true);
+            bool killed = target.TakeHit(new HitInfo(_finisherDamage, DamageType.Lightning, System.Owner, Team.Player)
+                              .At(bounds.center, -toPlayer)) && !target.IsAlive;
+            StartCoroutine(RestoreCollision(controller, targetColliders));
+
             movement.Teleport(destination, facing);
 
             var camera = movement.GetComponentInChildren<PlayerCamera>();
             if (camera) camera.ResetAfterTeleport(destination - from);
             var effects = movement.GetComponentInChildren<CameraEffects>();
             if (effects) effects.ResetAfterTeleport();
-
-            bool killed = target.TakeHit(new HitInfo(_finisherDamage, DamageType.Lightning, System.Owner, Team.Player)
-                              .At(bounds.center, -toPlayer)) && !target.IsAlive;
 
             // Импульс сохраняется: та же горизонтальная скорость, но по новому взгляду (сквозь врага), плюс подброс.
             Vector3 carried = facing * Vector3.forward * carriedSpeed;
@@ -199,6 +205,20 @@ namespace Game.Spells
         }
 
         /// <summary>Капсула игрока в точке задевает что-то, кроме самого игрока и цели.</summary>
+        private IEnumerator RestoreCollision(CharacterController controller, Collider[] colliders)
+        {
+            yield return new WaitForSeconds(_passThroughTime);
+            SetIgnored(controller, colliders, false);
+        }
+
+        private static void SetIgnored(CharacterController controller, Collider[] colliders, bool ignore)
+        {
+            if (!controller) return;
+            foreach (Collider collider in colliders)
+                if (collider && collider.enabled && collider.gameObject.activeInHierarchy)
+                    Physics.IgnoreCollision(controller, collider, ignore);
+        }
+
         private bool Blocked(Vector3 position, CharacterController controller, HealthComponent target)
         {
             Vector3 center = position + controller.center;
