@@ -2,15 +2,19 @@ using UnityEngine;
 
 namespace Game.Interactables
 {
+    public enum ImpactKind { Dash, Fall, Rise }
+
     public readonly struct DashHit
     {
         public readonly GameObject Attacker;
         public readonly Vector3 Point;
         public readonly Vector3 Direction;
         public readonly float Speed;
+        public readonly ImpactKind Kind;
 
-        public DashHit(GameObject attacker, Vector3 point, Vector3 direction, float speed)
+        public DashHit(GameObject attacker, Vector3 point, Vector3 direction, float speed, ImpactKind kind = ImpactKind.Dash)
         {
+            Kind = kind;
             Attacker = attacker;
             Point = point;
             Direction = direction;

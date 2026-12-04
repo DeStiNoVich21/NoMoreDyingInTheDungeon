@@ -16,6 +16,7 @@ public sealed class Movement : MonoBehaviour
 
     /// <summary>Blocks controller motion and actions during rollback.</summary>
     public bool Frozen { get; internal set; }
+    public bool IsDashing => _dashRemaining > 0f;
 
     public MovementState State { get; private set; }
     public bool IsInAir => State is MovementState.Jumping or MovementState.Falling;
@@ -25,6 +26,7 @@ public sealed class Movement : MonoBehaviour
     public bool IsSliding => _slideRemaining > 0f;
     public float HeightLoss => _standingHeight - _characterController.height;
     public float HorizontalSpeed => _horizontalVelocity.magnitude;
+    public float DisplaySpeed => IsDashing ? Velocity.magnitude : _horizontalVelocity.magnitude;
 
     /// <summary>Множитель обычной гравитации (не стенрана). Меняют внешние компоненты, например ApexHang.</summary>
     public float GravityScale { get; set; } = 1f;
@@ -49,6 +51,10 @@ public sealed class Movement : MonoBehaviour
 
     [Header("Ground movement")]
     [SerializeField, Min(0f)] private float groundAcceleration = 14f;
+    [SerializeField, Min(0f), Tooltip("За сколько секунд бег разгоняется от старта до полной скорости (moveSpeed). 0 — мгновенно, как раньше.")]
+    private float groundSpeedUpTime = 0.6f;
+    [SerializeField, Min(0f), Tooltip("С какой скорости бег начинается сразу, без разгона, ед./с.")]
+    private float groundStartSpeed = 4f;
     [SerializeField, Min(0f)] private float groundFriction = 6f;
     [SerializeField, Min(0f)] private float stopSpeed = 2f;
 
@@ -168,6 +174,12 @@ public sealed class Movement : MonoBehaviour
     private Vector3 _wishDirection;
     private float _wishSpeed;
 
+    private Vector3 _dashDirection;
+    private float _dashRemaining;
+    private float _dashSpeed;
+    private float _dashExitSpeed;
+    private bool _dashInterrupted;
+
     // Прижим к стене, который WallRunState добавляет к скорости этого кадра.
     private Vector3 _wallAdhesion;
     #endregion
@@ -184,6 +196,12 @@ public sealed class Movement : MonoBehaviour
     private void Update()
     {
         if (Frozen) return;
+        if (IsDashing)
+        {
+            DashStep();
+            Input.EndFrame(Time.deltaTime);
+            return;
+        }
 
         CheckSurroundings();
 
@@ -657,9 +675,57 @@ public sealed class Movement : MonoBehaviour
     }
 
     /// <summary>Заменяет скорость снаружи: рикошет, дэш, взрыв. Горизонталь всё равно ограничена maxHorizontalSpeed.</summary>
+    public void Dash(Vector3 direction, float distance, float speed, float exitSpeed)
+    {
+        if (Frozen || distance <= 0f || speed <= 0f || direction.sqrMagnitude < 0.0001f) return;
+        _dashDirection = direction.normalized;
+        _dashRemaining = distance;
+        _dashSpeed = speed;
+        _dashExitSpeed = exitSpeed;
+        _dashInterrupted = false;
+        SetDashVelocity(_dashDirection * speed);
+    }
+
+    public void ScaleDashSpeed(float multiplier)
+    {
+        if (IsDashing) _dashSpeed *= Mathf.Max(0f, multiplier);
+    }
+
+    public void CancelDash() => _dashRemaining = 0f;
+
+    private void DashStep()
+    {
+        float step = Mathf.Min(_dashRemaining, _dashSpeed * Time.deltaTime);
+        SetDashVelocity(_dashDirection * _dashSpeed);
+        Vector3 before = transform.position;
+        _characterController.Move(_dashDirection * step);
+        if (_dashInterrupted || !IsDashing) return;
+
+        Vector3 delta = transform.position - before;
+        float moved = delta.magnitude;
+        if (Time.deltaTime > 0f) SetDashVelocity(delta / Time.deltaTime);
+        _dashRemaining -= step;
+        if (_dashRemaining > 0f && moved >= step * 0.25f && _dashSpeed > 0.01f) return;
+
+        _dashRemaining = 0f;
+        SetDashVelocity(_dashDirection * Mathf.Min(_dashExitSpeed, _dashSpeed));
+    }
+
+    private void SetDashVelocity(Vector3 velocity)
+    {
+        _horizontalVelocity = new Vector3(velocity.x, 0f, velocity.z);
+        _verticalVelocity = velocity.y;
+        _overspeedCap = Mathf.Max(_overspeedCap, _horizontalVelocity.magnitude);
+    }
+
     public void SetVelocity(Vector3 velocity)
     {
         if (Frozen) return;
+        if (IsDashing)
+        {
+            _dashRemaining = 0f;
+            _dashInterrupted = true;
+        }
         _horizontalVelocity = new Vector3(velocity.x, 0f, velocity.z);
         _verticalVelocity = velocity.y;
     }
@@ -723,6 +789,7 @@ public sealed class Movement : MonoBehaviour
     {
         bool controllerWasEnabled = _characterController.enabled;
         _characterController.enabled = false;
+        _dashRemaining = 0f;
         transform.SetPositionAndRotation(position, rotation);
         SetHeight(_standingHeight);
         _characterController.enabled = controllerWasEnabled;
@@ -749,11 +816,15 @@ public sealed class Movement : MonoBehaviour
     #region Motion
     private void Run()
     {
+        float current = _horizontalVelocity.magnitude;
         ApplyFriction(groundFriction);
 
         // Пригнувшись (под потолком после подката) бежим вдвое медленнее.
         float speed = _characterController.height < _standingHeight ? _wishSpeed * 0.5f : _wishSpeed;
-        Accelerate(_wishDirection, speed);
+        float target = speed;
+        if (groundSpeedUpTime > 0f)
+            target = Mathf.Min(speed, Mathf.Max(current, groundStartSpeed) + moveSpeed / groundSpeedUpTime * Time.deltaTime);
+        Accelerate(_wishDirection, target, speed);
     }
 
     private void SlideOnGround()
@@ -840,13 +911,13 @@ public sealed class Movement : MonoBehaviour
         _horizontalVelocity = Vector3.MoveTowards(_horizontalVelocity, Vector3.zero, drop);
     }
 
-    private void Accelerate(Vector3 direction, float wishSpeed)
+    private void Accelerate(Vector3 direction, float wishSpeed, float accelerationBase = -1f)
     {
         float currentSpeed = Vector3.Dot(_horizontalVelocity, direction);
         float availableSpeed = wishSpeed - currentSpeed;
         if (availableSpeed <= 0f) return;
 
-        float addedSpeed = groundAcceleration * wishSpeed * Time.deltaTime;
+        float addedSpeed = groundAcceleration * (accelerationBase >= 0f ? accelerationBase : wishSpeed) * Time.deltaTime;
         _horizontalVelocity += direction * Mathf.Min(availableSpeed, addedSpeed);
     }
 

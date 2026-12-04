@@ -14,16 +14,12 @@ namespace Game.Spells
     public sealed class WindSpell : BasicSpell
     {
         [Header("Дэш")]
-        [SerializeField, Min(0f), Tooltip("Скорость дэша, ед./с. Пробивает Movement.maxHorizontalSpeed, перегон потом гаснет.")]
-        private float _dashSpeed = 24f;
-        [SerializeField, Min(0.01f), Tooltip("Сколько держим скорость дэша, сек.")]
-        private float _dashTime = 0.16f;
-        [SerializeField, Range(0f, 89f), Tooltip("Максимальный наклон дэша вверх/вниз от горизонта.")]
-        private float _maxPitch = 35f;
-        [SerializeField, Min(0f), Tooltip("Потолок скорости дэша вверх, ед./с. Дэш идёт в основном по горизонтали и не уносит вверх.")]
-        private float _maxUpSpeed = 6f;
-        [SerializeField, Range(0f, 1f), Tooltip("Доля скорости дэша, что остаётся после него.")]
-        private float _exitSpeed = 0.75f;
+        [SerializeField, Min(0.1f), Tooltip("Длина дэша, м. Одинаковая в любую сторону: вверх, вниз, вбок.")]
+        private float _dashDistance = 8.4f;
+        [SerializeField, Min(0.1f), Tooltip("Скорость дэша, ед./с. Дэш идёт ровно, без гравитации и трения: длительность = длина / скорость.")]
+        private float _dashSpeed = 42f;
+        [SerializeField, Min(0f), Tooltip("Скорость по направлению дэша сразу после него, ед./с. Дальше — обычная физика.")]
+        private float _dashExitSpeed = 14f;
         [SerializeField, Tooltip("Дэш по направлению ввода (WASD), если он есть; иначе по взгляду.")]
         private bool _useMoveInput = false;
 
@@ -59,18 +55,15 @@ namespace Game.Spells
         [SerializeField, Min(0f), Tooltip("Доп. скорость вверх при отскоке от стены после дэша, ед./с: отскок уходит назад и вверх, набираем высоту.")]
         private float _ricochetLift = 8f;
 
-        private static readonly RaycastHit[] SweepHits = new RaycastHit[32];
-        private static readonly Collider[] SweepOverlaps = new Collider[32];
+        private readonly List<(Collider Collider, Vector3 Point)> _sweep = new();
         private readonly HashSet<Object> _struck = new();
 
         private Vector3 _direction;
-        private float _timeLeft;
         private float _hitUntil;
-        private float _speedScale = 1f;
         private CharacterController _controller;
         private Ricochet _ricochet;
 
-        public bool IsDashing => _timeLeft > 0f;
+        public bool IsDashing => System && System.Movement && System.Movement.IsDashing;
 
         private void Start()
         {
@@ -103,33 +96,15 @@ namespace Game.Spells
         protected override void CastSpell()
         {
             _direction = GetDirection();
-            _timeLeft = _dashTime;
-            _hitUntil = Time.time + _dashTime + _dashHitTail;
-            _speedScale = 1f;
+            _hitUntil = Time.time + _dashDistance / _dashSpeed + _dashHitTail;
             _struck.Clear();
-            Push(_dashSpeed);
+            System.Movement.Dash(_direction, _dashDistance, _dashSpeed, _dashExitSpeed);
             if (_ricochet) _ricochet.ArmBoost(_ricochetBoost, _ricochetBoostTime, lift: _ricochetLift);
         }
 
         private void LateUpdate()
         {
             if (Time.time < _hitUntil && !System.Movement.Frozen) Sweep();
-            if (!IsDashing) return;
-            if (System.Movement.Frozen)
-            {
-                Interrupt();
-                return;
-            }
-
-            _timeLeft -= Time.deltaTime;
-            if (_timeLeft > 0f)
-            {
-                Push(_dashSpeed);
-                return;
-            }
-
-            _timeLeft = 0f;
-            Push(_dashSpeed * _exitSpeed);
         }
 
         private void Sweep()
@@ -137,28 +112,12 @@ namespace Game.Spells
             if (!_controller) _controller = System.Movement.GetComponent<CharacterController>();
             if (!_controller) return;
 
-            Transform body = _controller.transform;
-            Vector3 center = body.TransformPoint(_controller.center);
-            float radius = _controller.radius + _controller.skinWidth;
-            float half = Mathf.Max(0f, _controller.height * 0.5f - _controller.radius);
-            Vector3 top = center + body.up * half;
-            Vector3 bottom = center - body.up * half;
             Vector3 velocity = System.Movement.Velocity;
             Vector3 direction = velocity.sqrMagnitude > 0.01f ? velocity.normalized : _direction;
             float speed = velocity.magnitude;
-            float distance = speed * Time.deltaTime * 2f + _dashReach;
-
-            int overlaps = Physics.OverlapCapsuleNonAlloc(top, bottom, radius + _dashReach * 0.5f, SweepOverlaps, _dashHitMask, QueryTriggerInteraction.Collide);
-            for (int i = 0; i < overlaps; i++)
-                Strike(SweepOverlaps[i], SweepOverlaps[i].ClosestPoint(center), direction, speed);
-
-            int hits = Physics.CapsuleCastNonAlloc(top, bottom, radius, direction, SweepHits, distance, _dashHitMask, QueryTriggerInteraction.Collide);
-            for (int i = 0; i < hits; i++)
-            {
-                RaycastHit hit = SweepHits[i];
-                Vector3 point = hit.distance > 0f ? hit.point : hit.collider.ClosestPoint(center);
-                Strike(hit.collider, point, direction, speed);
-            }
+            BodySweep.Collect(_controller, direction, speed * Time.deltaTime * 2f, _dashReach, _dashHitMask, _sweep);
+            foreach ((Collider collider, Vector3 point) in _sweep)
+                Strike(collider, point, direction, speed);
         }
 
         private void Strike(Collider collider, Vector3 point, Vector3 direction, float speed)
@@ -169,7 +128,7 @@ namespace Game.Spells
             if (target != null && _struck.Add((Object)target))
             {
                 target.OnDashHit(new DashHit(System.Owner, point, direction, speed));
-                if (target is DashBreakable breakable) _speedScale *= 1f - breakable.SpeedLoss;
+                if (target is DashBreakable breakable) System.Movement.ScaleDashSpeed(1f - breakable.SpeedLoss);
                 return;
             }
 
@@ -210,18 +169,12 @@ namespace Game.Spells
                 if (collider && _controller) Physics.IgnoreCollision(_controller, collider, false);
         }
 
-        private void Push(float speed)
+        public override void Interrupt()
         {
-            speed *= _speedScale;
-            Vector3 velocity = _direction * speed;
-            velocity.y = Mathf.Min(velocity.y, _maxUpSpeed);
-            System.Movement.SetVelocityOverspeed(velocity);
+            if (System && System.Movement) System.Movement.CancelDash();
         }
 
-        public override void Interrupt() => _timeLeft = 0f;
-
-        // Рикошет уже выставил новую скорость — не перебиваем её дэшем.
-        private void OnRicochet(RicochetEvent _) => _timeLeft = 0f;
+        private void OnRicochet(RicochetEvent _) => System.Movement.CancelDash();
 
         private Vector3 GetDirection()
         {
@@ -232,12 +185,7 @@ namespace Game.Spells
             if (_useMoveInput && input.sqrMagnitude > 0.01f)
                 direction = System.Movement.transform.TransformDirection(input.normalized);
 
-            // Ограничиваем наклон, чтобы дэш не превращался в прыжок/вбивание в пол.
-            Vector3 flat = Vector3.ProjectOnPlane(direction, Vector3.up);
-            if (flat.sqrMagnitude < 0.0001f) flat = System.Movement.transform.forward;
-            flat.Normalize();
-            float pitch = Mathf.Clamp(Vector3.SignedAngle(flat, direction, Vector3.Cross(flat, Vector3.up)), -_maxPitch, _maxPitch);
-            return Quaternion.AngleAxis(pitch, Vector3.Cross(flat, Vector3.up)) * flat;
+            return direction.normalized;
         }
     }
 }

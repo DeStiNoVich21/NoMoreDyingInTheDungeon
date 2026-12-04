@@ -1,3 +1,4 @@
+using Game.Animations;
 using Game.Combat;
 using UnityEngine;
 
@@ -16,8 +17,14 @@ namespace Game.Enemies
         [SerializeField, Tooltip("Оставлять горящую лужу там, куда упал плевок.")] private bool _leavePuddle = true;
         [SerializeField] private EnemyHazardSettings _puddle = Puddle();
 
+        [Header("Анимация")]
+        [SerializeField, Tooltip("Пусто — ищется на объекте. Перед плевком играет атаку.")] private ModelAnimator _animator;
+        [SerializeField, Min(0f), Tooltip("Через сколько секунд после начала атаки вылетает плевок (кадр, где открыта пасть).")]
+        private float _spitDelay = 0.25f;
+
         private KeepDistance _keepDistance;
         private float _nextSpit;
+        private float _spitAt = -1f;
 
         protected override MovementStrategy CombatStrategy => _keepDistance;
 
@@ -25,6 +32,7 @@ namespace Game.Enemies
         {
             base.Awake();
             _keepDistance = new KeepDistance(_minDistance, _maxDistance, 0f);
+            if (!_animator) _animator = GetComponentInChildren<ModelAnimator>();
         }
 
         protected override void Tick()
@@ -32,12 +40,32 @@ namespace Game.Enemies
             if (State != Awareness.Combat || !Vision.CanSee)
             {
                 _nextSpit = Mathf.Max(_nextSpit, Time.time + _aimTime);
+                _spitAt = -1f;
+                return;
+            }
+
+            if (_spitAt >= 0f)
+            {
+                if (Time.time < _spitAt) return;
+                _spitAt = -1f;
+                LaunchSpit();
                 return;
             }
 
             if (Time.time < _nextSpit) return;
             _nextSpit = Time.time + _spitInterval;
+            if (_animator && _spitDelay > 0f)
+            {
+                _animator.PlayAction();
+                _spitAt = Time.time + _spitDelay;
+                return;
+            }
 
+            LaunchSpit();
+        }
+
+        private void LaunchSpit()
+        {
             Vector3 origin = _mouth ? _mouth.position : Vision.EyePosition + transform.forward * 0.6f;
             Vector3 target = Vision.TargetPoint;
             if (!TryLaunchVelocity(origin, target, _spit.Speed, _spit.Gravity, out Vector3 velocity))
@@ -72,7 +100,12 @@ namespace Game.Enemies
             return true;
         }
 
-        protected override void OnResetState() => _nextSpit = 0f;
+        protected override void OnResetState()
+        {
+            _nextSpit = 0f;
+            _spitAt = -1f;
+            if (_animator) _animator.PlayIdle();
+        }
 
         private static EnemyProjectileSettings Spit()
         {

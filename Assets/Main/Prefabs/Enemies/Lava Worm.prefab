@@ -136,7 +136,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &558384232468348492
 Transform:
   m_ObjectHideFlags: 0
@@ -162,13 +162,14 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 8180085330953157022}
   - component: {fileID: 7194118584580405357}
+  - component: {fileID: 8180085330953157022}
   - component: {fileID: 4187407928847922969}
   - component: {fileID: 470567842060565080}
   - component: {fileID: 6031600478044631933}
   - component: {fileID: 2919902623753159557}
   - component: {fileID: 4336966156710598046}
+  - component: {fileID: 3895939920150089716}
   m_Layer: 0
   m_Name: Lava Worm
   m_TagString: Untagged
@@ -191,8 +192,25 @@ Transform:
   m_Children:
   - {fileID: 558384232468348492}
   - {fileID: 7655178249149668329}
+  - {fileID: 6015779525084467135}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &8180085330953157022
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5349219757440122260}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2f6aa6909ddf12847adc1bdbea8592e9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Combat.DamageFlash
+  _renderers: []
+  _flashColor: {r: 1, g: 1, b: 1, a: 1}
+  _duration: 0.15
+  _colorProperty: _BaseColor
 --- !u!143 &4187407928847922969
 CharacterController:
   m_ObjectHideFlags: 0
@@ -211,13 +229,13 @@ CharacterController:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Height: 1.6
+  m_Height: 4.5025163
   m_Radius: 0.45
   m_SlopeLimit: 45
   m_StepOffset: 0.3
   m_SkinWidth: 0.08
   m_MinMoveDistance: 0.001
-  m_Center: {x: 0, y: 0.8, z: 0}
+  m_Center: {x: 0, y: 1.6755371, z: 0}
 --- !u!114 &470567842060565080
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -271,17 +289,17 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Game.Enemies.EnemyVision
   _eye: {fileID: 0}
-  _eyeHeight: 1.36
+  _eyeHeight: 3.1414363
   _viewDistance: 15
   _viewAngle: 360
   _trackDistance: 20
   _checkInterval: 0.1
   _obstacles:
     serializedVersion: 2
-    m_Bits: 4294967291
+    m_Bits: 891
   _targetMask:
     serializedVersion: 2
-    m_Bits: 4294967291
+    m_Bits: 891
 --- !u!114 &4336966156710598046
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -304,7 +322,7 @@ MonoBehaviour:
   _maxDistance: 13
   _spitInterval: 2.5
   _aimTime: 0.6
-  _mouth: {fileID: 7655178249149668329}
+  _mouth: {fileID: 3173508358268357331}
   _spitPrefab: {fileID: 0}
   _spit:
     Speed: 14
@@ -330,6 +348,29 @@ MonoBehaviour:
     HitMask:
       serializedVersion: 2
       m_Bits: 4294967291
+  _animator: {fileID: 3895939920150089716}
+  _spitDelay: 0.25
+--- !u!114 &3895939920150089716
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5349219757440122260}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ec77d1fc06fa4e12a97c771b863a01ed, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Animations.ModelAnimator
+  _animator: {fileID: 0}
+  _idle: SnakerIdle
+  _action: SnakeAttack
+  _fade: 0.08
+  _actionExit: 0.95
+  _actionSpeed: 1
+  _motor: {fileID: 0}
+  _referenceSpeed: 4
+  _maxIdleSpeed: 2.2
 --- !u!1 &8223541552464557302
 GameObject:
   m_ObjectHideFlags: 0
@@ -420,19 +461,100 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!114 &8180085330953157022
-MonoBehaviour:
+--- !u!1001 &6122343421929007188
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 7194118584580405357}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 2ee884aec6ec6094a8a6b964de3c0e30, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 2ee884aec6ec6094a8a6b964de3c0e30, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 2ee884aec6ec6094a8a6b964de3c0e30, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 2ee884aec6ec6094a8a6b964de3c0e30, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.70710677
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 2ee884aec6ec6094a8a6b964de3c0e30, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 2ee884aec6ec6094a8a6b964de3c0e30, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.70710677
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 2ee884aec6ec6094a8a6b964de3c0e30, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 2ee884aec6ec6094a8a6b964de3c0e30, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 2ee884aec6ec6094a8a6b964de3c0e30, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 90
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 2ee884aec6ec6094a8a6b964de3c0e30, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 2ee884aec6ec6094a8a6b964de3c0e30, type: 3}
+      propertyPath: m_Name
+      value: Snake Model
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 2ee884aec6ec6094a8a6b964de3c0e30, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 5832407414029718442}
+  m_SourcePrefab: {fileID: 100100000, guid: 2ee884aec6ec6094a8a6b964de3c0e30, type: 3}
+--- !u!4 &3173508358268357331 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 8717983639588479623, guid: 2ee884aec6ec6094a8a6b964de3c0e30, type: 3}
+  m_PrefabInstance: {fileID: 6122343421929007188}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &6015779525084467135 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 2ee884aec6ec6094a8a6b964de3c0e30, type: 3}
+  m_PrefabInstance: {fileID: 6122343421929007188}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &6356698067152540933 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 2ee884aec6ec6094a8a6b964de3c0e30, type: 3}
+  m_PrefabInstance: {fileID: 6122343421929007188}
+  m_PrefabAsset: {fileID: 0}
+--- !u!95 &5832407414029718442
+Animator:
+  serializedVersion: 7
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5349219757440122260}
+  m_GameObject: {fileID: 6356698067152540933}
   m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 2f6aa6909ddf12847adc1bdbea8592e9, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Game.Combat.DamageFlash
-  _renderers: []
-  _flashColor: {r: 1, g: 1, b: 1, a: 1}
-  _duration: 0.15
-  _colorProperty: _BaseColor
+  m_Avatar: {fileID: 0}
+  m_Controller: {fileID: 9100000, guid: 7793140f495059740a1aa77ed527c156, type: 2}
+  m_CullingMode: 1
+  m_UpdateMode: 0
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_AnimatePhysics: 0
+  m_WarningMessage: 
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0

@@ -253,7 +253,7 @@ namespace Game.UI
         {
             if (!_movement) return;
 
-            float speed = _movement.HorizontalSpeed;
+            float speed = _movement.DisplaySpeed;
             if (_speedValue != null)
             {
                 _speedValue.text = speed.ToString("0.0");

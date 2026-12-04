@@ -86,7 +86,7 @@ namespace Game.EditorTools
             Selection.activeObject = material;
         }
 
-        private static void Convert(Material material, Shader toon)
+        internal static void Convert(Material material, Shader toon)
         {
             Texture baseMap = ReadTexture(material, "_BaseMap", "_MainTex");
             Color baseColor = ReadColor(material, Color.white, "_BaseColor", "_Color");
