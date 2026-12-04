@@ -1,0 +1,17 @@
+var type = System.AppDomain.CurrentDomain.GetAssemblies().Select(a => a.GetType("Game.UI.MenuFlightState")).First(t => t != null);
+var state = System.Activator.CreateInstance(type);
+var advance = type.GetMethod("Advance");
+System.Func<string, object> read = name => type.GetProperty(name).GetValue(state);
+advance.Invoke(state, new object[] { 5f, 2f });
+if ((float)read("Progress") != 0f) throw new System.Exception("Idle state advanced");
+type.GetMethod("TryBegin").Invoke(state, null);
+advance.Invoke(state, new object[] { -1f, 2f });
+if ((float)read("Progress") != 0f) throw new System.Exception("Negative time advanced");
+advance.Invoke(state, new object[] { 1f, 2f });
+if ((float)read("Progress") != 0.5f) throw new System.Exception("Wrong half progress");
+type.GetMethod("Reset").Invoke(state, null);
+if ((bool)read("IsRunning") || (bool)read("IsComplete") || (float)read("Progress") != 0f) throw new System.Exception("Reset failed");
+if (!(bool)type.GetMethod("TryBegin").Invoke(state, null)) throw new System.Exception("Restart failed");
+advance.Invoke(state, new object[] { 0f, 0f });
+if (!(bool)read("IsComplete")) throw new System.Exception("Zero duration failed");
+return "PASS: idle, negative time, half progress, reset, restart, zero duration";

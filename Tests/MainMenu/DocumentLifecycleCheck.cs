@@ -1,0 +1,14 @@
+var menu=UnityEngine.Object.FindAnyObjectByType<Game.UI.MainMenuController>();
+var so=new UnityEditor.SerializedObject(menu);
+var document=(UnityEngine.UIElements.UIDocument)so.FindProperty("_document").objectReferenceValue;
+document.enabled=false;
+var disable=typeof(Game.UI.MainMenuController).GetMethod("OnDisable",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic);
+disable.Invoke(menu,null);
+menu.enabled=false;
+document.enabled=true;
+menu.enabled=true;
+if(menu.Root==null) throw new System.Exception("Root not rebound after document rebuild");
+menu.ShowSettings();
+if(UnityEngine.UIElements.UQueryExtensions.Q(menu.Root,"settings-panel").ClassListContains("hidden")) throw new System.Exception("Rebuilt document lost bindings");
+menu.ClosePanel();
+return "PASS: document disabled before controller, safe cleanup, rebuilt tree rebound";

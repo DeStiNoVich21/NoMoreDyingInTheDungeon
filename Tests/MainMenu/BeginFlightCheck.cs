@@ -1,0 +1,10 @@
+var menu=UnityEngine.Object.FindAnyObjectByType<Game.UI.MainMenuController>();
+menu.ClosePanel();
+var config=UnityEditor.AssetDatabase.LoadAssetAtPath<Game.UI.MainMenuConfig>("Assets/Main/UI/MainMenu/MainMenuConfiguration.asset");
+var flags=System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic;
+typeof(Game.UI.MainMenuConfig).GetField("_flightDuration",flags).SetValue(config,60f);
+typeof(Game.UI.MainMenuConfig).GetField("_fadeStart",flags).SetValue(config,0f);
+UnityEngine.Time.timeScale=0f;
+menu.StartGame();
+menu.StartGame();
+return new {transitioning=menu.IsTransitioning, initialZ=UnityEngine.Camera.main.transform.position.z};

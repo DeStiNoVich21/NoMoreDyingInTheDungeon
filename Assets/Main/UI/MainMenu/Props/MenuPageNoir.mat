@@ -1,0 +1,84 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: MenuPageNoir
+  m_Shader: {fileID: -6465566751694194690, guid: 2eda0e379ce44e14a117ce1b76b6032f, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses:
+  - MOTIONVECTORS
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 2800000, guid: 864970000946ed143985d164ac0c42b7, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_Lightmaps:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_LightmapsInd:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_ShadowMasks:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _ColoredInnerAlpha: 1
+    - _ColoredOuterAlpha: 0.65
+    - _CoreEnd: 0.8
+    - _CoreStart: 0.43
+    - _DitherEdgePixels: 2.5
+    - _DitherWidth: 0.022
+    - _EnableEdgeTint: 1
+    - _InkThreshold: 0.15
+    - _InnerAlpha: 1
+    - _OuterAlpha: 0.55
+    - _OuterFadeWidth: 0.16
+    - _OverrideGlobalProfile: 1
+    - _QueueControl: 0
+    - _QueueOffset: 0
+    - _RimIntensity: 1.28
+    - _RimMinLight: 0.27
+    - _RimThreshold: 0.65
+    - _ShadowThreshold: 0.2
+    - _SurfaceLevel: 0.85
+    - _Threshold: 0.3
+    - _WhiteLightsOnly: 1
+    - _WhiteTolerance: 0.15
+    m_Colors:
+    - _FalloffTint: {r: 1, g: 0.025, b: 0.12, a: 1}
+    - _RimTint: {r: 1, g: 0.07, b: 0.18, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
+--- !u!114 &1302486932932626707
+MonoBehaviour:
+  m_ObjectHideFlags: 11
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d0353a89b1f911e48b9e16bdc9f2e058, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Editor::UnityEditor.Rendering.Universal.AssetVersion
+  version: 10

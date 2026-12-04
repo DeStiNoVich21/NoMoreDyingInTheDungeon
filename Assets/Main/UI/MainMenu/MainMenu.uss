@@ -1,0 +1,63 @@
+.main-menu {
+    --paper: rgb(246, 239, 227);
+    --ink: rgb(12, 8, 12);
+    --crimson: rgb(205, 25, 58);
+    position: absolute; left: 0; right: 0; top: 0; bottom: 0;
+    color: var(--paper);
+    -unity-font-definition: url("project://database/Assets/Main/Fonts/OpenSans-VariableFont_wdth,wght.ttf");
+}
+.ink-edge { position: absolute; left: 0; right: 0; height: 24px; background-color: var(--ink); }
+.ink-edge--top { top: 0; border-bottom-width: 2px; border-bottom-color: var(--crimson); }
+.ink-edge--bottom { bottom: 0; height: 16px; }
+.menu-content { position: absolute; left: 6%; top: 10%; width: 660px; max-width: 43%; transition-property: opacity; transition-duration: 0.24s; }
+.title {
+    -unity-font-definition: url("project://database/Assets/Main/Fonts/UnifrakturCook/UnifrakturCook-Bold.ttf");
+    font-size: 82px; white-space: normal; margin: 0; padding: 0;
+    color: rgb(17, 8, 12); -unity-text-outline-width: 2px; -unity-text-outline-color: var(--paper);
+    text-shadow: 3px 4px 0px rgb(143, 15, 40);
+    transform-origin: left center;
+    scale: 1 1;
+    transition-property: scale;
+    transition-duration: 0.18s;
+    transition-timing-function: ease-out-cubic;
+}
+.title:hover { scale: 1.035 1.035; }
+.title-rule { width: 76px; height: 4px; background-color: var(--crimson); margin-top: 26px; margin-bottom: 32px; }
+.navigation { width: 500px; max-width: 100%; }
+.menu-button {
+    height: 72px; margin: 0 0 14px 0; padding: 0 24px;
+    background-color: rgba(0, 0, 0, 0); background-image: none; border-width: 0;
+    border-top-left-radius: 3px; border-top-right-radius: 8px;
+    border-bottom-left-radius: 7px; border-bottom-right-radius: 3px;
+    color: var(--paper); overflow: hidden;
+    align-items: flex-start; justify-content: center;
+    transform-origin: left center; scale: 1 1; translate: 0px 0px; opacity: 1;
+    transition-property: scale, translate, opacity; transition-duration: 0.2s; transition-timing-function: ease-out-cubic;
+}
+.menu-button--start { rotate: 1.5deg; }
+.menu-button--settings { rotate: -0.7deg; margin-left: 12px; }
+.menu-button--credits { rotate: -1.7deg; margin-left: 20px; }
+.menu-button--quit { rotate: -2.5deg; margin-left: 30px; }
+.menu-button:hover, .menu-button:focus, .menu-button:active { background-color: rgba(0, 0, 0, 0); background-image: none; }
+.button-fill { position: absolute; right: 0; top: 0; bottom: 0; width: 100%; color: var(--paper); transform-origin: right center; scale: 0 1; transition-property: scale; transition-duration: 0.2s; transition-timing-function: ease-out-cubic; }
+.button-label { font-size: 34px; -unity-font-style: normal; margin: 0; padding: 0; color: var(--paper); transition-property: color; transition-duration: 0.16s; }
+.menu-button--selected { scale: 1.045 1.045; translate: 16px 0px; }
+.menu-button--selected .button-fill { scale: 1 1; }
+.menu-button--selected .button-label { color: var(--ink); }
+.menu-button--receded { scale: 0.965 0.965; translate: -6px 0px; opacity: 0.48; }
+.menu-button:active { scale: 1.01 1.01; }
+.modal { position: absolute; left: 0; right: 0; top: 0; bottom: 0; align-items: center; justify-content: center; background-color: rgba(0, 0, 0, 0.6); }
+.modal-card { width: 760px; max-width: 88%; padding: 48px; background-color: rgba(10, 6, 12, 0.97); border-top-width: 4px; border-top-color: var(--crimson); border-bottom-width: 1px; border-bottom-color: var(--crimson); }
+.panel-title { font-size: 42px; margin-bottom: 32px; letter-spacing: 3px; }
+.modal-card .unity-base-field { margin-bottom: 28px; color: var(--paper); font-size: 22px; }
+.modal-card .unity-base-field__label { min-width: 300px; color: var(--paper); }
+.modal-card .unity-base-slider__tracker { height: 3px; background-color: rgb(90, 64, 71); }
+.modal-card .unity-base-slider__dragger { background-color: var(--paper); border-color: var(--crimson); border-radius: 0; width: 16px; height: 20px; }
+.modal-card .unity-base-slider:focus .unity-base-slider__dragger { background-color: var(--crimson); }
+.modal-card .unity-base-slider__dragger-border { border-color: var(--crimson); border-radius: 0; }
+.back-button { height: 56px; margin-top: 32px; border-width: 0; border-radius: 0; background-color: var(--paper); color: var(--ink); font-size: 24px; }
+.back-button:hover, .back-button:focus { background-color: var(--crimson); color: var(--paper); }
+.credits-body { font-size: 26px; white-space: normal; min-height: 140px; }
+.error { color: var(--paper); white-space: normal; font-size: 22px; margin-top: 20px; }
+.fade { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-color: black; opacity: 0; }
+.hidden { display: none; }
