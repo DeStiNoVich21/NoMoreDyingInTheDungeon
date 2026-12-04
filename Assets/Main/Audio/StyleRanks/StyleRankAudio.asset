@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b9c30440d3673994ebb0c263f9f0dacf, type: 3}
+  m_Name: StyleRankAudio
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Audio.StyleRankAudioSettings
+  _dull: {fileID: 8300000, guid: ea4eafe8c33a624438bffcea2e3c77f1, type: 3}
+  _cunning: {fileID: 8300000, guid: 5136e64259f1a5048b8ad3c6d9c39bbc, type: 3}
+  _bold: {fileID: 8300000, guid: 1c7a3a698a7df354898d683606397fd3, type: 3}
+  _arcane: {fileID: 8300000, guid: 5ce741872c5b1f744860ae6dae5f70d5, type: 3}
+  _spectacular: {fileID: 8300000, guid: 89cec0f4d608632468e5034f8cf6d1b7, type: 3}
+  _spellbound: {fileID: 8300000, guid: db8560a24ea620d4c8a55563c699997d, type: 3}
+  _sungByBards: {fileID: 8300000, guid: ffc4a693162dd9e4896bc9b2b3df4421, type: 3}
+  _volumeDecibels: -6
+  _announceRankDrops: 1

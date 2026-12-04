@@ -677,6 +677,150 @@ MonoBehaviour:
       BarrelClipping: 0.25
       Anamorphism: 0
   BlendHint: 0
+--- !u!1 &6141986346675879756
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 3945555418438653674}
+  - component: {fileID: 1579451460528249618}
+  - component: {fileID: 1284413887119893366}
+  m_Layer: 0
+  m_Name: Style Rank Voice
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &3945555418438653674
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6141986346675879756}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 368632270384868995}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1579451460528249618
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6141986346675879756}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78d780f9badcdaf4a85a3fa396c31cd9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Audio.StyleRankAnnouncer
+  _settings: {fileID: 11400000, guid: 7cd25d6500daaf84ba630798b0644809, type: 2}
+  _source: {fileID: 1284413887119893366}
+--- !u!82 &1284413887119893366
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6141986346675879756}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: -5311456821013736897, guid: ee915c3cf2d4f6745bd0ee6d00cc8fc9, type: 2}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 0}
+  m_PlayOnAwake: 0
+  m_Volume: 0.5011872
+  m_Pitch: 1
+  Loop: 0
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 32
+  DopplerLevel: 0
+  MinDistance: 1
+  MaxDistance: 500
+  Pan2D: 0
+  rolloffMode: 0
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
 --- !u!1 &7103806968321467431
 GameObject:
   m_ObjectHideFlags: 0
@@ -728,6 +872,7 @@ MonoBehaviour:
   _displayName: Fireball
   _element: 4
   _color: {r: 1, g: 0.45, b: 0.1, a: 1}
+  _unlocked: 1
   _manaCost: 1
   _spellCooldown: 0.25
   _cantripCooldown: 0.2
@@ -806,6 +951,7 @@ MonoBehaviour:
   _displayName: Wind Gale
   _element: 5
   _color: {r: 0.6, g: 1, b: 0.85, a: 1}
+  _unlocked: 1
   _manaCost: 1
   _spellCooldown: 0.6
   _cantripCooldown: 0.75
@@ -865,6 +1011,7 @@ MonoBehaviour:
   _displayName: Rock Bottom
   _element: 6
   _color: {r: 0.6, g: 0.55, b: 0.5, a: 1}
+  _unlocked: 1
   _manaCost: 1
   _spellCooldown: 0.6
   _cantripCooldown: 0.85
@@ -935,6 +1082,7 @@ MonoBehaviour:
   _displayName: Thunderport
   _element: 7
   _color: {r: 0.55, g: 0.75, b: 1, a: 1}
+  _unlocked: 1
   _manaCost: 1
   _spellCooldown: 1.75
   _cantripCooldown: 0.4
@@ -1015,8 +1163,8 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 2578138837661697596}
   - component: {fileID: 368632270384868995}
+  - component: {fileID: 2578138837661697596}
   - component: {fileID: 5966342656454216877}
   - component: {fileID: 198993498575024550}
   - component: {fileID: 4576575107240832986}
@@ -1064,8 +1212,56 @@ Transform:
   - {fileID: 7723507388697999070}
   - {fileID: 8344468051868421284}
   - {fileID: 4305928581835243533}
+  - {fileID: 3945555418438653674}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2578138837661697596
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7938759819557112726}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 66c0572c42814137862089f8d759145c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Vfx.DeathDissolveFx
+  _toonShader: {fileID: 4800000, guid: 23aa81a04d3f4347beb1271ef519c2f7, type: 3}
+  _anyKiller: 1
+  _flashTime: 0.1
+  _dissolveTime: 0.85
+  _curve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  _noiseScale: 5
+  _edgeWidth: 0.08
+  _edgeIntensity: 4
+  _rise: 0.35
+  _push: 0.4
+  _char: 0.55
+  _embers: 26
 --- !u!114 &5966342656454216877
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1088,10 +1284,17 @@ MonoBehaviour:
   - {fileID: 2800000, guid: 8201b7419fb07804e83f6ab1b1053121, type: 3}
   _statePrefix: BookArmature|
   _idle: BookSpeed
+  _idleSpeed:
+    _atRest: 1
+    _atFullSpeed: 3
+    _referenceSpeed: 14
+    _smoothing: 6
+  _movement: {fileID: 0}
   _flip: BookPagesFlip
   _fade: 0.08
   _swapAt: 0.5
   _flipExit: 0.95
+  _pageFlipSound: {fileID: 11400000, guid: 39f0fe891c131b44696c3dd502838de0, type: 2}
 --- !u!114 &198993498575024550
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1651,6 +1854,8 @@ MonoBehaviour:
     m_Bits: 16
   _jump: {fileID: 11400000, guid: a06181facad94894ba1bf67d80a45631, type: 2}
   _slide: {fileID: 11400000, guid: ad5e67ed677482e4bbcb56b03da4d492, type: 2}
+  _land: {fileID: 0}
+  _landSpeed: 4
   _ricochetSound: {fileID: 11400000, guid: 460b561b09423264f90cec297cf03fb9, type: 2}
   _trampoline: {fileID: 11400000, guid: 81098e5c8a435e44db48c2253560fb10, type: 2}
   _fireCantrip: {fileID: 11400000, guid: a4c57eac4cb71a7428b3e83e9ebd7db0, type: 2}
@@ -1673,6 +1878,7 @@ MonoBehaviour:
   _hitmarkerInterval: 0.05
   _manaCrystal: {fileID: 11400000, guid: e55665412ade9a745b23b398f3e611a3, type: 2}
   _rankUp: {fileID: 11400000, guid: 562c2d6d150c673448db48400d88b1fc, type: 2}
+  _rankAnnouncer: {fileID: 1579451460528249618}
   _saveSuccess: {fileID: 11400000, guid: 86a7d55653b1dc74c8c05fc693b48e66, type: 2}
   _saveFail: {fileID: 11400000, guid: 541e56e291d80f0449ae8595b8261854, type: 2}
   _saveCritical: {fileID: 11400000, guid: 16b04d507b7eb2b4f85ad136f9cb2413, type: 2}
@@ -2510,8 +2716,12 @@ MonoBehaviour:
   _statePrefix: ArmArmature|
   _idle: ArmIdle
   _fall: ArmIdle
-  _fallSpeed: -6
   _locomotionFade: 0.15
+  _idleSpeed:
+    _atRest: 1
+    _atFullSpeed: 3
+    _referenceSpeed: 14
+    _smoothing: 6
   _dash: ArmSprint
   _dashMinTime: 0.35
   _cantripShots:
@@ -2569,26 +2779,3 @@ MonoBehaviour:
     TapOnly: 0
     HoldAt: 0.35
   _castInterruptsEmote: 1
---- !u!114 &2578138837661697596
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7938759819557112726}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 66c0572c42814137862089f8d759145c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Game.Vfx.DeathDissolveFx
-  _toonShader: {fileID: 4800000, guid: 23aa81a04d3f4347beb1271ef519c2f7, type: 3}
-  _anyKiller: 1
-  _flashTime: 0.1
-  _dissolveTime: 0.85
-  _noiseScale: 5
-  _edgeWidth: 0.08
-  _edgeIntensity: 4
-  _rise: 0.35
-  _push: 0.4
-  _char: 0.55
-  _embers: 26

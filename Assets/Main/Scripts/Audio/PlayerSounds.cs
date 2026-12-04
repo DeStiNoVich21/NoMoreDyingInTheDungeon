@@ -50,6 +50,8 @@ namespace Game.Audio
 
         [Header("ГМ и кубик")]
         [SerializeField] private EventSound _rankUp;
+        [SerializeField, Tooltip("Озвучка конкретных рангов. Если назначена, заменяет общий Rank Up звук.")]
+        private StyleRankAnnouncer _rankAnnouncer;
         [SerializeField] private EventSound _saveSuccess;
         [SerializeField] private EventSound _saveFail;
         [SerializeField] private EventSound _saveCritical;
@@ -196,6 +198,11 @@ namespace Game.Audio
 
         private void OnRankChanged(StyleRankChangedEvent evt)
         {
+            if (_rankAnnouncer != null)
+            {
+                _rankAnnouncer.Announce(evt);
+                return;
+            }
             if (evt.Up) Play(_rankUp);
         }
 
