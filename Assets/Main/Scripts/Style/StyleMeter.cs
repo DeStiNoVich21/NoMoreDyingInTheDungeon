@@ -11,8 +11,8 @@ namespace Game.Style
 {
     /// <summary>
     /// Очки стиля = благосклонность ГМ-бога. Он смотрит на отыгрыш наследника героя и за эффектные трюки
-    /// поднимает кубик вдохновения: d4 → d6 → d8 → d10 → d12, на максимуме — ещё и преимущество.
-    /// Кубик прибавляется к спасброску и тратится на нём (как Inspiration в D&D).
+    /// поднимает бонус вдохновения: +1 → +2 → … , на максимуме — ещё и преимущество.
+    /// Бонус прибавляется к d20 спасброска (d20 + бонус) и тратится на нём (как Inspiration в D&D).
     ///
     /// Слушает события игры через EventBus — сам ничего не вызывает. Против фарма: повтор одного и того же
     /// действия стоит всё меньше; действия подряд складываются в комбо; в движении стиль стекает медленнее,
@@ -53,8 +53,8 @@ namespace Game.Style
         [Header("Ранги")]
         [SerializeField, Min(1f), Tooltip("Очков на один ранг.")]
         private float _pointsPerRank = 100f;
-        [SerializeField, Tooltip("Кубик вдохновения по рангам (0 — нет). Длина = число рангов.")]
-        private int[] _rankDice = { 0, 4, 6, 8, 10, 12, 12 };
+        [SerializeField, Tooltip("Фиксированный бонус к d20 на спасброске по рангам D, C, B, A, S, SS, SSS. Длина = число рангов.")]
+        private int[] _rankBonus = { 0, 1, 2, 3, 4, 5, 5 };
         [SerializeField, Tooltip("Преимущество на спасброске (2d20, лучший) только на последнем ранге.")]
         private bool _advantageOnMaxRank = true;
 
@@ -169,12 +169,12 @@ namespace Game.Style
 
         public float Points { get; private set; }
         public int Rank { get; private set; }
-        public int MaxRank => Mathf.Max(0, _rankDice.Length - 1);
+        public int MaxRank => Mathf.Max(0, _rankBonus.Length - 1);
         public int Combo { get; private set; }
         /// <summary>0..1 — заполнение текущего ранга.</summary>
         public float RankProgress => Rank >= MaxRank ? 1f : Mathf.Repeat(Points, _pointsPerRank) / _pointsPerRank;
 
-        public int InspirationDie => _rankDice.Length > 0 ? _rankDice[Mathf.Clamp(Rank, 0, _rankDice.Length - 1)] : 0;
+        public int InspirationBonus => _rankBonus.Length > 0 ? _rankBonus[Mathf.Clamp(Rank, 0, _rankBonus.Length - 1)] : 0;
         public bool Advantage => _advantageOnMaxRank && Rank >= MaxRank && MaxRank > 0;
 
         /// <summary>Оценка ГМ-бога для текущего ранга («Эпично!»).</summary>
@@ -533,7 +533,7 @@ namespace Game.Style
             int previous = Rank;
             Rank = rank;
             string line = RankLine(rank);
-            var evt = new StyleRankChangedEvent(rank, previous, InspirationDie, Advantage, line);
+            var evt = new StyleRankChangedEvent(rank, previous, InspirationBonus, Advantage, line);
             RankChanged?.Invoke(evt);
             EventBus.Raise(evt);
             _gmLineUntil = Time.unscaledTime + 2f;
@@ -594,8 +594,8 @@ namespace Game.Style
             const float width = 260f, line = 22f;
             float x = Screen.width - width - 20f, y = 20f;
 
-            int die = InspirationDie;
-            string dieText = die > 0 ? "d" + die : "—";
+            int bonus = InspirationBonus;
+            string dieText = bonus > 0 ? "+" + bonus : "—";
             if (Advantage) dieText += " + преимущество";
             GUI.Label(new Rect(x, y, width, line), $"Вдохновение: {dieText}   (ранг {Rank}/{MaxRank})");
             y += line;

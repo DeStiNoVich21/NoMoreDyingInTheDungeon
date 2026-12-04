@@ -311,7 +311,7 @@ namespace Game.UI
         private void ShowRank(int rank)
         {
             if (!_style) return;
-            int die = _style.InspirationDie;
+            int bonus = _style.InspirationBonus;
             Color color = HudPalette.Rank(rank);
 
             if (_rankDie != null)
@@ -327,8 +327,8 @@ namespace Game.UI
             }
             if (_rankInspiration != null)
             {
-                _rankInspiration.text = "INSPIRATION d" + die;
-                _rankInspiration.EnableInClassList("style__insp--hidden", die <= 0);
+                _rankInspiration.text = "INSPIRATION +" + bonus;
+                _rankInspiration.EnableInClassList("style__insp--hidden", bonus <= 0);
             }
             _rankAdvantage?.EnableInClassList("style__adv--hidden", !_style.Advantage);
             if (_rankBar != null) _rankBar.Fill = color;

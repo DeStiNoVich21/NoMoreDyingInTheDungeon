@@ -90,21 +90,22 @@ half3 GameToonAdditionalLights(half3 albedo, float3 positionWS, half3 normalWS, 
     return sum * _AdditionalLightsStrength;
 }
 
-half4 ToonFragment(ToonVaryings input) : SV_Target
+half4 ToonFragment(ToonVaryings input, bool isFrontFace : SV_IsFrontFace) : SV_Target
 {
     UNITY_SETUP_INSTANCE_ID(input);
     UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
 
     half edge = GameToonDissolve(input.positionOS);
 
-    half3 vertexNormal = normalize(input.normalWS);
+    half faceSign = isFrontFace ? 1.0h : -1.0h;
+    half3 vertexNormal = normalize(input.normalWS) * faceSign;
     half4 albedo = GameToonSampleBase(input.uv, input.positionWS, vertexNormal);
     GameToonAlphaClip(albedo.a);
 
 #if defined(_NORMALMAP) && !defined(_TRIPLANAR)
     half3 tangentNormal = UnpackNormalScale(SAMPLE_TEXTURE2D(_BumpMap, sampler_BumpMap, input.uv * _BaseMap_ST.xy + _BaseMap_ST.zw), _BumpScale);
     half3 bitangent = input.tangentWS.w * cross(input.normalWS, input.tangentWS.xyz);
-    half3 normalWS = NormalizeNormalPerPixel(TransformTangentToWorld(tangentNormal, half3x3(input.tangentWS.xyz, bitangent, input.normalWS)));
+    half3 normalWS = NormalizeNormalPerPixel(TransformTangentToWorld(tangentNormal, half3x3(input.tangentWS.xyz, bitangent, input.normalWS))) * faceSign;
 #else
     half3 normalWS = vertexNormal;
 #endif
@@ -117,7 +118,7 @@ half4 ToonFragment(ToonVaryings input) : SV_Target
 #endif
     Light light = GetMainLight(shadowCoord);
 
-    half shadow = light.shadowAttenuation * light.distanceAttenuation;
+    half shadow = lerp(1.0h, light.shadowAttenuation, _ReceiveShadowStrength) * light.distanceAttenuation;
     half intensity = saturate(dot(normalWS, light.direction) * _LightScalar) * shadow;
     half ramp = GameToonRamp(intensity);
 

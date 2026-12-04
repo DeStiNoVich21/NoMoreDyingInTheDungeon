@@ -29,6 +29,7 @@ Shader "Game/Toon"
         _LowColor("Shadow Color", Color) = (1, 1, 1, 1)
         _LowIntensity("Shadow Intensity", Range(0, 10)) = 1
         _AmbientStrength("Ambient (Environment) Strength", Range(0, 2)) = 0.25
+        _ReceiveShadowStrength("Received Shadows Strength", Range(0, 1)) = 1
         _AdditionalLightsStrength("Point/Spot Lights Strength", Range(0, 4)) = 1
 
         [Header(Toon Specular)]

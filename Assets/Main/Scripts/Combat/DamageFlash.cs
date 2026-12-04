@@ -75,16 +75,21 @@ namespace Game.Combat
                 Renderer r = _renderers[i];
                 if (!r) continue;
 
-                r.GetPropertyBlock(_block);
                 if (_toon[i])
                 {
-                    _block.SetColor(FlashColorId, _flashColor);
-                    _block.SetFloat(FlashAmountId, amount);
+                    int slots = r.sharedMaterials.Length;
+                    for (int slot = 0; slot < slots; slot++)
+                    {
+                        r.GetPropertyBlock(_block, slot);
+                        _block.SetColor(FlashColorId, _flashColor);
+                        _block.SetFloat(FlashAmountId, amount);
+                        r.SetPropertyBlock(_block, slot);
+                    }
+                    continue;
                 }
-                else
-                {
-                    _block.SetColor(_propertyId, Color.Lerp(_baseColors[i], _flashColor, amount));
-                }
+
+                r.GetPropertyBlock(_block);
+                _block.SetColor(_propertyId, Color.Lerp(_baseColors[i], _flashColor, amount));
                 r.SetPropertyBlock(_block);
             }
         }

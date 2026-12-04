@@ -12,9 +12,9 @@ namespace Game.Gameplay.Rollback
     /// Спасбросок при 0 ХП: d20 + бонус против DC. Срабатывает из отката как перехватчик смерти,
     /// то есть ровно когда HealthComponent игрока дошёл до нуля (урон или падение).
     /// Успех — DC растёт, крит снимает черепок. Провал — черепок, на последнем черепке рестарт забега.
-    /// Все кубики броска (d20, второй d20 при преимуществе, кубик вдохновения) летят в лоток DiceStage разом;
+    /// Кубики броска (d20, второй d20 при преимуществе) летят в лоток DiceStage разом;
     /// если сцены кубика нет (тесты, голая сцена) — бросок числами.
-    /// Вдохновение ГМ-бога (IInspirationSource на игроке, ранг стиля): +кубик вдохновения, на максимуме —
+    /// Вдохновение ГМ-бога (IInspirationSource на игроке, ранг стиля): d20 + фиксированный бонус ранга, на максимуме —
     /// преимущество (второй d20, берётся лучший). На спасброске вдохновение тратится.
     /// </summary>
     public sealed class SavingThrow : RollbackParticipant, IDeathInterceptor
@@ -49,12 +49,13 @@ namespace Game.Gameplay.Rollback
         public IEnumerator Resolve(DeathContext context)
         {
             DiceStage stage = DiceStage.Instance;
-            int die = _inspiration?.InspirationDie ?? 0;
+            int inspiration = _inspiration?.InspirationBonus ?? 0;
             bool advantage = _inspiration?.Advantage ?? false;
+
+            DiceView.Current?.ShowSave(Dc, Bonus + inspiration, advantage);
 
             var sides = new List<int> { 20 };
             if (advantage) sides.Add(20);
-            if (die > 0) sides.Add(die);
 
             int[] results = null;
             try
@@ -83,10 +84,9 @@ namespace Game.Gameplay.Rollback
 
             int first = results[0];
             int second = advantage ? results[1] : 0;
-            int inspirationRoll = die > 0 ? results[^1] : 0;
-            if (die > 0 || advantage) _inspiration.SpendInspiration();
+            if (inspiration > 0 || advantage) _inspiration.SpendInspiration();
 
-            Apply(first, second, die, inspirationRoll, context);
+            Apply(first, second, inspiration, context);
 
             for (float t = 0f; stage && t < _resultHold; t += Time.unscaledDeltaTime)
                 yield return null;
@@ -105,12 +105,14 @@ namespace Game.Gameplay.Rollback
 
         private void OnDisable() => Cleanup();
 
-        private void Apply(int first, int second, int die, int inspirationRoll, DeathContext context)
+        private void Apply(int first, int second, int inspiration, DeathContext context)
         {
             int roll = Mathf.Max(first, second);
-            int total = roll + Bonus + inspirationRoll;
+            int bonus = Bonus + inspiration;
+            int total = roll + bonus;
             int dc = Dc;
             bool success = total >= dc;
+            DiceView.Current?.ShowOutcome(roll, bonus, total, dc, success, roll == 20 && success);
 
             if (success)
             {
@@ -122,7 +124,7 @@ namespace Game.Gameplay.Rollback
                 context.Outcome = RespawnKind.RestartRun;
             }
 
-            Resolved?.Invoke(new SavingThrowResult(roll, total, dc, success, first, second, die, inspirationRoll));
+            Resolved?.Invoke(new SavingThrowResult(roll, total, dc, success, first, second, inspiration));
         }
 
         public override void OnCheckpointReached(LevelSection section) => Dc = _baseDc;
@@ -146,12 +148,11 @@ namespace Game.Gameplay.Rollback
         /// <summary>Первый d20 и второй (0 — без преимущества). Roll = лучший из них.</summary>
         public readonly int FirstRoll;
         public readonly int SecondRoll;
-        /// <summary>Грани кубика вдохновения (0 — не было) и что на нём выпало.</summary>
-        public readonly int InspirationDie;
-        public readonly int InspirationRoll;
+        /// <summary>Фиксированный бонус вдохновения ранга (0 — не было).</summary>
+        public readonly int InspirationBonus;
 
         public SavingThrowResult(int roll, int total, int dc, bool success,
-            int firstRoll = 0, int secondRoll = 0, int inspirationDie = 0, int inspirationRoll = 0)
+            int firstRoll = 0, int secondRoll = 0, int inspirationBonus = 0)
         {
             Roll = roll;
             Total = total;
@@ -159,8 +160,7 @@ namespace Game.Gameplay.Rollback
             Success = success;
             FirstRoll = firstRoll == 0 ? roll : firstRoll;
             SecondRoll = secondRoll;
-            InspirationDie = inspirationDie;
-            InspirationRoll = inspirationRoll;
+            InspirationBonus = inspirationBonus;
         }
 
         public bool HadAdvantage => SecondRoll > 0;

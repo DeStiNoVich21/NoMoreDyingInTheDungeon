@@ -96,6 +96,7 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
+    - _ReceiveShadowStrength: 1
     - _FresnelShadowDropoff: 0
     - _FresnelPower: 0
     - _FresnelBrightness: 0

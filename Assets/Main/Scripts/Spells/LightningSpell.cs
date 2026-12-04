@@ -64,6 +64,10 @@ namespace Game.Spells
         private float _teleportAt;
 
         public bool TeleportPending => _pending;
+        public HealthComponent PendingTarget => _pending;
+        public float TeleportRange => _teleportRange;
+        public Transform AimOrigin => System ? System.Aim : null;
+        public bool Ready => System && System.Mana && System.Mana.CanSpend(ManaCost) && SpellCooldownLeft <= 0f && !_pending;
 
         [Header("Монетка")]
         [SerializeField, Tooltip("Заговор отражается от своего камня-«монетки» в ближайшего врага.")]

@@ -39,22 +39,22 @@ namespace Game.Style
         }
     }
 
-    /// <summary>Ранг (кубик вдохновения) вырос или упал.</summary>
+    /// <summary>Ранг (бонус вдохновения) вырос или упал.</summary>
     public readonly struct StyleRankChangedEvent
     {
         public readonly int Rank;
         public readonly int Previous;
-        /// <summary>Грани кубика вдохновения на новом ранге (0 — нет).</summary>
-        public readonly int Die;
+        /// <summary>Бонус к спасброску на новом ранге (0 — нет).</summary>
+        public readonly int Bonus;
         public readonly bool Advantage;
         /// <summary>Реплика ГМ-бога.</summary>
         public readonly string Line;
 
-        public StyleRankChangedEvent(int rank, int previous, int die, bool advantage, string line)
+        public StyleRankChangedEvent(int rank, int previous, int bonus, bool advantage, string line)
         {
             Rank = rank;
             Previous = previous;
-            Die = die;
+            Bonus = bonus;
             Advantage = advantage;
             Line = line;
         }

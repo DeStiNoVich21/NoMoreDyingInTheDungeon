@@ -73,7 +73,7 @@ namespace Game.Vfx
 
             foreach (Renderer source in target.GetComponentsInChildren<Renderer>())
             {
-                if (!source.enabled || !source.gameObject.activeInHierarchy) continue;
+                if (!source.enabled || !source.gameObject.activeInHierarchy || IsOverlay(source)) continue;
                 Renderer copy = Copy(source, root.transform, baked);
                 if (!copy) continue;
                 parts.Add(copy);
@@ -275,7 +275,13 @@ namespace Game.Vfx
             return _sparks;
         }
 
-        private static Color EdgeColor(DamageType type) => type switch
+        private static bool IsOverlay(Renderer renderer)
+        {
+            Material material = renderer.sharedMaterial;
+            return material && material.shader && material.shader.name == "Game/Toon Selection";
+        }
+
+        public static Color EdgeColor(DamageType type) => type switch
         {
             DamageType.Fire => new Color(1f, 0.45f, 0.08f),
             DamageType.Explosion => new Color(1f, 0.5f, 0.1f),

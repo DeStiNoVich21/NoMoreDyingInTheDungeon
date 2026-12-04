@@ -27,6 +27,7 @@ CBUFFER_START(UnityPerMaterial)
     half4 _LowColor;
     half _LowIntensity;
     half _AmbientStrength;
+    half _ReceiveShadowStrength;
     half _AdditionalLightsStrength;
 
     half4 _SpecularColor;
