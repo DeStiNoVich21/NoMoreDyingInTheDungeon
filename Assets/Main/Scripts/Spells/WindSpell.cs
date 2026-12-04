@@ -1,4 +1,7 @@
+using System.Collections.Generic;
+using Game.Combat;
 using Game.Gameplay;
+using Game.Interactables;
 using UnityEngine;
 
 namespace Game.Spells
@@ -23,6 +26,16 @@ namespace Game.Spells
         [SerializeField, Tooltip("Дэш по направлению ввода (WASD), если он есть; иначе по взгляду.")]
         private bool _useMoveInput = false;
 
+        [Header("Удар дэшем")]
+        [SerializeField, Min(0f), Tooltip("Урон врагам, в которых врезается дэш. Каждый враг получает его один раз за дэш.")]
+        private float _dashDamage = 40f;
+        [SerializeField, Tooltip("Что дэш задевает: враги, двери, мусор.")]
+        private LayerMask _dashHitMask = Physics.DefaultRaycastLayers;
+        [SerializeField, Min(0f), Tooltip("Насколько дальше капсулы игрока бьёт дэш, м.")]
+        private float _dashReach = 0.6f;
+        [SerializeField, Min(0f), Tooltip("Сколько секунд после конца дэша он ещё бьёт и ломает.")]
+        private float _dashHitTail = 0.1f;
+
         [Header("Дробовик (заговор)")]
         [SerializeField, Min(1), Tooltip("Сколько порывов в одном выстреле.")]
         private int _pellets = 7;
@@ -37,8 +50,15 @@ namespace Game.Spells
         [SerializeField, Min(0f), Tooltip("Доп. скорость вверх при отскоке от стены после дэша, ед./с: отскок уходит назад и вверх, набираем высоту.")]
         private float _ricochetLift = 8f;
 
+        private static readonly RaycastHit[] SweepHits = new RaycastHit[32];
+        private static readonly Collider[] SweepOverlaps = new Collider[32];
+        private readonly HashSet<Object> _struck = new();
+
         private Vector3 _direction;
         private float _timeLeft;
+        private float _hitUntil;
+        private float _speedScale = 1f;
+        private CharacterController _controller;
         private Ricochet _ricochet;
 
         public bool IsDashing => _timeLeft > 0f;
@@ -75,12 +95,16 @@ namespace Game.Spells
         {
             _direction = GetDirection();
             _timeLeft = _dashTime;
+            _hitUntil = Time.time + _dashTime + _dashHitTail;
+            _speedScale = 1f;
+            _struck.Clear();
             Push(_dashSpeed);
             if (_ricochet) _ricochet.ArmBoost(_ricochetBoost, _ricochetBoostTime, lift: _ricochetLift);
         }
 
         private void LateUpdate()
         {
+            if (Time.time < _hitUntil && !System.Movement.Frozen) Sweep();
             if (!IsDashing) return;
             if (System.Movement.Frozen)
             {
@@ -99,8 +123,57 @@ namespace Game.Spells
             Push(_dashSpeed * _exitSpeed);
         }
 
+        private void Sweep()
+        {
+            if (!_controller) _controller = System.Movement.GetComponent<CharacterController>();
+            if (!_controller) return;
+
+            Transform body = _controller.transform;
+            Vector3 center = body.TransformPoint(_controller.center);
+            float radius = _controller.radius + _controller.skinWidth;
+            float half = Mathf.Max(0f, _controller.height * 0.5f - _controller.radius);
+            Vector3 top = center + body.up * half;
+            Vector3 bottom = center - body.up * half;
+            Vector3 velocity = System.Movement.Velocity;
+            Vector3 direction = velocity.sqrMagnitude > 0.01f ? velocity.normalized : _direction;
+            float speed = velocity.magnitude;
+            float distance = speed * Time.deltaTime * 2f + _dashReach;
+
+            int overlaps = Physics.OverlapCapsuleNonAlloc(top, bottom, radius + _dashReach * 0.5f, SweepOverlaps, _dashHitMask, QueryTriggerInteraction.Collide);
+            for (int i = 0; i < overlaps; i++)
+                Strike(SweepOverlaps[i], SweepOverlaps[i].ClosestPoint(center), direction, speed);
+
+            int hits = Physics.CapsuleCastNonAlloc(top, bottom, radius, direction, SweepHits, distance, _dashHitMask, QueryTriggerInteraction.Collide);
+            for (int i = 0; i < hits; i++)
+            {
+                RaycastHit hit = SweepHits[i];
+                Vector3 point = hit.distance > 0f ? hit.point : hit.collider.ClosestPoint(center);
+                Strike(hit.collider, point, direction, speed);
+            }
+        }
+
+        private void Strike(Collider collider, Vector3 point, Vector3 direction, float speed)
+        {
+            if (!collider || collider.transform.IsChildOf(System.Owner.transform)) return;
+
+            var target = collider.GetComponentInParent<IDashTarget>();
+            if (target != null && _struck.Add((Object)target))
+            {
+                target.OnDashHit(new DashHit(System.Owner, point, direction, speed));
+                if (target is DashBreakable breakable) _speedScale *= 1f - breakable.SpeedLoss;
+                return;
+            }
+
+            if (_dashDamage <= 0f || !Damage.TryGetHealth(collider, out HealthComponent health) ||
+                health.Team == Team.Player || !_struck.Add(health))
+                return;
+
+            health.TakeHit(new HitInfo(_dashDamage, DamageType.Wind, System.Owner, Team.Player).At(point, direction));
+        }
+
         private void Push(float speed)
         {
+            speed *= _speedScale;
             Vector3 velocity = _direction * speed;
             velocity.y = Mathf.Min(velocity.y, _maxUpSpeed);
             System.Movement.SetVelocityOverspeed(velocity);

@@ -105,7 +105,7 @@ public sealed class Movement : MonoBehaviour
     [SerializeField, Min(0f), Tooltip("Сколько секунд после поворота стенран не обрывается из-за ввода, пока доворачиваем камеру.")]
     private float wallCornerGrace = 0.3f;
     [SerializeField, Min(0f), Tooltip("Насколько дальше кадра заглядываем вперёд в поисках угла, м.")]
-    private float wallCornerLookAhead = 0.25f;
+    private float wallCornerLookAhead = 0.05f;
 
     [Header("Wall Jump")]
     [SerializeField, Min(0f), Tooltip("Скорость отскока от стены, ед./с.")]
@@ -441,7 +441,7 @@ public sealed class Movement : MonoBehaviour
 
         float side = Vector3.Dot(Flat(wall.normal), _wallDirection);
         if (side < -0.3f) return TurnCorner(wall, false);
-        if (side > 0.3f) return LooksIntoWall() && TurnCorner(wall, true);
+        if (side > 0.3f) return PassedEdge(wall) && LooksIntoWall() && TurnCorner(wall, true);
         return true;
     }
 
@@ -466,7 +466,8 @@ public sealed class Movement : MonoBehaviour
             return false;
 
         if (!CornerRay(probe - normal * reach, -direction, ahead + radius + 0.3f, out RaycastHit outer) ||
-            Vector3.Dot(Flat(outer.normal), direction) <= 0.3f || !IsCorner(outer.normal))
+            Vector3.Dot(Flat(outer.normal), direction) <= 0.3f || !IsCorner(outer.normal) ||
+            Vector3.Dot(center - outer.point, Flat(outer.normal)) < radius)
             return false;
 
         return LooksIntoWall() && TurnCorner(outer, true);
@@ -478,6 +479,9 @@ public sealed class Movement : MonoBehaviour
 
     private bool IsCorner(Vector3 normal) => Vector3.Angle(Flat(_wallHit.normal), Flat(normal)) >= wallCornerMinAngle;
 
+    private bool PassedEdge(RaycastHit wall) =>
+        Vector3.Dot(transform.TransformPoint(_characterController.center) - wall.point, Flat(wall.normal)) >= _characterController.radius;
+
     private bool LooksIntoWall() => Vector3.Dot(Flat(transform.forward), -Flat(_wallHit.normal)) > wallCornerLook;
 
     private bool TurnCorner(RaycastHit wall, bool outer)
@@ -487,41 +491,11 @@ public sealed class Movement : MonoBehaviour
         Vector3 tangent = Vector3.Cross(Vector3.up, newNormal).normalized;
         Vector3 direction = tangent * (Vector3.Dot(tangent, oldNormal) >= 0f == !outer ? 1f : -1f);
 
-        if (outer && !WrapAround(oldNormal, _wallHit.point, newNormal, wall.point))
-            return false;
-
         _wallHit = wall;
         _wallDirection = direction;
         _cornerDirection = direction;
         _cornerGraceTimer = wallCornerGrace;
         _horizontalVelocity = direction * Mathf.Max(wallRunSpeed, _horizontalVelocity.magnitude);
-        return true;
-    }
-
-    private bool WrapAround(Vector3 normalA, Vector3 pointA, Vector3 normalB, Vector3 pointB)
-    {
-        Vector3 center = transform.TransformPoint(_characterController.center);
-        float gap = _characterController.radius + _characterController.skinWidth + 0.02f;
-        float k = Vector3.Dot(normalA, normalB);
-        float det = 1f - k * k;
-        if (det < 0.05f) return false;
-
-        float dA = Vector3.Dot(center - pointA, normalA);
-        float dB = Vector3.Dot(center - pointB, normalB);
-        float v = (gap - dB + k * (gap + dA)) / det;
-        float u = -gap - dA - v * k;
-        Vector3 offset = normalA * u + normalB * v;
-
-        float half = Mathf.Max(0f, _characterController.height * 0.5f - _characterController.radius);
-        Vector3 target = center + offset;
-        if (Physics.CheckCapsule(target + Vector3.up * half, target - Vector3.up * half, _characterController.radius,
-                wallRunMask, QueryTriggerInteraction.Ignore))
-            return false;
-
-        _characterController.enabled = false;
-        transform.position += offset;
-        _characterController.enabled = true;
-        Physics.SyncTransforms();
         return true;
     }
 
