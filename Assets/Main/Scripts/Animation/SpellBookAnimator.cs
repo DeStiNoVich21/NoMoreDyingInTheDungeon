@@ -1,3 +1,4 @@
+using Game.Audio;
 using Game.Spells;
 using UnityEngine;
 
@@ -26,6 +27,10 @@ namespace Game.Animations
         private float _swapAt = 0.5f;
         [SerializeField, Range(0.1f, 1f), Tooltip("На какой доле кручения книга возвращается в покой.")]
         private float _flipExit = 0.95f;
+
+        [Header("Звук")]
+        [SerializeField, Tooltip("2D-звук в момент начала перелистывания при смене заклинания.")]
+        private EventSound _pageFlipSound;
 
         private static readonly int BaseMapId = Shader.PropertyToID("_BaseMap");
         private static readonly int MainTexId = Shader.PropertyToID("_MainTex");
@@ -82,6 +87,8 @@ namespace Game.Animations
             _entered = false;
             _swapped = false;
             _animator.CrossFadeInFixedTime(_flipHash, _fade, 0, 0f);
+            if (_pageFlipSound != null)
+                AudioManager.Instance.Play(_pageFlipSound);
         }
 
         private void Update()
