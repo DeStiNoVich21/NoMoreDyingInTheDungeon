@@ -1015,6 +1015,7 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
+  - component: {fileID: 2578138837661697596}
   - component: {fileID: 368632270384868995}
   - component: {fileID: 5966342656454216877}
   - component: {fileID: 198993498575024550}
@@ -2568,3 +2569,26 @@ MonoBehaviour:
     TapOnly: 0
     HoldAt: 0.35
   _castInterruptsEmote: 1
+--- !u!114 &2578138837661697596
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7938759819557112726}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 66c0572c42814137862089f8d759145c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Vfx.DeathDissolveFx
+  _toonShader: {fileID: 4800000, guid: 23aa81a04d3f4347beb1271ef519c2f7, type: 3}
+  _anyKiller: 1
+  _flashTime: 0.1
+  _dissolveTime: 0.85
+  _noiseScale: 5
+  _edgeWidth: 0.08
+  _edgeIntensity: 4
+  _rise: 0.35
+  _push: 0.4
+  _char: 0.55
+  _embers: 26

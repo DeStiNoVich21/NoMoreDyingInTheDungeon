@@ -45,6 +45,9 @@ namespace Game.Spells
         [SerializeField, Tooltip("Цвет для временного HUD и будущих эффектов.")]
         private Color _color = Color.white;
 
+        [SerializeField, Tooltip("Спелл открыт. Закрытый нельзя выбрать, переключение и книга его пропускают. В Play Mode можно щёлкать прямо тут.")]
+        private bool _unlocked = true;
+
         [Header("Заклинание")]
         [SerializeField, Min(0), Tooltip("Ячеек маны за каст. Списываются всегда.")]
         private int _manaCost = 1;
@@ -71,6 +74,7 @@ namespace Game.Spells
         public float SpellCooldown => _spellCooldown;
         public float SpellCooldownLeft => Mathf.Max(0f, _spellReadyAt - Time.time);
         public bool IsActive => System && System.Active == this;
+        public bool Unlocked => _unlocked;
         public bool CantripAutoFire => _cantripAutoFire;
         /// <summary>Откат заговора прошёл.</summary>
         public bool CantripReady => Time.time >= _cantripReadyAt;
@@ -79,6 +83,8 @@ namespace Game.Spells
         protected SpellSystem System { get; private set; }
 
         internal void Bind(SpellSystem system) => System = system;
+
+        internal void SetUnlockedSilently(bool unlocked) => _unlocked = unlocked;
 
         /// <summary>Выстрел заговором. False — откат или условие.</summary>
         public bool TryCastCantrip()
@@ -153,6 +159,7 @@ namespace Game.Spells
         protected virtual void OnValidate()
         {
             if (string.IsNullOrEmpty(_displayName)) _displayName = GetType().Name;
+            if (Application.isPlaying && System) System.RefreshUnlocks();
         }
     }
 }

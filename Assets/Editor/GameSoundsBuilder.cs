@@ -37,7 +37,8 @@ public static class GameSoundsBuilder
             new() { Name = "Footstep", Clips = Folder("ConcreteWalk"), Volume = 0.4f, Pitch = new(0.92f, 1.08f), VolumeRange = new(0.3f, 0.45f), Field = "_footstep" },
             new() { Name = "FootstepWet", Clips = Folder("Wet Walk"), Volume = 0.45f, Pitch = new(0.92f, 1.08f), VolumeRange = new(0.35f, 0.5f), Field = "_footstepWet" },
             new() { Name = "Jump", Clips = File("73263__junggle__whooshsoft.wav"), Volume = 0.35f, Pitch = new(0.95f, 1.12f), Field = "_jump" },
-            new() { Name = "Slide", Clips = File("freesound_community-air-release-47977.mp3"), Volume = 0.45f, Pitch = new(0.95f, 1.1f), Field = "_slide" },
+            new() { Name = "Slide", Clips = File("slide.wav"), Volume = 0.5f, Pitch = new(0.95f, 1.08f), Field = "_slide" },
+            new() { Name = "Land", Clips = Folder("ConcreteWalk"), Volume = 0.9f, Pitch = new(0.8f, 0.92f), VolumeRange = new(0.8f, 1f), Field = "_land" },
             new() { Name = "Ricochet", Clips = File("817959__jriches1__whoosh-away.mp3"), Volume = 0.7f, Pitch = new(0.95f, 1.1f), Field = "_ricochetSound" },
             new() { Name = "Trampoline", Clips = File("freesound_community-boing-2-44164.mp3"), Volume = 0.8f, Pitch = new(0.95f, 1.08f), Spatial = 1f, MaxDistance = 40f, Field = "_trampoline" },
 

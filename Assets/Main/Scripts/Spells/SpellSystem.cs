@@ -28,7 +28,8 @@ namespace Game.Spells
         private float _cantripQueuedUntil = -1f;
 
         public int ActiveIndex { get; private set; }
-        public BasicSpell Active => _spells.Length > 0 ? _spells[ActiveIndex] : null;
+        public BasicSpell Active => IsUnlocked(ActiveIndex) ? _spells[ActiveIndex] : null;
+        public bool AnyUnlocked => FirstUnlocked(0, 1) >= 0;
         public BasicSpell[] Spells => _spells;
 
         public Movement Movement { get; private set; }
@@ -41,6 +42,11 @@ namespace Game.Spells
 
         /// <summary>(новый активный спелл, его индекс). Для смены руки/книги в анимации.</summary>
         public event Action<BasicSpell, int> ActiveChanged;
+
+        /// <summary>(спелл, его индекс, открыт ли теперь).</summary>
+        public event Action<BasicSpell, int, bool> UnlockChanged;
+
+        private bool[] _knownUnlocks = Array.Empty<bool>();
 
         private void Awake()
         {
@@ -59,9 +65,19 @@ namespace Game.Spells
                 _spells = GetComponentsInChildren<BasicSpell>();
             foreach (BasicSpell spell in _spells)
                 if (spell) spell.Bind(this);
+            RememberUnlocks();
         }
 
-        private void Start() => ActiveChanged?.Invoke(Active, ActiveIndex);
+        private void Start()
+        {
+            if (!Active)
+            {
+                int first = FirstUnlocked(ActiveIndex, 1);
+                if (first >= 0) ActiveIndex = first;
+            }
+
+            ActiveChanged?.Invoke(Active, ActiveIndex);
+        }
 
         private void Update()
         {
@@ -84,7 +100,7 @@ namespace Game.Spells
         /// <summary>Делает активным спелл по индексу (0 — клавиша 1).</summary>
         public void Select(int index)
         {
-            if (index < 0 || index >= _spells.Length || index == ActiveIndex || !_spells[index]) return;
+            if (!IsUnlocked(index) || (index == ActiveIndex && Active)) return;
             ActiveIndex = index;
             _cantripQueuedUntil = -1f;
             ActiveChanged?.Invoke(Active, ActiveIndex);
@@ -93,7 +109,89 @@ namespace Game.Spells
         public void SelectNext(int direction)
         {
             if (_spells.Length == 0) return;
-            Select(((ActiveIndex + direction) % _spells.Length + _spells.Length) % _spells.Length);
+            int step = direction >= 0 ? 1 : -1;
+            int next = FirstUnlocked(ActiveIndex + step, step);
+            if (next >= 0) Select(next);
+        }
+
+        public bool IsUnlocked(int index) => index >= 0 && index < _spells.Length && _spells[index] && _spells[index].Unlocked;
+
+        public bool IsUnlocked(BasicSpell spell) => IsUnlocked(Array.IndexOf(_spells, spell));
+
+        public void SetUnlocked(int index, bool unlocked)
+        {
+            if (index < 0 || index >= _spells.Length || !_spells[index] || _spells[index].Unlocked == unlocked) return;
+            _spells[index].SetUnlockedSilently(unlocked);
+            RefreshUnlocks();
+        }
+
+        public void SetUnlocked(BasicSpell spell, bool unlocked) => SetUnlocked(Array.IndexOf(_spells, spell), unlocked);
+
+        public void SetUnlocked(DamageType element, bool unlocked)
+        {
+            for (int i = 0; i < _spells.Length; i++)
+                if (_spells[i] && _spells[i].Element == element) SetUnlocked(i, unlocked);
+        }
+
+        [ContextMenu("Unlock All Spells")]
+        public void UnlockAll() => SetAll(true);
+
+        [ContextMenu("Lock All Spells")]
+        public void LockAll() => SetAll(false);
+
+        public void SetAll(bool unlocked)
+        {
+            foreach (BasicSpell spell in _spells)
+                if (spell) spell.SetUnlockedSilently(unlocked);
+            RefreshUnlocks();
+        }
+
+        internal void RefreshUnlocks()
+        {
+            if (_knownUnlocks.Length != _spells.Length) RememberUnlocks();
+            bool activeLost = false;
+            for (int i = 0; i < _spells.Length; i++)
+            {
+                bool unlocked = IsUnlocked(i);
+                if (_knownUnlocks[i] == unlocked) continue;
+                _knownUnlocks[i] = unlocked;
+                if (!unlocked && i == ActiveIndex)
+                {
+                    _spells[i].Interrupt();
+                    activeLost = true;
+                }
+                UnlockChanged?.Invoke(_spells[i], i, unlocked);
+                if (unlocked && !IsUnlocked(ActiveIndex))
+                {
+                    ActiveIndex = i;
+                    activeLost = false;
+                    ActiveChanged?.Invoke(Active, ActiveIndex);
+                }
+            }
+
+            if (!activeLost) return;
+            _cantripHeld = false;
+            _cantripQueuedUntil = -1f;
+            int next = FirstUnlocked(ActiveIndex + 1, 1);
+            if (next >= 0) ActiveIndex = next;
+            ActiveChanged?.Invoke(Active, ActiveIndex);
+        }
+
+        private void RememberUnlocks()
+        {
+            _knownUnlocks = new bool[_spells.Length];
+            for (int i = 0; i < _spells.Length; i++) _knownUnlocks[i] = IsUnlocked(i);
+        }
+
+        private int FirstUnlocked(int from, int step)
+        {
+            int count = _spells.Length;
+            for (int i = 0; i < count; i++)
+            {
+                int index = ((from + step * i) % count + count) % count;
+                if (IsUnlocked(index)) return index;
+            }
+            return -1;
         }
 
         /// <summary>
@@ -155,7 +253,7 @@ namespace Game.Spells
             for (int i = 0; i < _spells.Length; i++)
             {
                 BasicSpell spell = _spells[i];
-                if (!spell) continue;
+                if (!spell || !spell.Unlocked) continue;
                 y += line;
                 float cd = spell.SpellCooldownLeft;
                 string text = $"{(i == ActiveIndex ? "▶" : "  ")} {i + 1}. {spell.DisplayName}  [{spell.ManaCost}]" +

@@ -49,9 +49,8 @@ namespace Game.Animations
 
         [Header("Передвижение")]
         [SerializeField] private string _idle = "ArmIdle";
-        [SerializeField] private string _fall = "ArmDown";
-        [SerializeField, Tooltip("Ниже какой вертикальной скорости в воздухе рука опускается в падение.")]
-        private float _fallSpeed = -6f;
+        [SerializeField, Tooltip("Рука вниз — только пока идёт падение камнем. Обычное падение без анимации.")]
+        private string _fall = "ArmDown";
         [SerializeField, Min(0f)] private float _locomotionFade = 0.15f;
         [SerializeField, Tooltip("Покой руки ускоряется вместе со скоростью игрока.")]
         private IdleSpeedScaler _idleSpeed = new();
@@ -89,6 +88,7 @@ namespace Game.Animations
         private float _holdAt;
         private int _shotIndex;
         private WindSpell _wind;
+        private StoneSpell _stone;
         private float _dashUntil;
 
         public bool IsActing => _action != null;
@@ -103,8 +103,8 @@ namespace Game.Animations
             _rules = new AnimationRules(Play)
                 .Hold(() => !_movement || _movement.Frozen)
                 .CrossFade(_dash, _actionFade, IsDashing)
+                .CrossFade(_fall, _actionFade, IsStoneFalling)
                 .Hold(() => _action != null)
-                .CrossFade(_fall, _locomotionFade, () => _movement.IsInAir && _movement.Velocity.y < _fallSpeed)
                 .CrossFade(_idle, _locomotionFade, null);
         }
 
@@ -149,7 +149,7 @@ namespace Game.Animations
 
         public void PlayAction(string state, bool emote = false)
         {
-            if (string.IsNullOrEmpty(state) || !_animator || IsDashing()) return;
+            if (string.IsNullOrEmpty(state) || !_animator || IsDashing() || IsStoneFalling()) return;
             int hash = Hash(state);
             if (!_animator.HasState(0, hash))
             {
@@ -190,6 +190,13 @@ namespace Game.Animations
             {
                 _wind = wind;
                 _dashUntil = Time.time + _dashMinTime;
+                StopAction();
+                return;
+            }
+
+            if (evt.Mode == SpellMode.Spell && evt.Spell is StoneSpell stone)
+            {
+                _stone = stone;
                 StopAction();
                 return;
             }
@@ -284,6 +291,8 @@ namespace Game.Animations
             _current = state;
             StateChanged?.Invoke(state);
         }
+
+        private bool IsStoneFalling() => _stone && _stone.IsStone;
 
         private bool IsDashing() => Time.time < _dashUntil || (_wind && _wind.IsDashing);
 

@@ -70,6 +70,7 @@ namespace Game.Animations
 
         private void OnActiveChanged(BasicSpell spell, int index)
         {
+            if (!spell) return;
             if (!_animator || _flipHash == 0 || Time.frameCount <= _readyFrame)
             {
                 SetPage(index);
