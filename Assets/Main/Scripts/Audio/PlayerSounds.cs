@@ -17,6 +17,8 @@ namespace Game.Audio
         [SerializeField] private LayerMask _wetLayers = 1 << 4;
         [SerializeField] private EventSound _jump;
         [SerializeField] private EventSound _slide;
+        [SerializeField, Tooltip("Приземление после падения.")] private EventSound _land;
+        [SerializeField, Tooltip("С какой скорости падения (м/с вниз) звучит приземление.")] private float _landSpeed = 4f;
         [SerializeField] private EventSound _ricochetSound;
         [SerializeField] private EventSound _trampoline;
 
@@ -59,6 +61,7 @@ namespace Game.Audio
         private SavingThrow _save;
         private CameraEffects _camera;
         private MovementState _previousState;
+        private float _fallSpeed;
         private float _nextHitmarker;
         private float _nextWindFade;
         private float _nextLightningFade;
@@ -114,8 +117,12 @@ namespace Game.Audio
         {
             if (!_movement) return;
             MovementState state = _movement.State;
+            if (_movement.IsInAir) _fallSpeed = Mathf.Max(_fallSpeed, -_movement.Velocity.y);
             if (state != _previousState && !_movement.Frozen)
             {
+                bool wasInAir = _previousState is MovementState.Jumping or MovementState.Falling;
+                if (wasInAir && !_movement.IsInAir && state != MovementState.WallRun && _fallSpeed >= _landSpeed) Play(_land);
+                if (!_movement.IsInAir) _fallSpeed = 0f;
                 if (state == MovementState.Jumping) Play(_jump);
                 else if (state == MovementState.Sliding) Play(_slide);
             }

@@ -172,6 +172,8 @@ namespace Game.Spells
         private int _chainIndex;
         private float _damage;
         private Collider _homingTarget;
+        private float _assistRange;
+        private float _assistAngle;
         private readonly HashSet<Component> _struck = new();
 
         // Монетка
@@ -191,6 +193,9 @@ namespace Game.Spells
             _owner = owner;
             _ownerHealth = owner ? owner.GetComponent<HealthComponent>() : null;
             _ownerMovement = owner ? owner.GetComponent<Movement>() : null;
+            BounceAssist assist = owner ? owner.GetComponent<BounceAssist>() : null;
+            _assistRange = assist ? assist.Range : 0f;
+            _assistAngle = assist ? assist.MaxAngle : 0f;
             _bouncesLeft = settings.Bounces;
             _chainsLeft = settings.ChainCount;
             _chainIndex = 0;
@@ -319,6 +324,7 @@ namespace Game.Spells
                 _velocity = Vector3.Reflect(_velocity, hit.normal);
                 transform.position = hit.point + hit.normal * (_settings.Radius + 0.01f);
                 _homingTarget = null;
+                AssistBounce();
                 Face();
                 return;
             }
@@ -326,6 +332,22 @@ namespace Game.Spells
             if (!damageable)
                 EventBus.Raise(new ProjectileImpactEvent(hit.point, normal, direction, _settings.Type, ProjectileImpactKind.Wall, _velocity.magnitude));
             Explode(hit.point);
+        }
+
+        private void AssistBounce()
+        {
+            if (_assistRange <= 0f) return;
+            Vector3 from = transform.position;
+            Collider target = FindEnemy(from, _assistRange);
+            if (!target) return;
+
+            Vector3 toTarget = target.bounds.center - from;
+            if (toTarget.sqrMagnitude < 0.0001f || Vector3.Angle(_velocity, toTarget) > _assistAngle) return;
+
+            float speed = Mathf.Max(_velocity.magnitude, 1f);
+            _homingTarget = target;
+            _velocity = toTarget.normalized * speed;
+            _dieAt = Mathf.Max(_dieAt, Time.time + toTarget.magnitude / speed + 0.3f);
         }
 
         // ── Цепь ────────────────────────────────────────────────────────────────
