@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using Game.Combat;
 using Game.Gameplay;
@@ -35,6 +36,14 @@ namespace Game.Spells
         private float _dashReach = 0.6f;
         [SerializeField, Min(0f), Tooltip("Сколько секунд после конца дэша он ещё бьёт и ломает.")]
         private float _dashHitTail = 0.1f;
+        [SerializeField, Min(0f), Tooltip("Скорость отлёта врага от дэша, ед./с.")]
+        private float _dashKnockback = 16f;
+        [SerializeField, Range(0f, 1f), Tooltip("Куда отлетает враг: 0 — вперёд по ходу дэша, 1 — вбок с пути игрока.")]
+        private float _dashKnockbackSide = 0.6f;
+        [SerializeField, Min(0f), Tooltip("Подброс врага вверх, ед./с.")]
+        private float _dashKnockbackUp = 5f;
+        [SerializeField, Min(0f), Tooltip("Сколько секунд игрок проходит сквозь задетого врага, чтобы не упереться в него.")]
+        private float _dashPassThrough = 0.35f;
 
         [Header("Дробовик (заговор)")]
         [SerializeField, Min(1), Tooltip("Сколько порывов в одном выстреле.")]
@@ -80,7 +89,7 @@ namespace Game.Spells
             for (int i = 0; i < _pellets; i++)
             {
                 // Первый — точно в прицел, остальные — равномерно по кругу разброса.
-                Vector3 direction = aim.forward;
+                Vector3 direction = AssistedAim(_cantripSettings);
                 if (i > 0)
                 {
                     Vector2 offset = Random.insideUnitCircle * _spread;
@@ -169,6 +178,36 @@ namespace Game.Spells
                 return;
 
             health.TakeHit(new HitInfo(_dashDamage, DamageType.Wind, System.Owner, Team.Player).At(point, direction));
+            Knockback.Apply(health, KnockbackVelocity(health.transform.position, direction));
+            if (_dashPassThrough > 0f) StartCoroutine(PassThrough(health));
+        }
+
+        private Vector3 KnockbackVelocity(Vector3 enemy, Vector3 direction)
+        {
+            Vector3 forward = Vector3.ProjectOnPlane(direction, Vector3.up);
+            if (forward.sqrMagnitude < 0.0001f) forward = System.Movement.transform.forward;
+            forward.Normalize();
+
+            Vector3 offset = Vector3.ProjectOnPlane(enemy - System.Movement.transform.position, Vector3.up);
+            Vector3 side = offset - forward * Vector3.Dot(offset, forward);
+            if (side.sqrMagnitude < 0.01f) side = Vector3.Cross(Vector3.up, forward) * (Random.value < 0.5f ? -1f : 1f);
+            side.Normalize();
+
+            Vector3 away = Vector3.Slerp(forward, side, _dashKnockbackSide).normalized;
+            return away * _dashKnockback + Vector3.up * _dashKnockbackUp;
+        }
+
+        private IEnumerator PassThrough(HealthComponent health)
+        {
+            if (!_controller) yield break;
+            Collider[] colliders = health.GetComponentsInChildren<Collider>();
+            foreach (Collider collider in colliders)
+                if (collider) Physics.IgnoreCollision(_controller, collider, true);
+
+            yield return new WaitForSeconds(_dashPassThrough);
+
+            foreach (Collider collider in colliders)
+                if (collider && _controller) Physics.IgnoreCollision(_controller, collider, false);
         }
 
         private void Push(float speed)

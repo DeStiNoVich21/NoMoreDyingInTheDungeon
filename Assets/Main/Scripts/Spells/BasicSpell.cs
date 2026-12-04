@@ -138,7 +138,22 @@ namespace Game.Spells
 
         /// <summary>Выпускает снаряд из точки прицела по направлению взгляда.</summary>
         protected Projectile Fire(Projectile prefab, ProjectileSettings settings) =>
-            Fire(prefab, settings, System.Aim.forward);
+            Fire(prefab, settings, AssistedAim(settings));
+
+        private AimAssist _aimAssist;
+        private bool _aimAssistResolved;
+
+        protected Vector3 AssistedAim(ProjectileSettings settings)
+        {
+            Vector3 forward = System.Aim.forward;
+            if (!_aimAssistResolved)
+            {
+                _aimAssist = System.Owner.GetComponentInChildren<AimAssist>();
+                _aimAssistResolved = true;
+            }
+
+            return _aimAssist ? _aimAssist.Adjust(System.Aim.position, forward, settings.Speed) : forward;
+        }
 
         /// <summary>Выпускает снаряд из точки прицела в заданном направлении (разброс дробовика и т.п.).</summary>
         protected Projectile Fire(Projectile prefab, ProjectileSettings settings, Vector3 direction)

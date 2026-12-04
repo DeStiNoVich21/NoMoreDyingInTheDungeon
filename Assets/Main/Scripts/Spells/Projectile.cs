@@ -193,7 +193,7 @@ namespace Game.Spells
             _owner = owner;
             _ownerHealth = owner ? owner.GetComponent<HealthComponent>() : null;
             _ownerMovement = owner ? owner.GetComponent<Movement>() : null;
-            BounceAssist assist = owner ? owner.GetComponent<BounceAssist>() : null;
+            BounceAssist assist = owner ? owner.GetComponentInChildren<BounceAssist>() : null;
             _assistRange = assist ? assist.Range : 0f;
             _assistAngle = assist ? assist.MaxAngle : 0f;
             _bouncesLeft = settings.Bounces;

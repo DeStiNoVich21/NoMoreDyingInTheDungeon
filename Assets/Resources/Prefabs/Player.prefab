@@ -1164,6 +1164,7 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
+  - component: {fileID: 7119518299253111975}
   - component: {fileID: 7935555292744892977}
   - component: {fileID: 368632270384868995}
   - component: {fileID: 2578138837661697596}
@@ -2869,3 +2870,25 @@ MonoBehaviour:
   _rangeInnerGlow: 0.2
   _rangeInnerGlowWidth: 1.5
   _fadeSpeed: 10
+--- !u!114 &7119518299253111975
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7938759819557112726}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 89a4b13333f4410e9058322c489ff429, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Spells.AimAssist
+  _range: 60
+  _angle: 6
+  _strength: 1
+  _lead: 1
+  _targetMask:
+    serializedVersion: 2
+    m_Bits: 4294967291
+  _obstacleMask:
+    serializedVersion: 2
+    m_Bits: 4294967291
