@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Game.Interactables
 {
-    public enum ImpactKind { Dash, Fall, Rise }
+    public enum ImpactKind { Dash, Fall, Rise, Explosion }
 
     public readonly struct DashHit
     {

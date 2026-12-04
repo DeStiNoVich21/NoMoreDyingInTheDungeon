@@ -96,6 +96,7 @@ namespace Game.Interactables
             if (_exploded) return;
             _exploded = true;
             Vector3 center = Center();
+            ExplosionImpact.Apply(center, _radius, hit.Attacker, Physics.DefaultRaycastLayers);
             bool launched = LaunchPlayer(center);
             EventBus.Raise(new ExplosionEvent(center, _radius, _visualType, launched));
             _onExploded.Invoke();

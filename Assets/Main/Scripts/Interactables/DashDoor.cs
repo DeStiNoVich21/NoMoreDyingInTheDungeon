@@ -44,7 +44,7 @@ namespace Game.Interactables
 
         public void OnDashHit(in DashHit hit)
         {
-            if (_open || hit.Kind != ImpactKind.Dash && !IsHatch) return;
+            if (_open || hit.Kind != ImpactKind.Dash && hit.Kind != ImpactKind.Explosion && !IsHatch) return;
             Open(hit);
         }
 

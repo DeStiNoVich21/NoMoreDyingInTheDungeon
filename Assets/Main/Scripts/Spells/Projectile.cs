@@ -577,6 +577,7 @@ namespace Game.Spells
             float radius = _settings.ExplosionRadius;
             if (radius > 0f)
             {
+                Game.Interactables.ExplosionImpact.Apply(point, radius, _owner, _settings.HitMask);
                 if (_settings.ExplosionDamage > 0f)
                 {
                     var info = new HitInfo(_settings.ExplosionDamage, _settings.Type, _owner, Team.Player);
