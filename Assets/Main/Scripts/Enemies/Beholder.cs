@@ -6,6 +6,10 @@ namespace Game.Enemies
 {
     public sealed class Beholder : Enemy
     {
+        #region Variables & Serialized Fields
+        private const string IdleStateName = "Idle";
+        private const string AttackStateName = "Attack";
+
         [Header("Бехолдер")]
         [SerializeField, Min(0f)] private float _hoverHeight = 3f;
         [SerializeField, Min(0f)] private float _minDistance = 7f;
@@ -21,6 +25,12 @@ namespace Game.Enemies
         [SerializeField] private LayerMask _ground = Physics.DefaultRaycastLayers;
         [SerializeField, Tooltip("Звук зарядки луча. Обрывается, если игрок спрятался.")] private EventSound _chargeSound;
 
+        [Header("Анимация")]
+        [SerializeField] private Animator _animator;
+        [SerializeField, Tooltip("Клип зарядки. Скорость подстраивается под Charge Time.")]
+        private AnimationClip _chargeAnimation;
+        [SerializeField, Min(0f)] private float _animationFade = 0.08f;
+
         private Hover _combat;
         private Hover _search;
         private Hover _return;
@@ -30,22 +40,39 @@ namespace Game.Enemies
         private AudioSource _chargeSource;
         private AudioClip _chargeClip;
         private bool _charging;
+        private int _idleHash;
+        private int _attackHash;
+        #endregion
 
-        public float Charge => _charge;
-
-        protected override MovementStrategy CombatStrategy => _combat;
-        protected override MovementStrategy SearchStrategy => _search;
-        protected override MovementStrategy ReturnStrategy => _return;
-
+        #region Unity Lifecycle
         protected override void Awake()
         {
             base.Awake();
+            _idleHash = Animator.StringToHash(IdleStateName);
+            _attackHash = Animator.StringToHash(AttackStateName);
+            Debug.Assert(_animator != null && _chargeAnimation != null, "Beholder requires its Animator and charge animation.", this);
             _combat = new Hover(new KeepDistance(_minDistance, _maxDistance, 0.35f), _hoverHeight, _ground);
             _search = new Hover(base.SearchStrategy, _hoverHeight, _ground);
             _return = new Hover(base.ReturnStrategy, _hoverHeight, _ground);
             _beam = EnemyFx.CreateLine("Beam", transform, Color.yellow, 0.05f);
             _beam.enabled = false;
         }
+
+        protected override void OnDisable()
+        {
+            base.OnDisable();
+            SetCharging(false);
+        }
+        #endregion
+
+        #region Public API
+        public float Charge => _charge;
+        #endregion
+
+        #region Private Logic Methods
+        protected override MovementStrategy CombatStrategy => _combat;
+        protected override MovementStrategy SearchStrategy => _search;
+        protected override MovementStrategy ReturnStrategy => _return;
 
         protected override void Tick()
         {
@@ -86,6 +113,7 @@ namespace Game.Enemies
         {
             if (charging == _charging) return;
             _charging = charging;
+            UpdateChargeAnimation(charging);
             if (charging)
             {
                 _chargeSource = _chargeSound ? AudioManager.Instance.PlayAt(_chargeSound, transform.position) : null;
@@ -98,10 +126,19 @@ namespace Game.Enemies
             _chargeClip = null;
         }
 
-        protected override void OnDisable()
+        private void UpdateChargeAnimation(bool charging)
         {
-            base.OnDisable();
-            SetCharging(false);
+            if (_animator == null) return;
+            if (charging)
+            {
+                _animator.speed = _chargeAnimation != null ? _chargeAnimation.length / _chargeTime : 1f;
+                // Charge decays while hidden, so reacquiring the player must resume the retained progress.
+                _animator.Play(_attackHash, 0, Mathf.Clamp01(_charge));
+                return;
+            }
+
+            _animator.speed = 1f;
+            _animator.CrossFadeInFixedTime(_idleHash, _animationFade, 0);
         }
 
         protected override void OnResetState()
@@ -111,5 +148,9 @@ namespace Game.Enemies
             _cooldownUntil = 0f;
             if (_beam) _beam.enabled = false;
         }
+        #endregion
+
+        #region Event Handlers
+        #endregion
     }
 }
