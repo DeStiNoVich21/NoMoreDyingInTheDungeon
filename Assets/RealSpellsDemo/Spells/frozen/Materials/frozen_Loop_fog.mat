@@ -26,15 +26,15 @@ Material:
     m_TexEnvs:
     - _FrameLut:
         m_Texture: {fileID: 515573890357464387, guid: 1a0cc8deb60e2a97f42435ca2a2e733c, type: 2}
-        m_Scale: {x: 1, y: 1}
+        m_Scale: {x: 10, y: 10}
         m_Offset: {x: 0, y: 0}
     - _MainTex:
         m_Texture: {fileID: 2800000, guid: 8ef0975288202f010aa00cae8d02a6c5, type: 3}
-        m_Scale: {x: 1, y: 1}
+        m_Scale: {x: 10, y: 10}
         m_Offset: {x: 0, y: 0}
     - _MotionTex:
         m_Texture: {fileID: 2800000, guid: 2e2e4957c5ac287831d1960e4cb3002f, type: 3}
-        m_Scale: {x: 1, y: 1}
+        m_Scale: {x: 10, y: 10}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:

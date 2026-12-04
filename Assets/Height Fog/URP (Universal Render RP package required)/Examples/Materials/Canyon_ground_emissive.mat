@@ -91,12 +91,12 @@ Material:
     - _DetailNormalMapScale: 1
     - _DstBlend: 0
     - _EmissionPower: 2
-    - _FogEmissionFalloff: 5
-    - _FogEmissionPower: 5
-    - _FogFalloff: 8
+    - _FogEmissionFalloff: 3.5
+    - _FogEmissionPower: 3.1
+    - _FogFalloff: 7.9
     - _FogMax: 0
     - _FogMin: -25
-    - _FogRelativeWorldOrLocal: 0
+    - _FogRelativeWorldOrLocal: 1
     - _FogSpeedX: 0.14
     - _FogSpeedY: 7.74
     - _FogSpeedZ: 1
@@ -136,8 +136,8 @@ Material:
     m_Colors:
     - _Color: {r: 0.3490566, g: 0.3490566, b: 0.3490566, a: 1}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
-    - _FogColor: {r: 0, g: 0.40475988, b: 1, a: 1}
-    - _FogEmissionColor: {r: 0, g: 0.40600348, b: 1, a: 1}
+    - _FogColor: {r: 1, g: 0.0141509175, b: 0.16520947, a: 1}
+    - _FogEmissionColor: {r: 0.2264151, g: 0, b: 0.007103218, a: 1}
     - _SpecColor: {r: 0.2, g: 0.2, b: 0.2, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

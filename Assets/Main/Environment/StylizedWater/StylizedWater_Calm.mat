@@ -1,0 +1,63 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: StylizedWater_Calm
+  m_Shader: {fileID: 4800000, guid: f59f0afdba915794eb22c25f08307417, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords:
+  - _USEDEPTH_ON
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 1
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs: []
+    m_Ints: []
+    m_Floats:
+    - _AnimationSpeed: 1
+    - _Cull: 2
+    - _DepthRange: 2
+    - _DetailFadeEnd: 300
+    - _DetailFadeStart: 80
+    - _Distortion: 0.45
+    - _Emission: 0.25
+    - _FlowSpeed: 0.15
+    - _FoamStrength: 0.6
+    - _FoamWidth: 0.08
+    - _IntersectionFade: 0.025
+    - _ManualTime: -1
+    - _Mapping: 0
+    - _Opacity: 0.94
+    - _RimPower: 4
+    - _RimStrength: 0.22
+    - _RippleSpeed: 0.08
+    - _RippleStrength: 0.65
+    - _RippleWidth: 0.035
+    - _SpecularPower: 80
+    - _SpecularStrength: 0.2
+    - _TileSize: 1.8
+    - _TriplanarSharpness: 4
+    - _UseDepth: 1
+    m_Colors:
+    - _DeepColor: {r: 0.015, g: 0.15999997, b: 0.39999998, a: 1}
+    - _FlowDirection: {r: 1, g: 0, b: 0.3, a: 0}
+    - _HighlightDirection: {r: 0.3, g: 1, b: 0.4, a: 0}
+    - _InstanceData: {r: 0, g: 0, b: 0, a: 0}
+    - _PatternOffset: {r: 0, g: 0, b: 0, a: 0}
+    - _RippleColor: {r: 0.8, g: 0.98, b: 1, a: 1}
+    - _ShallowColor: {r: 0.025, g: 0.54999995, b: 0.72, a: 1}
+    - _UVTiling: {r: 4, g: 4, b: 0, a: 0}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
