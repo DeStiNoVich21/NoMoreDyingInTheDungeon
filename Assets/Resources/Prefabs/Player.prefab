@@ -993,7 +993,7 @@ MonoBehaviour:
   _dashDamage: 40
   _dashHitMask:
     serializedVersion: 2
-    m_Bits: 4294967291
+    m_Bits: 891
   _dashReach: 0.6
   _dashHitTail: 0.1
   _dashKnockback: 16
@@ -1002,9 +1002,9 @@ MonoBehaviour:
   _dashPassThrough: 0.35
   _pellets: 7
   _spread: 9
-  _ricochetBoost: 2.5
+  _ricochetBoost: 1.5
   _ricochetBoostTime: 0.4
-  _ricochetLift: 8
+  _ricochetLift: 5
 --- !u!114 &3990048529101515219
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1069,6 +1069,7 @@ MonoBehaviour:
   _minBounce: 20
   _maxBounce: 40
   _bounceFullHeight: 50
+  _holdToStay: 1
   _cantripIsCoin: 1
   _coinHitRadius: 0.35
   _coinRange: 30
@@ -1262,7 +1263,7 @@ MonoBehaviour:
   _reach: 0.4
   _mask:
     serializedVersion: 2
-    m_Bits: 4294967291
+    m_Bits: 891
 --- !u!114 &7119518299253111975
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1281,10 +1282,10 @@ MonoBehaviour:
   _lead: 1
   _targetMask:
     serializedVersion: 2
-    m_Bits: 4294967291
+    m_Bits: 891
   _obstacleMask:
     serializedVersion: 2
-    m_Bits: 4294967291
+    m_Bits: 891
 --- !u!114 &7935555292744892977
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1943,6 +1944,10 @@ MonoBehaviour:
   _surfaceMask:
     serializedVersion: 2
     m_Bits: 891
+  _decalShader: {fileID: 4800000, guid: 55020f01a1334cce88c363c3b746900e, type: 3}
+  _scorchLifetime: 10
+  _markLifetime: 6
+  _markFade: 1.5
 --- !u!114 &8323814417563519273
 MonoBehaviour:
   m_ObjectHideFlags: 0

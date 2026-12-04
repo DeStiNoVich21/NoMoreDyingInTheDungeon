@@ -20,6 +20,12 @@ namespace Game.Vfx
         [SerializeField, Tooltip("По каким слоям искать поверхность для колец от взрывов.")]
         private LayerMask _surfaceMask = Physics.DefaultRaycastLayers;
 
+        [Header("Следы на поверхностях")]
+        [SerializeField, Tooltip("Шейдер проецируемых декалей (Game/Projected Decal), чтобы он попал в билд.")] private Shader _decalShader;
+        [SerializeField, Min(0f), Tooltip("Сколько секунд лежат следы от взрывов.")] private float _scorchLifetime = 10f;
+        [SerializeField, Min(0f), Tooltip("Сколько секунд лежат следы от попаданий в стены.")] private float _markLifetime = 6f;
+        [SerializeField, Min(0.01f)] private float _markFade = 1.5f;
+
         private enum Look { Sparks, Glow, Puff, Flash, Ring }
 
         private ParticleSystem[] _systems;
@@ -36,6 +42,7 @@ namespace Game.Vfx
 
         private void Awake()
         {
+            SurfaceDecals.SetShader(_decalShader);
             _softTexture = SoftTexture();
             _ringTexture = RingTexture();
             Shader shader = Shader.Find("Sprites/Default");
@@ -120,6 +127,8 @@ namespace Game.Vfx
                 return;
             }
 
+            WallMark(evt.Type, evt.Point, evt.Normal, s);
+
             switch (evt.Type)
             {
                 case DamageType.Fire:
@@ -154,6 +163,34 @@ namespace Game.Vfx
             }
         }
 
+        private void WallMark(DamageType type, Vector3 point, Vector3 normal, float scale)
+        {
+            (SurfaceDecals.Kind kind, float size, Color color) = type switch
+            {
+                DamageType.Fire => (SurfaceDecals.Kind.Scorch, 0.7f, new Color(1f, 1f, 1f, 0.75f)),
+                DamageType.Stone => (SurfaceDecals.Kind.Chip, 0.8f, new Color(1f, 1f, 1f, 0.85f)),
+                DamageType.Lightning => (SurfaceDecals.Kind.Scorch, 0.5f, new Color(0.8f, 0.85f, 1f, 0.6f)),
+                _ => (SurfaceDecals.Kind.Chip, 0f, Color.clear),
+            };
+            if (size <= 0f) return;
+            SurfaceDecals.Spawn(point, normal, size * scale * _scale, kind, color, _markLifetime, _markFade);
+        }
+
+        private void ExplosionMark(DamageType type, Vector3 point, float radius)
+        {
+            (SurfaceDecals.Kind kind, float size, Color color) = type switch
+            {
+                DamageType.Fire => (SurfaceDecals.Kind.Scorch, 1.4f, new Color(1f, 1f, 1f, 0.9f)),
+                DamageType.Stone => (SurfaceDecals.Kind.Crack, 1.2f, Color.white),
+                DamageType.Lightning => (SurfaceDecals.Kind.Scorch, 1f, new Color(0.8f, 0.85f, 1f, 0.75f)),
+                DamageType.Explosion => (SurfaceDecals.Kind.Scorch, 1.4f, new Color(1f, 1f, 1f, 0.9f)),
+                _ => (SurfaceDecals.Kind.Scorch, 0f, Color.clear),
+            };
+            if (size <= 0f) return;
+            SurfaceDecals.SpawnOnSurface(point, Mathf.Max(0.6f, radius * 0.6f), _surfaceMask, radius * size * _scale, kind, color,
+                _scorchLifetime, _markFade);
+        }
+
         private void TargetHit(DamageType type, Vector3 p, Vector3 back)
         {
             (Color a, Color b) = Palette(type);
@@ -165,6 +202,7 @@ namespace Game.Vfx
         {
             float r = Mathf.Max(0.5f, evt.Radius);
             Vector3 p = evt.Point;
+            ExplosionMark(evt.Type, p, r);
             switch (evt.Type)
             {
                 case DamageType.Fire:
@@ -340,6 +378,7 @@ namespace Game.Vfx
 
         private void OnRespawned(DeathContext context)
         {
+            SurfaceDecals.Clear();
             Transform player = transform.root;
             Vector3 feet = player.position;
             Color gold = new(1f, 0.88f, 0.5f);
@@ -405,11 +444,8 @@ namespace Game.Vfx
                 if (radius > 0f)
                 {
                     Ring(hit.point + hit.normal * 0.05f, hit.normal, radius * 2f, life, color);
-                    return;
                 }
             }
-
-            Emit(Look.Ring, p, Vector3.zero, size * 0.6f, life, color);
         }
 
         private void Ring(Vector3 p, Vector3 normal, float size, float life, Color color) =>

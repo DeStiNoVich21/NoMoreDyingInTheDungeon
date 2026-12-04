@@ -18,6 +18,8 @@ namespace Game.Interactables
         [SerializeField, Min(0f), Tooltip("Ближе этого — щёлкает пастью (анимация атаки, без урона).")] private float _tauntRange = 4f;
         [SerializeField, Min(0.1f)] private float _tauntCooldown = 2.5f;
         [SerializeField, Tooltip("Пусто — ищется в детях.")] private ModelAnimator _animator;
+        [SerializeField, Tooltip("Поворачивается к игроку только во время анимации прыжка. Выкл — следит за игроком постоянно.")]
+        private bool _turnOnlyWhenActing = true;
 
         [Header("Взрыв")]
         [SerializeField, Min(0.1f), Tooltip("Радиус, в котором подбрасывает игрока.")] private float _radius = 5f;
@@ -66,7 +68,7 @@ namespace Game.Interactables
                 _animator.PlayAction();
             }
 
-            if (_awake) FacePlayer();
+            if (_awake && (!_turnOnlyWhenActing || _animator && _animator.Acting)) FacePlayer();
         }
 
         private void FacePlayer()

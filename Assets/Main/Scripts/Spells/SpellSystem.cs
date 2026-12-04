@@ -211,6 +211,8 @@ namespace Game.Spells
         /// <summary>Заклинание активного спелла. Тратит ману; без маны не срабатывает.</summary>
         public bool CastSpell() => CanAct && Active.TryCastSpell();
 
+        public bool SpellHeld { get; set; }
+
         public void ResetCooldowns()
         {
             foreach (BasicSpell spell in _spells)

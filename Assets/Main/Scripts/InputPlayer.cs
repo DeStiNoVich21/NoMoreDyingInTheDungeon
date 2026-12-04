@@ -33,6 +33,8 @@ public sealed class InputPlayer : MonoBehaviour
         cast.AddBinding("<Mouse>/rightButton");
         cast.AddBinding("<Gamepad>/rightShoulder");
         cast.performed += _ => { if (_spells && !_movement.Frozen) _spells.CastSpell(); };
+        cast.started += _ => { if (_spells) _spells.SpellHeld = true; };
+        cast.canceled += _ => { if (_spells) _spells.SpellHeld = false; };
 
         for (int i = 0; i < 4; i++)
         {
@@ -83,7 +85,11 @@ public sealed class InputPlayer : MonoBehaviour
         _spellMap.Disable();
         _inputActionAsset.Player.Attack.performed -= OnCantrip;
         _inputActionAsset.Player.Attack.canceled -= OnCantrip;
-        if (_spells) _spells.SetCantripHeld(false);
+        if (_spells)
+        {
+            _spells.SetCantripHeld(false);
+            _spells.SpellHeld = false;
+        }
         _rollbackAction.performed -= OnRollback;
         _rollbackAction.Disable();
         _inputActionAsset.Disable();

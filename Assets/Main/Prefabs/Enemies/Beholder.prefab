@@ -8,8 +8,8 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 6180685484164513769}
   - component: {fileID: 1977682127139142950}
+  - component: {fileID: 6180685484164513769}
   - component: {fileID: 1400565495891985136}
   - component: {fileID: 7578577959602682318}
   - component: {fileID: 4453230839211905169}
@@ -39,6 +39,22 @@ Transform:
   - {fileID: 6377588349557393388}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &6180685484164513769
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1977724661054025446}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2f6aa6909ddf12847adc1bdbea8592e9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Combat.DamageFlash
+  _renderers: []
+  _flashColor: {r: 1, g: 1, b: 1, a: 1}
+  _duration: 0.15
+  _colorProperty: _BaseColor
 --- !u!143 &1400565495891985136
 CharacterController:
   m_ObjectHideFlags: 0
@@ -124,10 +140,10 @@ MonoBehaviour:
   _checkInterval: 0.1
   _obstacles:
     serializedVersion: 2
-    m_Bits: 4294967291
+    m_Bits: 891
   _targetMask:
     serializedVersion: 2
-    m_Bits: 4294967291
+    m_Bits: 891
 --- !u!114 &7897162449330507922
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -402,19 +418,3 @@ Transform:
   m_Children: []
   m_Father: {fileID: 1977682127139142950}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &6180685484164513769
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1977724661054025446}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 2f6aa6909ddf12847adc1bdbea8592e9, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Game.Combat.DamageFlash
-  _renderers: []
-  _flashColor: {r: 1, g: 1, b: 1, a: 1}
-  _duration: 0.15
-  _colorProperty: _BaseColor

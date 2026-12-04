@@ -24,7 +24,6 @@ namespace Game.Spells
         [SerializeField] private LayerMask _groundMask = Physics.DefaultRaycastLayers;
 
         private Texture2D _softTexture;
-        private Texture2D _crackTexture;
         private Material _dustMaterial;
         private Material _chunkMaterial;
         private Mesh _chunkMesh;
@@ -35,7 +34,6 @@ namespace Game.Spells
         private void OnDestroy()
         {
             if (_softTexture) Destroy(_softTexture);
-            if (_crackTexture) Destroy(_crackTexture);
             if (_dustMaterial) Destroy(_dustMaterial);
             if (_chunkMaterial) Destroy(_chunkMaterial);
         }
@@ -57,12 +55,10 @@ namespace Game.Spells
 
             if (_dustCount > 0) SpawnDust(root.transform, evt.Radius, scale);
             if (_chunkCount > 0) SpawnChunks(root.transform, scale);
-            float crackRadius = surface && _crackScale > 0f
-                ? SurfaceProbe.FitRadius(point, normal, evt.Radius * _crackScale, _groundMask)
-                : 0f;
-            if (crackRadius > 0f) SpawnCrack(root.transform, crackRadius * 2f);
+            if (surface && _crackScale > 0f)
+                SurfaceDecals.Spawn(point, normal, evt.Radius * _crackScale * 2f, SurfaceDecals.Kind.Crack, Color.white, _crackLifetime, _crackFade);
 
-            Destroy(root, Mathf.Max(_crackLifetime, _dustLifetime + 0.5f, 2f));
+            Destroy(root, Mathf.Max(_dustLifetime + 0.5f, 2f));
         }
 
         private void SpawnDust(Transform parent, float radius, float scale)
@@ -153,21 +149,6 @@ namespace Game.Spells
             system.Play();
         }
 
-        private void SpawnCrack(Transform parent, float diameter)
-        {
-            var crack = new GameObject("Crack");
-            crack.transform.SetParent(parent, false);
-            crack.transform.localRotation = Quaternion.Euler(90f, Random.Range(0f, 360f), 0f);
-            crack.transform.localScale = Vector3.one * diameter;
-
-            crack.AddComponent<MeshFilter>().sharedMesh = QuadMesh();
-            var renderer = crack.AddComponent<MeshRenderer>();
-            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            var material = new Material(Shader.Find("Sprites/Default")) { mainTexture = CrackTexture(), renderQueue = 2999 };
-            renderer.sharedMaterial = material;
-            crack.AddComponent<CrackFade>().Init(material, _crackLifetime, _crackFade);
-        }
-
         private static ParticleSystem CreateSystem(string name, Transform parent, out ParticleSystemRenderer renderer)
         {
             var go = new GameObject(name);
@@ -222,17 +203,6 @@ namespace Game.Spells
             return _chunkMesh;
         }
 
-        private Mesh _quad;
-
-        private Mesh QuadMesh()
-        {
-            if (_quad) return _quad;
-            GameObject quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
-            _quad = quad.GetComponent<MeshFilter>().sharedMesh;
-            Destroy(quad);
-            return _quad;
-        }
-
         private Texture2D SoftTexture()
         {
             if (_softTexture) return _softTexture;
@@ -252,107 +222,6 @@ namespace Game.Spells
             _softTexture.SetPixels32(pixels);
             _softTexture.Apply();
             return _softTexture;
-        }
-
-        private Texture2D CrackTexture()
-        {
-            if (_crackTexture) return _crackTexture;
-            const int size = 256;
-            var alpha = new float[size * size];
-
-            for (int y = 0; y < size; y++)
-            for (int x = 0; x < size; x++)
-            {
-                float dx = (x + 0.5f) / size * 2f - 1f;
-                float dy = (y + 0.5f) / size * 2f - 1f;
-                float distance = Mathf.Sqrt(dx * dx + dy * dy);
-                float scorch = Mathf.Clamp01(1f - distance / 0.55f);
-                alpha[y * size + x] = scorch * scorch * 0.55f * (Mathf.PerlinNoise(x * 0.05f, y * 0.05f) * 0.5f + 0.5f);
-            }
-
-            int branches = 9;
-            for (int b = 0; b < branches; b++)
-            {
-                float angle = (b + Random.Range(-0.3f, 0.3f)) / branches * Mathf.PI * 2f;
-                DrawCrack(alpha, size, new Vector2(size * 0.5f, size * 0.5f), angle, size * Random.Range(0.32f, 0.48f), 2.6f, 2);
-            }
-
-            var pixels = new Color32[size * size];
-            for (int i = 0; i < pixels.Length; i++)
-            {
-                float a = Mathf.Clamp01(alpha[i]);
-                float edge = new Vector2(i % size / (float)size * 2f - 1f, i / size / (float)size * 2f - 1f).magnitude;
-                a *= Mathf.Clamp01((1f - edge) * 4f);
-                pixels[i] = new Color32(28, 24, 20, (byte)(a * 255f));
-            }
-
-            _crackTexture = new Texture2D(size, size, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
-            _crackTexture.SetPixels32(pixels);
-            _crackTexture.Apply();
-            return _crackTexture;
-        }
-
-        private static void DrawCrack(float[] alpha, int size, Vector2 from, float angle, float length, float width, int depth)
-        {
-            Vector2 position = from;
-            float travelled = 0f;
-            const float step = 3f;
-            while (travelled < length)
-            {
-                angle += Random.Range(-0.35f, 0.35f);
-                Vector2 next = position + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * step;
-                float w = Mathf.Lerp(width, 0.6f, travelled / length);
-                Stamp(alpha, size, next, w);
-                position = next;
-                travelled += step;
-
-                if (depth > 0 && Random.value < 0.06f)
-                    DrawCrack(alpha, size, position, angle + Random.Range(-1f, 1f), (length - travelled) * 0.6f, w * 0.7f, depth - 1);
-            }
-        }
-
-        private static void Stamp(float[] alpha, int size, Vector2 center, float radius)
-        {
-            int r = Mathf.CeilToInt(radius);
-            for (int y = -r; y <= r; y++)
-            for (int x = -r; x <= r; x++)
-            {
-                int px = Mathf.RoundToInt(center.x) + x;
-                int py = Mathf.RoundToInt(center.y) + y;
-                if (px < 0 || py < 0 || px >= size || py >= size) continue;
-                float d = Mathf.Sqrt(x * x + y * y) / Mathf.Max(radius, 0.5f);
-                if (d > 1f) continue;
-                int i = py * size + px;
-                alpha[i] = Mathf.Max(alpha[i], 1f - d * d * 0.5f);
-            }
-        }
-
-        private sealed class CrackFade : MonoBehaviour
-        {
-            private Material _material;
-            private float _start;
-            private float _life;
-            private float _fade;
-
-            public void Init(Material material, float life, float fade)
-            {
-                _material = material;
-                _start = Time.time;
-                _life = life;
-                _fade = Mathf.Max(0.01f, fade);
-            }
-
-            private void Update()
-            {
-                float age = Time.time - _start;
-                float alpha = Mathf.Clamp01((_life - age) / _fade);
-                _material.color = new Color(1f, 1f, 1f, alpha);
-            }
-
-            private void OnDestroy()
-            {
-                if (_material) Destroy(_material);
-            }
         }
     }
 }
