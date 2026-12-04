@@ -1,0 +1,11 @@
+var type = System.AppDomain.CurrentDomain.GetAssemblies().Select(a => a.GetType("Game.UI.MenuFlightState")).FirstOrDefault(t => t != null);
+if (type == null) return "FAIL: MenuFlightState missing";
+var state = System.Activator.CreateInstance(type);
+System.Func<string, object> read = name => type.GetProperty(name).GetValue(state);
+if ((bool)read("IsRunning") || (float)read("Progress") != 0f) return "FAIL: initial state";
+if (!(bool)type.GetMethod("TryBegin").Invoke(state, null) || (bool)type.GetMethod("TryBegin").Invoke(state, null)) return "FAIL: duplicate start";
+type.GetMethod("Advance").Invoke(state, new object[] {0.5f, 2f});
+if (System.Math.Abs((float)read("Progress") - 0.25f) > 0.001f) return "FAIL: progress";
+type.GetMethod("Advance").Invoke(state, new object[] {10f, 2f});
+if ((float)read("Progress") != 1f || !(bool)read("IsComplete")) return "FAIL: completion";
+return "PASS: initial state, duplicate start guard, timing and completion";

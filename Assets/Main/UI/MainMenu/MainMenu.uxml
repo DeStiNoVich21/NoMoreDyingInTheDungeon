@@ -1,0 +1,49 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:menu="Game.UI">
+    <Style src="MainMenu.uss" />
+    <ui:VisualElement name="main-menu" class="main-menu" picking-mode="Ignore">
+        <ui:VisualElement class="ink-edge ink-edge--top" picking-mode="Ignore" />
+        <ui:VisualElement class="ink-edge ink-edge--bottom" picking-mode="Ignore" />
+        <ui:VisualElement name="menu-content" class="menu-content">
+            <ui:Label name="title" class="title localized" picking-mode="Position" text="No More Dying&#10;in the Dungeon" />
+            <ui:VisualElement class="title-rule" picking-mode="Ignore" />
+            <ui:VisualElement name="navigation" class="navigation">
+                <ui:Button name="start" class="menu-button menu-button--start" tabindex="0">
+                    <menu:MenuButtonFillElement class="button-fill" bend="6" picking-mode="Ignore" />
+                    <ui:Label name="start" text="НАЧАТЬ" class="button-label localized" picking-mode="Ignore" />
+                </ui:Button>
+                <ui:Button name="settings" class="menu-button menu-button--settings" tabindex="1">
+                    <menu:MenuButtonFillElement class="button-fill" bend="6" picking-mode="Ignore" />
+                    <ui:Label name="settings" text="НАСТРОЙКИ" class="button-label localized" picking-mode="Ignore" />
+                </ui:Button>
+                <ui:Button name="credits" class="menu-button menu-button--credits" tabindex="2">
+                    <menu:MenuButtonFillElement class="button-fill" bend="6" picking-mode="Ignore" />
+                    <ui:Label name="credits" text="АВТОРЫ" class="button-label localized" picking-mode="Ignore" />
+                </ui:Button>
+                <ui:Button name="quit" class="menu-button menu-button--quit" tabindex="3">
+                    <menu:MenuButtonFillElement class="button-fill" bend="6" picking-mode="Ignore" />
+                    <ui:Label name="quit" text="ВЫХОД" class="button-label localized" picking-mode="Ignore" />
+                </ui:Button>
+            </ui:VisualElement>
+            <ui:Label name="error" class="error hidden" picking-mode="Ignore" />
+        </ui:VisualElement>
+        <ui:VisualElement name="settings-panel" class="modal hidden">
+            <ui:VisualElement class="modal-card">
+                <ui:Label name="settings" text="НАСТРОЙКИ" class="panel-title localized" picking-mode="Ignore" />
+                <ui:Slider name="master" low-value="0" high-value="1" />
+                <ui:Slider name="music" low-value="0" high-value="1" />
+                <ui:Slider name="sfx" low-value="0" high-value="1" />
+                <ui:Toggle name="fullscreen" />
+                <ui:Button name="settings-back" text="НАЗАД" class="back-button" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="credits-panel" class="modal hidden">
+            <ui:VisualElement class="modal-card">
+                <ui:Label name="credits" text="АВТОРЫ" class="panel-title localized" picking-mode="Ignore" />
+                <ui:Label name="credits-body" class="credits-body localized" picking-mode="Ignore" />
+                <ui:Button name="credits-back" text="НАЗАД" class="back-button" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="fade" class="fade" picking-mode="Ignore" />
+    </ui:VisualElement>
+</ui:UXML>
+

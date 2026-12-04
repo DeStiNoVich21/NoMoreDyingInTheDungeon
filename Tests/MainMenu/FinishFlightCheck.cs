@@ -1,0 +1,18 @@
+var menu=UnityEngine.Object.FindAnyObjectByType<Game.UI.MainMenuController>();
+if(menu==null) throw new System.Exception("Unexpected scene load during long flight");
+var root=menu.Root;
+var wind=UnityEngine.Object.FindObjectsByType<UnityEngine.AudioSource>(UnityEngine.FindObjectsSortMode.None).First(s=>s.clip!=null&&s.clip.name=="wind_gale_main");
+float z=UnityEngine.Camera.main.transform.position.z;
+float fade=UnityEngine.UIElements.UQueryExtensions.Q(root,"fade").resolvedStyle.opacity;
+float volume=wind.volume;
+bool success=z > -9f && fade > 0f && wind.isPlaying && volume > 0.16f;
+menu.enabled=false;
+menu.enabled=true;
+bool reset=!menu.IsTransitioning && System.Math.Abs(UnityEngine.Camera.main.transform.position.z+9f)<0.001f;
+var config=UnityEditor.AssetDatabase.LoadAssetAtPath<Game.UI.MainMenuConfig>("Assets/Main/UI/MainMenu/MainMenuConfiguration.asset");
+var flags=System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic;
+typeof(Game.UI.MainMenuConfig).GetField("_flightDuration",flags).SetValue(config,1.8f);
+typeof(Game.UI.MainMenuConfig).GetField("_fadeStart",flags).SetValue(config,0.3f);
+UnityEngine.Time.timeScale=1f;
+if(!success || !reset) throw new System.Exception("Flight/lifecycle check failed: z="+z+" fade="+fade+" volume="+volume+" reset="+reset);
+return "PASS: flight advances while timescale=0, fade="+fade+", wind="+volume+", disable restores camera and allows restart";
