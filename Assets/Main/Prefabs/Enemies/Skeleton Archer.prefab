@@ -131,6 +131,7 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
+  - component: {fileID: 115402863936951398}
   - component: {fileID: 721455710223220752}
   - component: {fileID: 4766053103143146381}
   - component: {fileID: 2481430134960427794}
@@ -408,3 +409,19 @@ Transform:
   m_Children: []
   m_Father: {fileID: 721455710223220752}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &115402863936951398
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2249415063366532828}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2f6aa6909ddf12847adc1bdbea8592e9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Combat.DamageFlash
+  _renderers: []
+  _flashColor: {r: 1, g: 1, b: 1, a: 1}
+  _duration: 0.15
+  _colorProperty: _BaseColor

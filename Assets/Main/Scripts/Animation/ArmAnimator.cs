@@ -53,6 +53,8 @@ namespace Game.Animations
         [SerializeField, Tooltip("Ниже какой вертикальной скорости в воздухе рука опускается в падение.")]
         private float _fallSpeed = -6f;
         [SerializeField, Min(0f)] private float _locomotionFade = 0.15f;
+        [SerializeField, Tooltip("Покой руки ускоряется вместе со скоростью игрока.")]
+        private IdleSpeedScaler _idleSpeed = new();
 
         [Header("Дэш")]
         [SerializeField, Tooltip("Анимация на время дэша ветром.")] private string _dash = "ArmSprint";
@@ -133,6 +135,7 @@ namespace Game.Animations
             if (!_animator) return;
             TrackAction();
             _rules.Tick();
+            _idleSpeed.Apply(_animator, Hash(_idle), _movement);
         }
 
         public void PlayHeld(string state, Func<bool> holdWhile, bool loop = true, bool emote = false, float holdAt = 0f)

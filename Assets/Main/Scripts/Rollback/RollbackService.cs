@@ -149,6 +149,7 @@ namespace Game.Gameplay.Rollback
             _applyingFall = true;
             try
             {
+                _health.ClearTemporaryInvulnerability();
                 _health.TakeHit(new Game.Combat.HitInfo(damage, Game.Combat.DamageType.Fall));
             }
             finally

@@ -21,7 +21,7 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: Arm
-  m_Shader: {fileID: 4800000, guid: 8fa84e1c8f3a97b4bb416e8eb087630e, type: 3}
+  m_Shader: {fileID: 4800000, guid: 23aa81a04d3f4347beb1271ef519c2f7, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
@@ -103,6 +103,20 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
+    - _AmbientStrength: 0
+    - _RampSmoothness: 0.02
+    - _AdditionalLightsStrength: 1
+    - _OutlineScreenSpace: 0
+    - _SpecularSize: 0
+    - _FlashAmount: 0
+    - _DissolveAmount: 0
+    - _DissolveEdgeWidth: 0.06
+    - _DissolveScale: 6
+    - _TriplanarScale: 0.25
+    - _TriplanarSharpness: 4
+    - _Triplanar: 0
+    - _UseNormalMap: 0
+    - _UseEmission: 0
     - _AddPrecomputedVelocity: 0
     - _AlphaClip: 0
     - _AlphaToMask: 0
@@ -149,6 +163,10 @@ Material:
     - _XRMotionVectorsPass: 1
     - _ZWrite: 1
     m_Colors:
+    - _FlashColor: {r: 1, g: 1, b: 1, a: 1}
+    - _TintColor: {r: 1, g: 1, b: 1, a: 0}
+    - _DissolveEdgeColor: {r: 4, g: 1.5, b: 0.3, a: 1}
+    - _SpecularColor: {r: 1, g: 1, b: 1, a: 1}
     - _BaseColor: {r: 0.9063317, g: 0.9063317, b: 0.9063317, a: 1}
     - _Color: {r: 0.9063317, g: 0.9063317, b: 0.9063317, a: 1}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}

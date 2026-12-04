@@ -26,6 +26,16 @@ public class HealthComponent : MonoBehaviour
     /// <summary>Ignores hits while set (i-frames, dashes).</summary>
     public bool Invulnerable { get; set; }
 
+    /// <summary>Timed i-frames, separate from <see cref="Invulnerable"/> so spells holding the flag are not overwritten.</summary>
+    public bool IsTemporarilyInvulnerable => Time.time < _invulnerableUntil;
+
+    private float _invulnerableUntil = -1f;
+
+    public void GrantInvulnerability(float duration) =>
+        _invulnerableUntil = Mathf.Max(_invulnerableUntil, Time.time + duration);
+
+    public void ClearTemporaryInvulnerability() => _invulnerableUntil = -1f;
+
     /// <summary>Set by rollback while the player is frozen between death and respawn.</summary>
     internal bool RoomDamageBlocked { get; set; }
 
@@ -35,7 +45,7 @@ public class HealthComponent : MonoBehaviour
 
     /// <summary>Whether a hit from this team can hurt this object right now.</summary>
     public bool CanBeHitBy(Team attacker) =>
-        IsAlive && !Invulnerable && !RoomDamageBlocked &&
+        IsAlive && !Invulnerable && !IsTemporarilyInvulnerable && !RoomDamageBlocked &&
         (attacker == Team.Neutral || attacker != _team);
 
     public bool TakeHit(HitInfo hit)
