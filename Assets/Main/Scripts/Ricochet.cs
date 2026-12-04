@@ -49,6 +49,12 @@ namespace Game.Gameplay
         private float _keepAlongWall = 1f;
         [SerializeField, Min(0f), Tooltip("Подброс вверх при отскоке, ед./с.")]
         private float _upwardBoost = 2f;
+        [SerializeField, Min(0f), Tooltip("Горизонтальная скорость удара выше этого не усиливает отскок, ед./с. Дэш (42) иначе отражается целиком.")]
+        private float _maxImpactSpeed = 20f;
+        [SerializeField, Min(0f), Tooltip("Сколько вертикальной скорости до удара переходит в отскок, не больше, ед./с. Дэш чуть вверх иначе запускает в небо.")]
+        private float _maxInheritedRise = 4f;
+        [SerializeField, Min(0f), Tooltip("Потолок вертикальной скорости после отскока, ед./с. Прыжок — около 13.")]
+        private float _maxBounceUp = 14f;
         [SerializeField, Min(0f), Tooltip("Сколько секунд после отскока нельзя зацепиться за стену.")]
         private float _wallRunLock = 0.2f;
         [SerializeField, Min(0f), Tooltip("Сколько секунд после отскока зажатый ввод почти не крутит скорость (иначе W разворачивает отскок обратно в стену).")]
@@ -176,11 +182,14 @@ namespace Game.Gameplay
                 return false;
 
             float boost = BoostMultiplier;
-            Vector3 alongWall = horizontal + wallNormal * intoWall;
-            Vector3 bounced = (alongWall * _keepAlongWall + wallNormal * (intoWall * _bounciness)) * boost;
-            float vertical = Mathf.Max(velocity.y, 0f) + _upwardBoost;
-            if (_boostVertical) vertical *= boost;
+            float impactScale = horizontal.magnitude > _maxImpactSpeed ? _maxImpactSpeed / horizontal.magnitude : 1f;
+            Vector3 alongWall = (horizontal + wallNormal * intoWall) * impactScale;
+            float reflected = intoWall * impactScale * _bounciness;
+            Vector3 bounced = (alongWall * _keepAlongWall + wallNormal * reflected) * boost;
+            float lift = _boostVertical ? _upwardBoost * boost : _upwardBoost;
+            float vertical = Mathf.Clamp(velocity.y, 0f, _maxInheritedRise) + lift;
             if (boost > 1f) vertical += _boostLift;
+            vertical = Mathf.Min(vertical, _maxBounceUp);
 
             // Усиленный отскок может пробить потолок скорости Movement (перегон потом плавно гаснет).
             if (boost > 1f && _boostBreaksSpeedCap) _movement.SetVelocityOverspeed(bounced + Vector3.up * vertical);

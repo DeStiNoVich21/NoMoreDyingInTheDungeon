@@ -55,6 +55,8 @@ namespace Game.Spells
         private float _maxBounce = 17f;
         [SerializeField, Min(0.1f), Tooltip("С какой высоты отскок максимальный, м.")]
         private float _bounceFullHeight = 12f;
+        [SerializeField, Tooltip("Если кнопка заклинания зажата в момент удара о землю — не отскакиваем, остаёмся внизу. Одно нажатие — обычный отскок.")]
+        private bool _holdToStay = true;
 
         [Header("Монетка (заговор)")]
         [SerializeField, Tooltip("Камень заговора — «монетка»: огонь и молния, попав в него, летят в ближайшего врага.")]
@@ -175,9 +177,16 @@ namespace Game.Spells
 
             EndStone();
 
-            float bounce = Mathf.Lerp(_minBounce, _maxBounce, fallHeight / _bounceFullHeight);
-            movement.SetVelocity(Vector3.up * bounce);
-            if (System.Ricochet) System.Ricochet.ArmBoost(_ricochetBoost, _ricochetBoostTime);
+            if (_holdToStay && System.SpellHeld)
+            {
+                movement.SetVelocity(Vector3.zero);
+            }
+            else
+            {
+                float bounce = Mathf.Lerp(_minBounce, _maxBounce, fallHeight / _bounceFullHeight);
+                movement.SetVelocity(Vector3.up * bounce);
+                if (System.Ricochet) System.Ricochet.ArmBoost(_ricochetBoost, _ricochetBoostTime);
+            }
             EventBus.Raise(new StoneImpactEvent(feet, _impactRadius, fallHeight, hits));
         }
 

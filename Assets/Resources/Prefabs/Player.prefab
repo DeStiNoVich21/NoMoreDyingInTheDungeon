@@ -986,17 +986,25 @@ MonoBehaviour:
     HitMask:
       serializedVersion: 2
       m_Bits: 123
+  _dashDistance: 16
   _dashSpeed: 42
-  _dashTime: 0.2
-  _maxPitch: 35
-  _maxUpSpeed: 6
-  _exitSpeed: 0.75
+  _dashExitSpeed: 14
   _useMoveInput: 0
+  _dashDamage: 40
+  _dashHitMask:
+    serializedVersion: 2
+    m_Bits: 891
+  _dashReach: 0.6
+  _dashHitTail: 0.1
+  _dashKnockback: 16
+  _dashKnockbackSide: 0.6
+  _dashKnockbackUp: 5
+  _dashPassThrough: 0.35
   _pellets: 7
   _spread: 9
-  _ricochetBoost: 2.5
+  _ricochetBoost: 1.5
   _ricochetBoostTime: 0.4
-  _ricochetLift: 8
+  _ricochetLift: 5
 --- !u!114 &3990048529101515219
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1061,6 +1069,7 @@ MonoBehaviour:
   _minBounce: 20
   _maxBounce: 40
   _bounceFullHeight: 50
+  _holdToStay: 1
   _cantripIsCoin: 1
   _coinHitRadius: 0.35
   _coinRange: 30
@@ -1124,6 +1133,7 @@ MonoBehaviour:
   _popUpSpeed: 7
   _keepMomentum: 1
   _teleportDelay: 0.5
+  _passThroughTime: 0.5
   _targetMask:
     serializedVersion: 2
     m_Bits: 379
@@ -1156,6 +1166,20 @@ MonoBehaviour:
   _groundMask:
     serializedVersion: 2
     m_Bits: 891
+--- !u!114 &3157459810755200361
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7103806968321467431}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cb0b11200f984e119b44526ea0c5fe28, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Spells.BounceAssist
+  _range: 10
+  _maxAngle: 180
 --- !u!1 &7938759819557112726
 GameObject:
   m_ObjectHideFlags: 0
@@ -1164,9 +1188,10 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
+  - component: {fileID: 368632270384868995}
+  - component: {fileID: 1536957728503557782}
   - component: {fileID: 7119518299253111975}
   - component: {fileID: 7935555292744892977}
-  - component: {fileID: 368632270384868995}
   - component: {fileID: 2578138837661697596}
   - component: {fileID: 5966342656454216877}
   - component: {fileID: 198993498575024550}
@@ -1219,6 +1244,77 @@ Transform:
   - {fileID: 3945555418438653674}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1536957728503557782
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7938759819557112726}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1fdc35e4e9e047dab8b7f549e19f74a3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Interactables.BodyImpact
+  _movement: {fileID: 0}
+  _stone: {fileID: 0}
+  _fallSpeed: 18
+  _riseSpeed: 14
+  _reach: 0.4
+  _mask:
+    serializedVersion: 2
+    m_Bits: 891
+--- !u!114 &7119518299253111975
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7938759819557112726}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 89a4b13333f4410e9058322c489ff429, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Spells.AimAssist
+  _range: 60
+  _angle: 6
+  _strength: 1
+  _lead: 1
+  _targetMask:
+    serializedVersion: 2
+    m_Bits: 891
+  _obstacleMask:
+    serializedVersion: 2
+    m_Bits: 891
+--- !u!114 &7935555292744892977
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7938759819557112726}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aec4f6da24cd454a8a1c96e0360960ec, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Vfx.TeleportTargetHighlighter
+  _lightning: {fileID: 0}
+  _selectionShader: {fileID: 4800000, guid: 6077f3b2b9d84c149c14035eb7b60623, type: 3}
+  _rangeShader: {fileID: 4800000, guid: 694cf65fd9364f02bffcd718c4fbb5de, type: 3}
+  _isNegativeColor: 1
+  _selectColor: {r: 0.5, g: 0.85, b: 1.6, a: 1}
+  _width: 9
+  _screenSpace: 1
+  _notReadyAmount: 0.35
+  _pulseSpeed: 7
+  _pulseWidth: 0.18
+  _chargeWidthBoost: 0.8
+  _showRange: 1
+  _rangeColor: {r: 0.35, g: 0.65, b: 1.8, a: 1}
+  _rangeWidth: 0.12
+  _rangeInnerGlow: 0.2
+  _rangeInnerGlowWidth: 1.5
+  _fadeSpeed: 10
 --- !u!114 &2578138837661697596
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1505,6 +1601,8 @@ MonoBehaviour:
   coyoteTime: 0.12
   jumpBufferTime: 0.15
   groundAcceleration: 14
+  groundSpeedUpTime: 0.6
+  groundStartSpeed: 4
   groundFriction: 6
   stopSpeed: 2
   _waterZoneMask:
@@ -1530,8 +1628,15 @@ MonoBehaviour:
   wallRunSpeed: 7
   wallRunGravity: 0
   wallStickSpeed: 1
+  wallMaxOverhang: 45
+  wallMaxLean: 45
   wallCheckHeightSpread: 0.8
   wallLostGrace: 0.12
+  wallCornerTurn: 1
+  wallCornerMinAngle: 25
+  wallCornerLook: 0
+  wallCornerGrace: 0.3
+  wallCornerLookAhead: 0.05
   wallJumpSpeed: 13
   wallJumpAngle: 50
   wallJumpKeepMomentum: 1
@@ -1839,6 +1944,10 @@ MonoBehaviour:
   _surfaceMask:
     serializedVersion: 2
     m_Bits: 891
+  _decalShader: {fileID: 4800000, guid: 55020f01a1334cce88c363c3b746900e, type: 3}
+  _scorchLifetime: 10
+  _markLifetime: 6
+  _markFade: 1.5
 --- !u!114 &8323814417563519273
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1886,6 +1995,50 @@ MonoBehaviour:
   _saveSuccess: {fileID: 11400000, guid: 86a7d55653b1dc74c8c05fc693b48e66, type: 2}
   _saveFail: {fileID: 11400000, guid: 541e56e291d80f0449ae8595b8261854, type: 2}
   _saveCritical: {fileID: 11400000, guid: 16b04d507b7eb2b4f85ad136f9cb2413, type: 2}
+--- !u!114 &3540671944347885620
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7938759819557112726}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: de4b16ccb48c422ca5f8e95868d39578, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Vfx.PlayerDissolve
+  _rollback: {fileID: 0}
+  _toonShader: {fileID: 4800000, guid: 23aa81a04d3f4347beb1271ef519c2f7, type: 3}
+  _dissolveTime: 0.7
+  _dissolveCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  _appearTime: 0.6
+  _appearColor: {r: 1, g: 0.82, b: 0.35, a: 1}
+  _noiseScale: 9
+  _edgeWidth: 0.07
+  _edgeIntensity: 5
 --- !u!1 &8115843115259022280
 GameObject:
   m_ObjectHideFlags: 0
@@ -2783,112 +2936,3 @@ MonoBehaviour:
     TapOnly: 0
     HoldAt: 0.35
   _castInterruptsEmote: 1
---- !u!114 &3157459810755200361
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7103806968321467431}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: cb0b11200f984e119b44526ea0c5fe28, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Game.Spells.BounceAssist
-  _range: 10
-  _maxAngle: 180
---- !u!114 &3540671944347885620
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7938759819557112726}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: de4b16ccb48c422ca5f8e95868d39578, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Game.Vfx.PlayerDissolve
-  _rollback: {fileID: 0}
-  _toonShader: {fileID: 4800000, guid: 23aa81a04d3f4347beb1271ef519c2f7, type: 3}
-  _dissolveTime: 0.7
-  _dissolveCurve:
-    serializedVersion: 2
-    m_Curve:
-    - serializedVersion: 3
-      time: 0
-      value: 0
-      inSlope: 0
-      outSlope: 0
-      tangentMode: 0
-      weightedMode: 0
-      inWeight: 0
-      outWeight: 0
-    - serializedVersion: 3
-      time: 1
-      value: 1
-      inSlope: 0
-      outSlope: 0
-      tangentMode: 0
-      weightedMode: 0
-      inWeight: 0
-      outWeight: 0
-    m_PreInfinity: 2
-    m_PostInfinity: 2
-    m_RotationOrder: 4
-  _appearTime: 0.6
-  _appearColor: {r: 1, g: 0.82, b: 0.35, a: 1}
-  _noiseScale: 9
-  _edgeWidth: 0.07
-  _edgeIntensity: 5
---- !u!114 &7935555292744892977
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7938759819557112726}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: aec4f6da24cd454a8a1c96e0360960ec, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Game.Vfx.TeleportTargetHighlighter
-  _lightning: {fileID: 0}
-  _selectionShader: {fileID: 4800000, guid: 6077f3b2b9d84c149c14035eb7b60623, type: 3}
-  _rangeShader: {fileID: 4800000, guid: 694cf65fd9364f02bffcd718c4fbb5de, type: 3}
-  _isNegativeColor: 1
-  _selectColor: {r: 0.5, g: 0.85, b: 1.6, a: 1}
-  _width: 9
-  _screenSpace: 1
-  _notReadyAmount: 0.35
-  _pulseSpeed: 7
-  _pulseWidth: 0.18
-  _chargeWidthBoost: 0.8
-  _showRange: 1
-  _rangeColor: {r: 0.35, g: 0.65, b: 1.8, a: 1}
-  _rangeWidth: 0.12
-  _rangeInnerGlow: 0.2
-  _rangeInnerGlowWidth: 1.5
-  _fadeSpeed: 10
---- !u!114 &7119518299253111975
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7938759819557112726}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 89a4b13333f4410e9058322c489ff429, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Game.Spells.AimAssist
-  _range: 60
-  _angle: 6
-  _strength: 1
-  _lead: 1
-  _targetMask:
-    serializedVersion: 2
-    m_Bits: 4294967291
-  _obstacleMask:
-    serializedVersion: 2
-    m_Bits: 4294967291
