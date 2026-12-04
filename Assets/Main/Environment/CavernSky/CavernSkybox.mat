@@ -38,6 +38,8 @@ Material:
     - _GlowStrength: 7.91
     - _GlowThreshold: 0.065
     - _Rotation: 55
+    - _VerticalOffset: 0.151
+    - _VerticalRotation: 0
     m_Colors:
     - _FogColor: {r: 0, g: 0, b: 0, a: 1}
     - _GlowColor: {r: 0.5, g: 0, b: 0.0189929, a: 1}

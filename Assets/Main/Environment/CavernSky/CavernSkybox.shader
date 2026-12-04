@@ -14,7 +14,9 @@ Shader "Game/Environment/Cavern Skybox"
         _FogHeight("Low Fog Height", Range(-1, 1)) = -0.05
         _FogWidth("Low Fog Spread", Range(0.01, 1)) = 0.18
         _Exposure("Exposure", Range(0, 4)) = 1
-        _Rotation("Rotation", Range(0, 360)) = 0
+        _Rotation("Horizontal Rotation", Range(0, 360)) = 0
+        _VerticalOffset("Vertical Offset (positive moves image up)", Range(-0.5, 0.5)) = 0
+        [HideInInspector] _VerticalRotation("Vertical Rotation", Range(-180, 180)) = 0
     }
     SubShader
     {
@@ -41,25 +43,40 @@ Shader "Game/Environment/Cavern Skybox"
                 float _FogWidth;
                 float _Exposure;
                 float _Rotation;
+                float _VerticalRotation;
+                float _VerticalOffset;
             CBUFFER_END
             struct Attributes { float4 positionOS : POSITION; };
             struct Varyings
             {
                 float4 positionCS : SV_POSITION;
                 float3 direction : TEXCOORD0;
+                float3 panoramaDirection : TEXCOORD1;
             };
             Varyings Vert(Attributes input)
             {
                 Varyings output;
                 output.positionCS = TransformObjectToHClip(input.positionOS.xyz);
                 output.direction = input.positionOS.xyz;
+                float yawSin, yawCos, pitchSin, pitchCos;
+                sincos(radians(_Rotation), yawSin, yawCos);
+                sincos(radians(_VerticalRotation), pitchSin, pitchCos);
+                float3 yawDirection = float3(
+                    yawCos * input.positionOS.x + yawSin * input.positionOS.z,
+                    input.positionOS.y,
+                    -yawSin * input.positionOS.x + yawCos * input.positionOS.z);
+                output.panoramaDirection = float3(yawDirection.x,
+                    pitchCos * yawDirection.y - pitchSin * yawDirection.z,
+                    pitchSin * yawDirection.y + pitchCos * yawDirection.z);
                 return output;
             }
             half4 Frag(Varyings input) : SV_Target
             {
                 float3 direction = normalize(input.direction);
-                float2 uv = float2(atan2(direction.x, direction.z) / TWO_PI + 0.5 + _Rotation / 360.0,
-                    asin(clamp(direction.y, -1.0, 1.0)) / PI + 0.5);
+                float3 panoramaDirection = normalize(input.panoramaDirection);
+                float2 uv = float2(atan2(panoramaDirection.x, panoramaDirection.z) / TWO_PI + 0.5,
+                    asin(clamp(panoramaDirection.y, -1.0, 1.0)) / PI + 0.5);
+                uv.y = saturate(uv.y - _VerticalOffset);
                 float luminance = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, uv).r;
                 float lowRegion = 1.0 - smoothstep(_GlowHeight, _GlowHeight + _GlowSoftness, direction.y);
                 float highlights = smoothstep(_GlowThreshold, 1.0, luminance);
