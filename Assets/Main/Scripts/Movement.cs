@@ -591,11 +591,11 @@ public sealed class Movement : MonoBehaviour
     }
 
     /// <summary>Launches a descending player while preserving horizontal momentum.</summary>
-    internal void TryBounce(float multiplier, float minSpeed, float maxSpeed, float horizontalMultiplier)
+    internal bool TryBounce(float multiplier, float minSpeed, float maxSpeed, float horizontalMultiplier)
     {
         // A trigger and a solid contact can both report the same landing.
         if (Frozen || _verticalVelocity > 0f)
-            return;
+            return false;
 
         _verticalVelocity = Mathf.Clamp(-_verticalVelocity * multiplier, minSpeed, maxSpeed);
         _horizontalVelocity = Vector3.ClampMagnitude(_horizontalVelocity * horizontalMultiplier, SpeedCap);
@@ -605,6 +605,7 @@ public sealed class Movement : MonoBehaviour
         _slideRemaining = 0f;
         _landingSlide = false;
         Input.ConsumeJump();
+        return true;
     }
 
     /// <summary>Moves the player to an authored spawn and clears transient movement state.</summary>

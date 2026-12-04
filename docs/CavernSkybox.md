@@ -11,7 +11,13 @@ Assigned to SampleScene through Lighting / Environment / Skybox Material.
 - Glow Detail Threshold: which details emit light.
 - Glow Upper Height / Glow Height Softness: vertical extent of the glow in sky direction coordinates.
 - Low Fog Color / Strength / Height / Spread: haze painted over the distant skybox.
-- Exposure / Rotation: overall brightness and panorama orientation.
+- Exposure: overall brightness.
+- Horizontal Rotation: panorama yaw, preserving the existing Rotation values.
+- Vertical Offset: shifts the whole panorama up/down without tilting it.
+  Positive values raise the image; negative values lower it. Current value is
+  0.08. Vertical sampling clamps at the image borders rather than wrapping.
+  The previous Vertical Rotation property is retained hidden for serialization
+  compatibility and reset to 0. Fog/glow height masks remain aligned to world height.
 
 The `Cavern Atmosphere Glow` prefab contains a Bloom Volume and a nested
 `Cavern Low Fog` prefab with three editable planes. Its cloud materials are
