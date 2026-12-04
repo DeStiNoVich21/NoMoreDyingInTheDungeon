@@ -10,14 +10,18 @@ namespace Game.Gameplay.Rollback
     {
         [SerializeField, Tooltip("Позиция и направление игрока после отката.")]
         private Transform _spawnPoint;
+        [SerializeField, Tooltip("Название чекпоинта в меню паузы. Пусто — «Checkpoint N», для первой секции — «Start».")]
+        private string _displayName;
 
         private RollbackService _service;
         private readonly List<IResettable> _items = new();
 
         public event Action<Movement> PlayerEntered;
         public event Action<Movement> PlayerExited;
+        public event Action<Movement> Reached;
 
         public int Index => transform.GetSiblingIndex();
+        public string DisplayName => !string.IsNullOrWhiteSpace(_displayName) ? _displayName : Index == 0 ? "Start" : $"Checkpoint {Index}";
         public Vector3 SpawnPosition => _spawnPoint ? _spawnPoint.position : transform.position;
         public Quaternion SpawnRotation => _spawnPoint ? _spawnPoint.rotation : transform.rotation;
 
@@ -51,9 +55,13 @@ namespace Game.Gameplay.Rollback
 
         private void OnTriggerEnter(Collider other)
         {
-            if (other.TryGetComponent(out Movement player)) PlayerEntered?.Invoke(player);
-            if (_service && _service.IsPlayer(other))
-                _service.ReachCheckpoint(this);
+            other.TryGetComponent(out Movement player);
+            if (player) PlayerEntered?.Invoke(player);
+            if (!_service || !_service.IsPlayer(other)) return;
+
+            bool wasActive = _service.ActiveSection == this;
+            _service.ReachCheckpoint(this);
+            if (!wasActive && _service.ActiveSection == this) Reached?.Invoke(player);
         }
 
         private void OnTriggerExit(Collider other)

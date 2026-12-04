@@ -35,6 +35,7 @@
             </ui:VisualElement>
             <ui:VisualElement class="finish__buttons">
                 <ui:Button name="next" class="finish__button finish__button--primary" text="NEXT LEVEL" />
+                <ui:Button name="restart" class="finish__button" text="RESTART" />
                 <ui:Button name="exit" class="finish__button" text="SAVE &amp; EXIT" />
             </ui:VisualElement>
         </ui:VisualElement>

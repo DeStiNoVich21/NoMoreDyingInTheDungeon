@@ -18,6 +18,10 @@ namespace Game.Level
         private float _minSpeed = 15f;
         [SerializeField, Tooltip("Дэш раскручивает флюгер при любой скорости.")]
         private bool _spinOnDash = true;
+        [SerializeField, Min(0f), Tooltip("Раскрутка, когда чекпоинт секции взят впервые, градусов в секунду. Срабатывает при любой скорости. 0 — выключено.")]
+        private float _newCheckpointSpin = 1200f;
+        [SerializeField, Min(0f), Tooltip("Сколько секунд держится раскрутка от нового чекпоинта, прежде чем флюгер начнёт замедляться.")]
+        private float _newCheckpointHold = 0.4f;
 
         [Header("Как крутится")]
         [SerializeField, Min(0f), Tooltip("Градусов в секунду на каждую единицу скорости игрока.")]
@@ -46,6 +50,7 @@ namespace Game.Level
         private float _target;
         private float _sign = 1f;
         private float _phase;
+        private float _kickUntil;
 
         public float SpinSpeed => Mathf.Abs(_velocity);
 
@@ -62,6 +67,7 @@ namespace Game.Level
             if (!_section) return;
             _section.PlayerEntered += OnEntered;
             _section.PlayerExited += OnExited;
+            _section.Reached += OnReached;
         }
 
         private void OnDisable()
@@ -70,11 +76,19 @@ namespace Game.Level
             {
                 _section.PlayerEntered -= OnEntered;
                 _section.PlayerExited -= OnExited;
+                _section.Reached -= OnReached;
             }
             _player = null;
         }
 
         private void OnEntered(Movement player) => _player = player;
+
+        private void OnReached(Movement player)
+        {
+            if (_newCheckpointSpin <= 0f) return;
+            _kickUntil = Time.time + _newCheckpointHold;
+            if (player) ChooseSign(player);
+        }
 
         private void OnExited(Movement player)
         {
@@ -87,6 +101,7 @@ namespace Game.Level
             if (delta <= 0f) return;
 
             _target = 0f;
+            if (Time.time < _kickUntil) _target = Mathf.Min(_newCheckpointSpin, _maxSpin);
             if (_player && _player.isActiveAndEnabled && !_player.Frozen) Push(_player);
 
             if (_target > Mathf.Abs(_velocity))
@@ -104,22 +119,25 @@ namespace Game.Level
 
         private void Push(Movement player)
         {
-            Vector3 velocity = player.Velocity;
-            Vector3 flat = new(velocity.x, 0f, velocity.z);
             bool dashing = _spinOnDash && player.IsDashing;
             float speed = player.DisplaySpeed;
             if (!dashing && speed < _minSpeed) return;
 
             float spin = Mathf.Max(speed * _spinPerSpeed, dashing ? _dashSpin : 0f);
-            _target = Mathf.Min(spin, _maxSpin);
+            _target = Mathf.Max(_target, Mathf.Min(spin, _maxSpin));
+            ChooseSign(player);
+        }
 
-            if (Mathf.Abs(_velocity) < _stopSpeed && flat.sqrMagnitude > 0.01f)
-            {
-                Vector3 axis = _rotor.TransformDirection(_axis);
-                Vector3 offset = player.transform.position - _rotor.position;
-                float side = Vector3.Dot(Vector3.Cross(offset, flat), axis);
-                _sign = side < 0f ? -1f : 1f;
-            }
+        private void ChooseSign(Movement player)
+        {
+            if (Mathf.Abs(_velocity) >= _stopSpeed) return;
+            Vector3 velocity = player.Velocity;
+            Vector3 flat = new(velocity.x, 0f, velocity.z);
+            if (flat.sqrMagnitude <= 0.01f) return;
+            Vector3 axis = _rotor.TransformDirection(_axis);
+            Vector3 offset = player.transform.position - _rotor.position;
+            float side = Vector3.Dot(Vector3.Cross(offset, flat), axis);
+            _sign = side < 0f ? -1f : 1f;
         }
     }
 }

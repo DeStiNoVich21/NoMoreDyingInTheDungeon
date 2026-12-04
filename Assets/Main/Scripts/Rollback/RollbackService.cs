@@ -50,6 +50,7 @@ namespace Game.Gameplay.Rollback
         public Phase Current { get; private set; }
         public SectionCheckpoint ActiveSection { get; private set; }
         public int RespawnCount { get; private set; }
+        public IReadOnlyList<SectionCheckpoint> Sections => _sections;
 
         public event Action<SectionCheckpoint> CheckpointReached;
         public event Action<DeathContext> DeathStarted;

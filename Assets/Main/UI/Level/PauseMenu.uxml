@@ -1,0 +1,51 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:menu="Game.UI">
+    <Style src="../MainMenu/MainMenu.uss" />
+    <Style src="PauseMenu.uss" />
+    <ui:VisualElement name="pause" class="main-menu pause hidden">
+        <ui:VisualElement class="pause__scrim" picking-mode="Ignore" />
+        <ui:VisualElement class="ink-edge ink-edge--top" picking-mode="Ignore" />
+        <ui:VisualElement class="ink-edge ink-edge--bottom" picking-mode="Ignore" />
+        <ui:VisualElement name="menu-content" class="menu-content pause__left">
+            <ui:Label class="title pause__title" picking-mode="Position" text="Paused" />
+            <ui:VisualElement class="title-rule" picking-mode="Ignore" />
+            <ui:VisualElement name="navigation" class="navigation">
+                <ui:Button name="resume" class="menu-button menu-button--start" tabindex="0">
+                    <menu:MenuButtonFillElement class="button-fill" bend="6" picking-mode="Ignore" />
+                    <ui:Label text="CONTINUE" class="button-label" picking-mode="Ignore" />
+                </ui:Button>
+                <ui:Button name="restart" class="menu-button menu-button--settings" tabindex="1">
+                    <menu:MenuButtonFillElement class="button-fill" bend="6" picking-mode="Ignore" />
+                    <ui:Label text="RESTART LEVEL" class="button-label" picking-mode="Ignore" />
+                </ui:Button>
+                <ui:Button name="settings" class="menu-button menu-button--credits" tabindex="2">
+                    <menu:MenuButtonFillElement class="button-fill" bend="6" picking-mode="Ignore" />
+                    <ui:Label text="SETTINGS" class="button-label" picking-mode="Ignore" />
+                </ui:Button>
+                <ui:Button name="exit" class="menu-button menu-button--quit" tabindex="3">
+                    <menu:MenuButtonFillElement class="button-fill" bend="6" picking-mode="Ignore" />
+                    <ui:Label text="MAIN MENU" class="button-label" picking-mode="Ignore" />
+                </ui:Button>
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="checkpoints" class="pause__right" picking-mode="Ignore">
+            <ui:Label class="pause__heading" text="CHECKPOINTS" picking-mode="Ignore" />
+            <ui:Label name="level-name" class="pause__level" text="Level" picking-mode="Ignore" />
+            <ui:VisualElement class="pause__rule" picking-mode="Ignore" />
+            <ui:ScrollView name="checkpoint-list" class="cp-list" />
+            <ui:VisualElement class="cp-total" picking-mode="Ignore">
+                <ui:Label class="cp-total__name" text="TIME" picking-mode="Ignore" />
+                <ui:Label name="total-time" class="cp-total__value" text="00:00.00" picking-mode="Ignore" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="settings-panel" class="modal hidden">
+            <ui:VisualElement class="modal-card">
+                <ui:Label text="SETTINGS" class="panel-title" picking-mode="Ignore" />
+                <ui:Slider name="master" label="MASTER VOLUME" low-value="0" high-value="1" />
+                <ui:Slider name="music" label="MUSIC" low-value="0" high-value="1" />
+                <ui:Slider name="sfx" label="EFFECTS" low-value="0" high-value="1" />
+                <ui:Toggle name="fullscreen" label="FULLSCREEN" />
+                <ui:Button name="settings-back" text="BACK" class="back-button" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>
