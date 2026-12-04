@@ -4,15 +4,19 @@ using Game.Gameplay.Rollback;
 using Game.Spells;
 using Game.Style;
 using UnityEngine;
+using UnityEngine.Serialization;
 using UnityEngine.UIElements;
+using TextCoreFontAsset = UnityEngine.TextCore.Text.FontAsset;
 
 namespace Game.UI
 {
     [RequireComponent(typeof(UIDocument))]
     public sealed class HudController : MonoBehaviour
     {
-        [SerializeField, Tooltip("Шрифт всего HUD. Пусто — шрифт из PanelSettings.")]
-        private Font _font;
+        [SerializeField, FormerlySerializedAs("_font"), Tooltip("Крутые подписи: ранг, оценка ГМ, комбо, лента, d20, цифры урона.")]
+        private Font _accentFont;
+        [SerializeField, Tooltip("Технический текст: таймер, спидометр, мана, меню.")]
+        private Font _technicalFont;
         [SerializeField, Min(0.1f), Tooltip("Сколько секунд строка ленты очков висит на экране.")]
         private float _feedLifetime = 1.8f;
         [SerializeField, Min(1)] private int _feedMax = 5;
@@ -22,6 +26,11 @@ namespace Game.UI
         private float _barSpeed = 2.5f;
         [SerializeField, Min(0.1f), Tooltip("Скорость, на которой спидометр полностью окрашен, м/с.")]
         private float _speedForColor = 26f;
+        [SerializeField, Min(1f), Tooltip("Дальность, на которой прицел замечает врага.")]
+        private float _aimRange = 80f;
+        [SerializeField, Min(0f), Tooltip("Толщина луча прицела: небольшой запас, чтобы не мигал на краю врага.")]
+        private float _aimRadius = 0.15f;
+        [SerializeField] private LayerMask _aimMask = Physics.DefaultRaycastLayers;
 
         private UIDocument _document;
         private HealthComponent _health;
@@ -30,6 +39,7 @@ namespace Game.UI
         private SavingThrow _save;
         private LevelTimer _timer;
         private Movement _movement;
+        private SpellSystem _spells;
         private float _startHeight;
 
         private VisualElement _root;
@@ -45,12 +55,16 @@ namespace Game.UI
         private VisualElement _feed;
         private ManaBarElement _manaBar;
         private DamageNumberLayer _damageNumbers;
+        private CrosshairElement _crosshair;
+        private static readonly RaycastHit[] AimHits = new RaycastHit[16];
         private Camera _camera;
 
         private HudFx _rankFx, _lineFx, _comboFx, _d20ValueFx;
         private int _shownCombo, _shownDc = -1, _shownSkulls = -1;
         private float _resultUntil;
         private bool _started;
+        private static readonly string[] AccentElements = { "style", "d20", "damage-numbers" };
+        private static TextCoreFontAsset _accentAsset, _technicalAsset;
 
         private void Awake()
         {
@@ -61,6 +75,7 @@ namespace Game.UI
             _save = GetComponentInParent<SavingThrow>();
             _timer = GetComponentInParent<LevelTimer>();
             _movement = GetComponentInParent<Movement>();
+            _spells = GetComponentInParent<SpellSystem>();
             if (_movement) _startHeight = _movement.transform.position.y;
             _camera = _health ? _health.GetComponentInChildren<Camera>() : null;
         }
@@ -76,6 +91,7 @@ namespace Game.UI
             }
             if (_save) _save.Resolved += OnThrowResolved;
             EventBus.Subscribe<DamageEvent>(OnDamage);
+            EventBus.Subscribe<SpellCastEvent>(OnSpellCast);
 
             if (_started) Bind();
         }
@@ -97,8 +113,32 @@ namespace Game.UI
             }
             if (_save) _save.Resolved -= OnThrowResolved;
             EventBus.Unsubscribe<DamageEvent>(OnDamage);
+            EventBus.Unsubscribe<SpellCastEvent>(OnSpellCast);
             _damageNumbers?.Clear();
             _root = null;
+        }
+
+        private void ApplyFonts()
+        {
+            StyleFontDefinition technical = ToDefinition(_technicalFont, ref _technicalAsset);
+            if (technical.keyword != StyleKeyword.Null) _root.style.unityFontDefinition = technical;
+
+            StyleFontDefinition accent = ToDefinition(_accentFont, ref _accentAsset);
+            if (accent.keyword == StyleKeyword.Null) return;
+            foreach (string name in AccentElements)
+            {
+                VisualElement element = _root.Q(name);
+                if (element != null) element.style.unityFontDefinition = accent;
+            }
+        }
+
+        private static StyleFontDefinition ToDefinition(Font font, ref TextCoreFontAsset cache)
+        {
+            if (!font) return new StyleFontDefinition(StyleKeyword.Null);
+            if (!cache || cache.sourceFontFile != font) cache = TextCoreFontAsset.CreateFontAsset(font);
+            return cache
+                ? new StyleFontDefinition(FontDefinition.FromSDFFont(cache))
+                : new StyleFontDefinition(FontDefinition.FromFont(font));
         }
 
         private void Bind()
@@ -107,7 +147,7 @@ namespace Game.UI
             if (_root == null) return;
 
             _root.pickingMode = PickingMode.Ignore;
-            if (_font) _root.style.unityFontDefinition = new StyleFontDefinition(FontDefinition.FromFont(_font));
+            ApplyFonts();
 
             _d20 = _root.Q<D20Element>("d20");
             _d20Value = _root.Q<Label>("d20-value");
@@ -125,6 +165,7 @@ namespace Game.UI
             _combo = _root.Q<Label>("combo");
             _feed = _root.Q("feed");
             _manaBar = _root.Q<ManaBarElement>("mana");
+            _crosshair = _root.Q<CrosshairElement>("crosshair");
             VisualElement numbers = _root.Q("damage-numbers");
             _damageNumbers = numbers != null ? new DamageNumberLayer(numbers, _camera) : null;
 
@@ -167,6 +208,41 @@ namespace Game.UI
             RefreshSave(true);
             RefreshTimer();
             RefreshMeters();
+            RefreshCrosshair();
+        }
+
+        private void RefreshCrosshair()
+        {
+            if (_crosshair == null) return;
+            _crosshair.SetTarget(AimingAtEnemy());
+            _crosshair.Tick(Time.unscaledDeltaTime);
+        }
+
+        private bool AimingAtEnemy()
+        {
+            if (!_camera) return false;
+            Transform view = _camera.transform;
+            int count = Physics.SphereCastNonAlloc(view.position, _aimRadius, view.forward, AimHits, _aimRange, _aimMask,
+                QueryTriggerInteraction.Ignore);
+            Transform self = _health ? _health.transform : transform.root;
+            float best = float.MaxValue;
+            Collider nearest = null;
+            for (int i = 0; i < count; i++)
+            {
+                RaycastHit hit = AimHits[i];
+                if (hit.collider.transform.IsChildOf(self) || hit.distance >= best) continue;
+                best = hit.distance;
+                nearest = hit.collider;
+            }
+
+            return nearest && Damage.TryGetHealth(nearest, out HealthComponent health) && health.IsAlive &&
+                   health.Team == Team.Enemy;
+        }
+
+        private void OnSpellCast(SpellCastEvent evt)
+        {
+            if (_crosshair == null || !_spells || System.Array.IndexOf(_spells.Spells, evt.Spell) < 0) return;
+            _crosshair.Kick();
         }
 
         private void RefreshMeters()
@@ -188,6 +264,8 @@ namespace Game.UI
         {
             if (_root == null || !evt.Hit.Target || evt.Hit.Target.Team == Team.Player) return;
             _damageNumbers?.Show(evt.Hit);
+            if (evt.Hit.AttackerTeam == Team.Player && evt.Hit.DamageDealt > 0f)
+                _crosshair?.Hit(evt.Hit.IsLethal);
         }
 
         private void OnHealthChanged(float current) => OnHealthChanged(current, true);

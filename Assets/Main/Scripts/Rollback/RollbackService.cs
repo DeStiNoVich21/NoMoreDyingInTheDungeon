@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using Game.Core;
 using UnityEngine;
 
 namespace Game.Gameplay.Rollback
@@ -20,6 +21,18 @@ namespace Game.Gameplay.Rollback
         [SerializeField, Min(0.1f), Tooltip("Сколько секунд ждать зависший перехватчик.")]
         private float _interceptorTimeout = 10f;
 
+        [Header("Смерть и спасбросок")]
+        [SerializeField, Min(0f), Tooltip("За сколько секунд реального времени мир замедляется до полной остановки перед броском кубика.")]
+        private float _slowDownTime = 0.7f;
+        [SerializeField, Range(0f, 1f), Tooltip("Насколько затемнить экран, пока катится кубик.")]
+        private float _dimAlpha = 0.6f;
+        [SerializeField, Min(0f), Tooltip("Выход из темноты после респавна, сек реального времени.")]
+        private float _respawnFadeTime = 0.5f;
+        [SerializeField, Range(0.05f, 1f), Tooltip("С какой скорости времени начинается мир после респавна: игрок «просыпается» в замедлении.")]
+        private float _respawnTimeScale = 0.25f;
+        [SerializeField, Min(0f), Tooltip("За сколько секунд реального времени время после респавна возвращается к норме.")]
+        private float _respawnRampTime = 0.6f;
+
         private readonly List<LevelSection> _sections = new();
         private readonly HashSet<TransientObject> _transients = new();
         private RollbackParticipant[] _participants;
@@ -29,6 +42,7 @@ namespace Game.Gameplay.Rollback
         private CameraEffects _cameraEffects;
         private PlayerCamera _camera;
         private Coroutine _resolution;
+        private Coroutine _wakeUp;
         private DeathContext _context;
         private double _interceptorDeadline;
         private bool _applyingFall;
@@ -84,6 +98,7 @@ namespace Game.Gameplay.Rollback
         {
             if (_resolution != null) StopCoroutine(_resolution);
             FinishResolution();
+            StopWakeUp();
         }
 
         private void OnDestroy()
@@ -148,6 +163,7 @@ namespace Game.Gameplay.Rollback
         {
             if (!CanResolve() || _applyingFall) return;
 
+            StopWakeUp();
             Current = Phase.Resolving;
             FreezePlayer(true);
             _context = new DeathContext(cause, lethal);
@@ -181,6 +197,7 @@ namespace Game.Gameplay.Rollback
                     DeathStarted?.Invoke(context);
                     if (context.Lethal)
                     {
+                        yield return SlowDown();
                         foreach (IDeathInterceptor interceptor in _interceptors)
                         {
                             if (interceptor is not RollbackParticipant participant ||
@@ -196,7 +213,7 @@ namespace Game.Gameplay.Rollback
 
                 if (_fader) yield return _fader.Fade(1f, _fadeTime);
                 Restore(context);
-                if (_fader) yield return _fader.Fade(0f, _fadeTime);
+                if (_fader) yield return _fader.Fade(0f, context.Lethal ? _respawnFadeTime : _fadeTime);
                 restored = true;
             }
             finally
@@ -204,7 +221,45 @@ namespace Game.Gameplay.Rollback
                 FinishResolution();
             }
 
-            if (restored) Respawned?.Invoke(context);
+            if (!restored) yield break;
+            if (context.Lethal && _respawnRampTime > 0f) _wakeUp = StartCoroutine(WakeUp());
+            Respawned?.Invoke(context);
+        }
+
+        private IEnumerator SlowDown()
+        {
+            float startAlpha = _fader ? _fader.Alpha : 0f;
+            for (float t = 0f; t < 1f && _slowDownTime > 0f;)
+            {
+                t = Mathf.Min(1f, t + Time.unscaledDeltaTime / _slowDownTime);
+                float eased = 1f - (1f - t) * (1f - t);
+                float scale = 1f - eased;
+                TimeManager.SetDramaScale(scale < 0.03f ? 0f : scale);
+                if (_fader) _fader.Alpha = Mathf.Lerp(startAlpha, _dimAlpha, eased);
+                yield return null;
+            }
+
+            TimeManager.SetDramaScale(0f);
+            if (_fader) _fader.Alpha = Mathf.Max(startAlpha, _dimAlpha);
+        }
+
+        private IEnumerator WakeUp()
+        {
+            for (float t = 0f; t < 1f;)
+            {
+                t = Mathf.Min(1f, t + Time.unscaledDeltaTime / _respawnRampTime);
+                TimeManager.SetDramaScale(Mathf.Lerp(_respawnTimeScale, 1f, t * t));
+                yield return null;
+            }
+
+            _wakeUp = null;
+        }
+
+        private void StopWakeUp()
+        {
+            if (_wakeUp != null) StopCoroutine(_wakeUp);
+            _wakeUp = null;
+            TimeManager.SetDramaScale(1f);
         }
 
         private IEnumerator RunInterceptor(IDeathInterceptor interceptor, DeathContext context)
@@ -288,6 +343,7 @@ namespace Game.Gameplay.Rollback
             _player.Teleport(ActiveSection.SpawnPosition, ActiveSection.SpawnRotation);
             if (_camera) _camera.ResetAfterTeleport(_player.transform.position - positionBefore);
             if (_cameraEffects) _cameraEffects.ResetAfterTeleport();
+            if (context.Lethal) TimeManager.SetDramaScale(_respawnRampTime > 0f ? _respawnTimeScale : 1f);
 
             if (restart || context.RestoreVitals)
                 _health.SetHealth(_health.maxHealth);
@@ -310,6 +366,7 @@ namespace Game.Gameplay.Rollback
             _context = null;
             _interceptorDeadline = 0;
             if (_fader && _fader.isActiveAndEnabled) _fader.Clear();
+            if (_wakeUp == null) TimeManager.SetDramaScale(1f);
             FreezePlayer(false);
             Current = Phase.Playing;
         }

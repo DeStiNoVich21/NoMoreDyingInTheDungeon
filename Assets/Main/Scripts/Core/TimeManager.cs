@@ -15,6 +15,7 @@ namespace Game.Core
         private static float _defaultFixedDelta = -1f;
         private static float _hitStopScale = 1f;
         private static float _slowMotionScale = 1f;
+        private static float _dramaScale = 1f;
         private static int _freezeCount;
         private static bool _locked;
 
@@ -31,6 +32,7 @@ namespace Game.Core
             _hitStop = null;
             _hitStopScale = 1f;
             _slowMotionScale = 1f;
+            _dramaScale = 1f;
             _freezeCount = 0;
             _locked = false;
             if (_defaultFixedDelta > 0f) Time.fixedDeltaTime = _defaultFixedDelta;
@@ -68,6 +70,13 @@ namespace Game.Core
             Apply();
         }
 
+        /// <summary>Scripted slowdown (death, respawn) that multiplies with hit stop and slow motion; 0 stops time.</summary>
+        public static void SetDramaScale(float scale)
+        {
+            _dramaScale = Mathf.Clamp01(scale);
+            Apply();
+        }
+
         /// <summary>Stops time; calls are counted, each Freeze needs a matching Unfreeze.</summary>
         public static void Freeze()
         {
@@ -85,7 +94,7 @@ namespace Game.Core
         {
             if (_defaultFixedDelta < 0f) _defaultFixedDelta = Time.fixedDeltaTime;
 
-            float scale = _freezeCount > 0 ? 0f : _hitStopScale * _slowMotionScale;
+            float scale = _freezeCount > 0 ? 0f : _hitStopScale * _slowMotionScale * _dramaScale;
             Time.timeScale = scale;
             // Keeps physics stepping smooth during slow motion.
             if (scale > 0f) Time.fixedDeltaTime = _defaultFixedDelta * scale;

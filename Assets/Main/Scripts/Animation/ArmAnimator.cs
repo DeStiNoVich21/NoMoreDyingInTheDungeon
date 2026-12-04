@@ -1,0 +1,233 @@
+using System;
+using Game.Combat;
+using Game.Core;
+using Game.Spells;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace Game.Animations
+{
+    public sealed class ArmAnimator : MonoBehaviour
+    {
+        [Serializable]
+        private struct SpellClip
+        {
+            public DamageType Element;
+            public string State;
+
+            public SpellClip(DamageType element, string state)
+            {
+                Element = element;
+                State = state;
+            }
+        }
+
+        [Serializable]
+        private struct Emote
+        {
+            public string State;
+            public InputAction Key;
+
+            public Emote(string state, string binding)
+            {
+                State = state;
+                Key = new InputAction(state, InputActionType.Button, binding);
+            }
+        }
+
+        [SerializeField] private Animator _animator;
+        [SerializeField, Tooltip("Пусто — ищется в родителях.")] private Movement _movement;
+        [SerializeField, Tooltip("Пусто — ищется в родителях.")] private SpellSystem _spells;
+        [SerializeField, Tooltip("Префикс имён стейтов в контроллере (имена клипов из FBX).")]
+        private string _statePrefix = "ArmArmature|";
+
+        [Header("Передвижение")]
+        [SerializeField] private string _idle = "ArmIdle";
+        [SerializeField] private string _fall = "ArmDown";
+        [SerializeField, Tooltip("Ниже какой вертикальной скорости в воздухе рука опускается в падение.")]
+        private float _fallSpeed = -6f;
+        [SerializeField, Min(0f)] private float _locomotionFade = 0.15f;
+
+        [Header("Дэш")]
+        [SerializeField, Tooltip("Анимация на время дэша ветром.")] private string _dash = "ArmSprint";
+        [SerializeField, Min(0f), Tooltip("Минимум, сколько держать анимацию дэша, сек: сам дэш короткий.")]
+        private float _dashMinTime = 0.35f;
+
+        [Header("Каст")]
+        [SerializeField, Tooltip("Выстрелы заговорами по очереди, у всех стихий общие.")]
+        private string[] _cantripShots = { "ArmShoot1", "ArmShoot2", "ArmShoot3" };
+        [SerializeField, Tooltip("Анимация заклинания по стихии. Стихии нет в списке — играет очередной выстрел.")]
+        private SpellClip[] _spellClips = { new(DamageType.Lightning, "ArmLightning") };
+        [SerializeField, Min(0f)] private float _actionFade = 0.04f;
+        [SerializeField, Range(0.1f, 1f), Tooltip("На какой доле клипа разовая анимация отдаёт руку обратно передвижению.")]
+        private float _actionExit = 0.9f;
+
+        [Header("Эмоции")]
+        [SerializeField] private Emote[] _emotes =
+        {
+            new("ArmPeaceSign", "<Keyboard>/g"),
+            new("ArmStrongestSpell", "<Keyboard>/t"),
+        };
+        [SerializeField, Tooltip("Каст прерывает эмоцию. Выключить — эмоция доигрывается, каст без анимации.")]
+        private bool _castInterruptsEmote = true;
+
+        private AnimationRules _rules;
+        private string _current;
+        private string _action;
+        private bool _actionIsEmote;
+        private bool _actionEntered;
+        private int _shotIndex;
+        private WindSpell _wind;
+        private float _dashUntil;
+
+        public bool IsActing => _action != null;
+        public event Action<string> StateChanged;
+
+        private void Awake()
+        {
+            if (!_animator) _animator = GetComponentInChildren<Animator>();
+            if (!_movement) _movement = GetComponentInParent<Movement>();
+            if (!_spells) _spells = GetComponentInParent<SpellSystem>();
+
+            _rules = new AnimationRules(Play)
+                .Hold(() => !_movement || _movement.Frozen)
+                .CrossFade(_dash, _actionFade, IsDashing)
+                .Hold(() => _action != null)
+                .CrossFade(_fall, _locomotionFade, () => _movement.IsInAir && _movement.Velocity.y < _fallSpeed)
+                .CrossFade(_idle, _locomotionFade, null);
+        }
+
+        private void OnEnable()
+        {
+            EventBus.Subscribe<SpellCastEvent>(OnCast);
+            foreach (Emote emote in _emotes)
+            {
+                if (emote.Key == null) continue;
+                emote.Key.performed += OnEmoteKey;
+                emote.Key.Enable();
+            }
+        }
+
+        private void OnDisable()
+        {
+            EventBus.Unsubscribe<SpellCastEvent>(OnCast);
+            foreach (Emote emote in _emotes)
+            {
+                if (emote.Key == null) continue;
+                emote.Key.performed -= OnEmoteKey;
+                emote.Key.Disable();
+            }
+        }
+
+        private void Update()
+        {
+            if (!_animator) return;
+            TrackAction();
+            _rules.Tick();
+        }
+
+        public void PlayAction(string state, bool emote = false)
+        {
+            if (string.IsNullOrEmpty(state) || !_animator || IsDashing()) return;
+            int hash = Hash(state);
+            if (!_animator.HasState(0, hash))
+            {
+                Debug.LogWarning($"ArmAnimator: в контроллере нет стейта '{_statePrefix}{state}'.", this);
+                return;
+            }
+
+            _action = state;
+            _actionIsEmote = emote;
+            _actionEntered = false;
+            _animator.CrossFadeInFixedTime(hash, _actionFade, 0, 0f);
+            SetCurrent(state);
+        }
+
+        public void PlayEmote(int index)
+        {
+            if (index < 0 || index >= _emotes.Length) return;
+            if (_action != null && !_actionIsEmote) return;
+            if (_movement && _movement.Frozen) return;
+            PlayAction(_emotes[index].State, true);
+        }
+
+        public void StopAction() => _action = null;
+
+        private void OnCast(SpellCastEvent evt)
+        {
+            if (!_spells || evt.Spell == null || Array.IndexOf(_spells.Spells, evt.Spell) < 0) return;
+            if (evt.Mode == SpellMode.Spell && evt.Spell is WindSpell wind)
+            {
+                _wind = wind;
+                _dashUntil = Time.time + _dashMinTime;
+                _action = null;
+                return;
+            }
+
+            if (_action != null && _actionIsEmote && !_castInterruptsEmote) return;
+
+            string state = evt.Mode == SpellMode.Spell ? SpellState(evt.Spell.Element) : null;
+            PlayAction(state ?? NextShot());
+        }
+
+        private void OnEmoteKey(InputAction.CallbackContext context)
+        {
+            for (int i = 0; i < _emotes.Length; i++)
+                if (_emotes[i].Key == context.action)
+                {
+                    PlayEmote(i);
+                    return;
+                }
+        }
+
+        private void TrackAction()
+        {
+            if (_action == null) return;
+            AnimatorStateInfo info = _animator.GetCurrentAnimatorStateInfo(0);
+            bool inAction = info.shortNameHash == Hash(_action) || info.fullPathHash == Hash(_action);
+            if (!inAction)
+            {
+                if (_actionEntered && !_animator.IsInTransition(0)) _action = null;
+                return;
+            }
+
+            _actionEntered = true;
+            if (!_animator.IsInTransition(0) && info.normalizedTime >= _actionExit) _action = null;
+        }
+
+        private string SpellState(DamageType element)
+        {
+            foreach (SpellClip clip in _spellClips)
+                if (clip.Element == element && !string.IsNullOrEmpty(clip.State))
+                    return clip.State;
+            return null;
+        }
+
+        private string NextShot()
+        {
+            if (_cantripShots == null || _cantripShots.Length == 0) return null;
+            string state = _cantripShots[_shotIndex % _cantripShots.Length];
+            _shotIndex = (_shotIndex + 1) % _cantripShots.Length;
+            return state;
+        }
+
+        private void Play(string state, float fade)
+        {
+            if (state == _current) return;
+            int hash = Hash(state);
+            if (!_animator.HasState(0, hash)) return;
+            _animator.CrossFadeInFixedTime(hash, fade, 0);
+            SetCurrent(state);
+        }
+
+        private void SetCurrent(string state)
+        {
+            _current = state;
+            StateChanged?.Invoke(state);
+        }
+
+        private bool IsDashing() => Time.time < _dashUntil || (_wind && _wind.IsDashing);
+
+        private int Hash(string state) => Animator.StringToHash(_statePrefix + state);
+    }
+}

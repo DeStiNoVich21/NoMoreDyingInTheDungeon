@@ -20,6 +20,10 @@ namespace Game.UI
         DieCrit,
         BarBack,
         BarHatch,
+        CrosshairIdle,
+        CrosshairEnemy,
+        HitMarker,
+        HitLethal,
     }
 
     public static class HudPalette
@@ -42,6 +46,10 @@ namespace Game.UI
             HudColor.DieCrit => new Color(1f, 0.8f, 0.25f),
             HudColor.BarBack => new Color(0f, 0f, 0f, 0.45f),
             HudColor.BarHatch => new Color(0f, 0f, 0f, 0.25f),
+            HudColor.CrosshairIdle => new Color(0.96f, 0.95f, 0.92f, 0.9f),
+            HudColor.CrosshairEnemy => new Color(1f, 0.18f, 0.18f),
+            HudColor.HitMarker => new Color(1f, 1f, 1f),
+            HudColor.HitLethal => new Color(1f, 0.2f, 0.15f),
             _ => Color.magenta,
         };
 

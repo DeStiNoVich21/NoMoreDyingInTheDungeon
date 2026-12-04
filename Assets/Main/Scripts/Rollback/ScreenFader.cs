@@ -13,6 +13,12 @@ namespace Game.Gameplay.Rollback
 
         internal void Clear() => _group.alpha = 0f;
 
+        internal float Alpha
+        {
+            get => _group.alpha;
+            set => _group.alpha = value;
+        }
+
         internal IEnumerator Fade(float target, float duration)
         {
             float start = _group.alpha;
