@@ -64,9 +64,11 @@ namespace Game.Dice
             if (visible && _resultLabel) _resultLabel.text = "";
         }
 
-        public void ShowResult(int value)
+        public void ShowResult(int value) => ShowText(value.ToString());
+
+        public void ShowText(string text)
         {
-            if (_resultLabel) _resultLabel.text = value.ToString();
+            if (_resultLabel) _resultLabel.text = text;
         }
     }
 }

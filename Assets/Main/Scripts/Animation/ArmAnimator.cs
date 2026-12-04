@@ -27,14 +27,17 @@ namespace Game.Animations
         {
             public string State;
             public InputAction Key;
-            [Tooltip("Сыграть один раз по нажатию. Выключено — играет по кругу, пока клавиша зажата.")]
+            [Tooltip("Сыграть один раз по нажатию. Выключено — играет, пока клавиша зажата.")]
             public bool TapOnly;
+            [Range(0f, 1f), Tooltip("Доля клипа, на которой поза замирает, пока клавиша зажата. После отпускания доигрывается конец клипа. 0 — без паузы: клип стоит на последнем кадре (или крутится, если включён Loop Time) и обрывается при отпускании.")]
+            public float HoldAt;
 
-            public Emote(string state, string binding)
+            public Emote(string state, string binding, float holdAt = 0f)
             {
                 State = state;
                 Key = new InputAction(state, InputActionType.Button, binding);
                 TapOnly = false;
+                HoldAt = holdAt;
             }
         }
 
@@ -68,8 +71,8 @@ namespace Game.Animations
         [Header("Эмоции")]
         [SerializeField] private Emote[] _emotes =
         {
-            new("ArmPeaceSign", "<Keyboard>/g"),
-            new("ArmStrongestSpell", "<Keyboard>/t"),
+            new("ArmPeaceSign", "<Keyboard>/g", 0.6f),
+            new("ArmStrongestSpell", "<Keyboard>/f", 0.35f),
         };
         [SerializeField, Tooltip("Каст прерывает эмоцию. Выключить — эмоция доигрывается, каст без анимации.")]
         private bool _castInterruptsEmote = true;
@@ -81,6 +84,7 @@ namespace Game.Animations
         private bool _actionEntered;
         private Func<bool> _holdWhile;
         private bool _holdLoop;
+        private float _holdAt;
         private int _shotIndex;
         private WindSpell _wind;
         private float _dashUntil;
@@ -131,12 +135,13 @@ namespace Game.Animations
             _rules.Tick();
         }
 
-        public void PlayHeld(string state, Func<bool> holdWhile, bool loop = true, bool emote = false)
+        public void PlayHeld(string state, Func<bool> holdWhile, bool loop = true, bool emote = false, float holdAt = 0f)
         {
             PlayAction(state, emote);
             if (_action != state) return;
             _holdWhile = holdWhile;
             _holdLoop = loop;
+            _holdAt = holdAt;
         }
 
         public void PlayAction(string state, bool emote = false)
@@ -153,6 +158,7 @@ namespace Game.Animations
             _actionIsEmote = emote;
             _actionEntered = false;
             _holdWhile = null;
+            _holdAt = 0f;
             _animator.CrossFadeInFixedTime(hash, _actionFade, 0, 0f);
             SetCurrent(state);
         }
@@ -164,13 +170,14 @@ namespace Game.Animations
             if (_movement && _movement.Frozen) return;
             Emote emote = _emotes[index];
             if (emote.TapOnly || emote.Key == null) PlayAction(emote.State, true);
-            else PlayHeld(emote.State, emote.Key.IsPressed, true, true);
+            else PlayHeld(emote.State, emote.Key.IsPressed, false, true, emote.HoldAt);
         }
 
         public void StopAction()
         {
             _action = null;
             _holdWhile = null;
+            _holdAt = 0f;
         }
 
         private void OnCast(SpellCastEvent evt)
@@ -205,10 +212,21 @@ namespace Game.Animations
             if (_action == null) return;
 
             bool holding = _holdWhile != null && _holdWhile();
-            if (_holdWhile != null && !holding || holding && _movement && _movement.Frozen)
+            if (holding && _movement && _movement.Frozen)
             {
                 StopAction();
                 return;
+            }
+
+            if (_holdWhile != null && !holding)
+            {
+                if (_holdAt <= 0f)
+                {
+                    StopAction();
+                    return;
+                }
+                _holdWhile = null;
+                _holdAt = 0f;
             }
 
             AnimatorStateInfo info = _animator.GetCurrentAnimatorStateInfo(0);
@@ -221,6 +239,12 @@ namespace Game.Animations
             }
 
             _actionEntered = true;
+            if (holding && _holdAt > 0f)
+            {
+                if (info.normalizedTime >= _holdAt) _animator.Play(hash, 0, _holdAt);
+                return;
+            }
+
             if (_animator.IsInTransition(0) || info.normalizedTime < (holding ? 1f : _actionExit)) return;
 
             if (!holding) StopAction();
