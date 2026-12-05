@@ -26,6 +26,12 @@ namespace Game.Gameplay
         [SerializeField, Min(1f), Tooltip("Множитель текущей горизонтальной скорости.")]
         private float _horizontalMultiplier = 1.05f;
 
+        [Header("Stone")]
+        [SerializeField, Min(0f), Tooltip("Скорость отскока вверх, если приземлиться камнем, ед./с. Обычный отскок — до Max Bounce Speed.")]
+        private float _stoneBounceSpeed = 36f;
+        [SerializeField, Min(0f), Tooltip("Множитель горизонтальной скорости при отскоке камнем.")]
+        private float _stoneHorizontalMultiplier = 1.1f;
+
         [Header("Animation")]
         [SerializeField, Tooltip("Необязательный Animator модели. У обычного батута можно оставить пустым.")]
         private Animator _animator;
@@ -57,6 +63,36 @@ namespace Game.Gameplay
 
             PlayBounceAnimation();
             EventBus.Raise(new TrampolineBounceEvent(movement.transform.position));
+        }
+
+        public float StoneBounceSpeed => _stoneBounceSpeed;
+        public float StoneHorizontalMultiplier => _stoneHorizontalMultiplier;
+
+        private static readonly Collider[] Under = new Collider[8];
+
+        public static bool TryFindUnder(CharacterController controller, out Trampoline trampoline)
+        {
+            trampoline = null;
+            if (!controller) return false;
+            Bounds bounds = controller.bounds;
+            Vector3 feet = new(bounds.center.x, bounds.min.y, bounds.center.z);
+            float radius = Mathf.Max(0.05f, controller.radius * 0.9f);
+            int count = Physics.OverlapSphereNonAlloc(feet + Vector3.down * (radius * 0.5f), radius, Under,
+                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Collide);
+            for (int i = 0; i < count; i++)
+            {
+                if (Under[i].transform.IsChildOf(controller.transform)) continue;
+                trampoline = Under[i].GetComponentInParent<Trampoline>();
+                if (trampoline) return true;
+            }
+
+            return false;
+        }
+
+        public void StoneBounce(Vector3 point)
+        {
+            PlayBounceAnimation();
+            EventBus.Raise(new TrampolineBounceEvent(point));
         }
 
         public void PlayBounceAnimation()

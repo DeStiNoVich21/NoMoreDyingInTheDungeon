@@ -177,7 +177,15 @@ namespace Game.Spells
 
             EndStone();
 
-            if (_holdToStay && System.SpellHeld)
+            if (Game.Gameplay.Trampoline.TryFindUnder(_controller, out Game.Gameplay.Trampoline trampoline))
+            {
+                Vector3 velocity = movement.Velocity;
+                Vector3 horizontal = new Vector3(velocity.x, 0f, velocity.z) * trampoline.StoneHorizontalMultiplier;
+                movement.SetVelocityOverspeed(horizontal + Vector3.up * trampoline.StoneBounceSpeed);
+                trampoline.StoneBounce(feet);
+                if (System.Ricochet) System.Ricochet.ArmBoost(_ricochetBoost, _ricochetBoostTime);
+            }
+            else if (_holdToStay && System.SpellHeld)
             {
                 movement.SetVelocity(Vector3.zero);
             }

@@ -1666,11 +1666,8 @@ MonoBehaviour:
   wallJumpUpMultiplier: 1
   wallJumpLockTime: 0.25
   wallJumpAirControlLock: 0.4
-  slideSpeed: 9.5
   slideHeight: 0.7
   slideRadius: 0.3
-  slideFriction: 0.7
-  slideDuration: 0.8
   minSlideStartSpeed: 2
 --- !u!114 &2534239238474824344
 MonoBehaviour:
