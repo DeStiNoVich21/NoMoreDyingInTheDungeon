@@ -260,10 +260,10 @@ MonoBehaviour:
   _guardDistance: 2
   _ground:
     serializedVersion: 2
-    m_Bits: 4294967291
+    m_Bits: 891
   _allyMask:
     serializedVersion: 2
-    m_Bits: 4294967291
+    m_Bits: 891
 --- !u!1 &8726205709058611055
 GameObject:
   m_ObjectHideFlags: 0

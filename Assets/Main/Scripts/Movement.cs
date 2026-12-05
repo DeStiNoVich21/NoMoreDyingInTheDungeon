@@ -23,7 +23,7 @@ public sealed class Movement : MonoBehaviour
     public float WallSide { get; private set; }
     /// <summary>Нормаль стены, по которой бежим (смотрит от стены). Для камеры и эффектов.</summary>
     public Vector3 WallNormal => _wallHit.normal;
-    public bool IsSliding => _slideRemaining > 0f;
+    public bool IsSliding => _sliding;
     public float HeightLoss => _standingHeight - _characterController.height;
     public float CapsuleTop => _characterController.center.y + _characterController.height * 0.5f;
     public float HorizontalSpeed => _horizontalVelocity.magnitude;
@@ -149,13 +149,18 @@ public sealed class Movement : MonoBehaviour
     private float wallJumpAirControlLock = 0.4f;
 
     [Header("Sliding")]
-    [SerializeField, Min(0.1f)] private float slideSpeed = 9.5f;
     [SerializeField, Min(0.1f), Tooltip("Высота капсулы в подкате, м. Не меньше двух радиусов подката.")]
     private float slideHeight = 0.7f;
     [SerializeField, Min(0.05f), Tooltip("Радиус капсулы в подкате, м. Стоя радиус берётся из CharacterController.")]
     private float slideRadius = 0.3f;
-    [SerializeField, Min(0f)] private float slideFriction = 0.7f;
-    [SerializeField, Min(0.01f)] private float slideDuration = 0.8f;
+    [SerializeField, Min(0f), Tooltip("Трение в подкате: доля скорости, теряемая за секунду. 0 — скользим вечно.")]
+    private float slideGlideFriction = 0.08f;
+    [SerializeField, Min(0f), Tooltip("Ниже этой скорости подкат кончается и игрок встаёт, ед./с.")]
+    private float slideStopSpeed = 2.5f;
+    [SerializeField, Min(0f), Tooltip("Разгон под горку: множитель гравитации вдоль склона.")]
+    private float slideSlopeAcceleration = 1f;
+    [SerializeField, Min(0f), Tooltip("Потолок скорости в подкате, ед./с. Может быть выше обычного максимума бега.")]
+    private float slideMaxSpeed = 32f;
     [SerializeField, Min(0f), Tooltip("Минимальная скорость для подката с земли, ед./с.")]
     private float minSlideStartSpeed = 2f;
     #endregion
@@ -186,8 +191,7 @@ public sealed class Movement : MonoBehaviour
     private float _airControlLock;
     private float _airControlLockDuration;
 
-    private float _slideRemaining;
-    private bool _landingSlide;
+    private bool _sliding;
 
     // Результаты CheckSurroundings: стейты их только читают.
     private bool _grounded;
@@ -339,7 +343,7 @@ public sealed class Movement : MonoBehaviour
             if (DoJump()) return;
         }
 
-        if (Input.WantsSlide && _horizontalVelocity.magnitude >= minSlideStartSpeed)
+        if (Input.WantsSlide && _horizontalVelocity.magnitude >= Mathf.Max(minSlideStartSpeed, slideStopSpeed))
         {
             Input.ConsumeSlide();
             StartSlide(fromGround: true);
@@ -349,20 +353,18 @@ public sealed class Movement : MonoBehaviour
         Run();
     }
 
-    /// <summary>Можно: прыжок. Подкат кончается по таймеру или когда отпустил кнопку.</summary>
+    /// <summary>Можно: прыжок. Подкат длится, пока зажата кнопка и есть скорость.</summary>
     private void SlideState()
     {
         _verticalVelocity = -2f;
 
-        bool canHop = autoBunnyHop && Input.JumpHeld && !_landingSlide;
+        bool canHop = autoBunnyHop && Input.JumpHeld;
         if (Input.WantsJump || canHop)
         {
             if (DoJump()) return;
         }
 
-        _slideRemaining -= Time.deltaTime;
-        // Подкат после приземления доигрывает до конца, обычный — пока держишь кнопку.
-        if (_slideRemaining <= 0f || (!_landingSlide && !Input.SlideHeld))
+        if (!Input.SlideHeld || _horizontalVelocity.magnitude < slideStopSpeed)
         {
             StopSlide();
             Run();
@@ -387,8 +389,7 @@ public sealed class Movement : MonoBehaviour
     /// <summary>Можно: прыжок в coyote time или дополнительный прыжок, подкат на приземление.</summary>
     private void AirState()
     {
-        // Обычный подкат с земли обрывается, если сорвались с края.
-        if (IsSliding && !_landingSlide)
+        if (IsSliding && !Input.SlideHeld)
             StopSlide();
         else if (!IsSliding)
             TryStand();
@@ -396,7 +397,7 @@ public sealed class Movement : MonoBehaviour
         if (Input.WantsJump && DoJump())
             return;
 
-        if (Input.WantsSlide && !_landingSlide)
+        if (Input.WantsSlide && !IsSliding)
         {
             Input.ConsumeSlide();
             StartSlide(fromGround: false);
@@ -681,8 +682,7 @@ public sealed class Movement : MonoBehaviour
             _horizontalVelocity += boostDirection * _waterJumpSpeedBoost;
         }
 
-        _slideRemaining = 0f;
-        _landingSlide = false;
+        _sliding = false;
 
         _verticalVelocity = Mathf.Sqrt(jumpHeight * 2f * gravity);
         _jumpsUsed++;
@@ -799,19 +799,13 @@ public sealed class Movement : MonoBehaviour
 
     private void StartSlide(bool fromGround)
     {
-        _slideRemaining = slideDuration;
-        _landingSlide = !fromGround;
-
+        _sliding = true;
         SetHeight(slideHeight);
-
-        if (fromGround)
-            _horizontalVelocity = _horizontalVelocity.normalized * Mathf.Max(_horizontalVelocity.magnitude, slideSpeed);
     }
 
     private void StopSlide()
     {
-        _slideRemaining = 0f;
-        _landingSlide = false;
+        _sliding = false;
         TryStand();
     }
 
@@ -827,8 +821,7 @@ public sealed class Movement : MonoBehaviour
         _coyoteTimer = 0f;
         _jumpsUsed = _maxJumps;
         _wallRunLockTimer = 0f;
-        _slideRemaining = 0f;
-        _landingSlide = false;
+        _sliding = false;
         Input.ConsumeJump();
         return true;
     }
@@ -848,8 +841,7 @@ public sealed class Movement : MonoBehaviour
         _verticalVelocity = 0f;
         _overspeedCap = 0f;
         _airControlLock = 0f;
-        _slideRemaining = 0f;
-        _landingSlide = false;
+        _sliding = false;
         _canWallRun = false;
         _wallAdhesion = Vector3.zero;
         _jumpsUsed = 0;
@@ -880,12 +872,15 @@ public sealed class Movement : MonoBehaviour
 
     private void SlideOnGround()
     {
-        ApplyFriction(slideFriction);
+        _horizontalVelocity *= Mathf.Max(0f, 1f - slideGlideFriction * Time.deltaTime);
 
-        //For slopes to accelerate
         Vector3 downhill = Vector3.ProjectOnPlane(Vector3.down * gravity, _groundNormal);
         downhill.y = 0f;
-        _horizontalVelocity += downhill * Time.deltaTime;
+        _horizontalVelocity += downhill * (slideSlopeAcceleration * Time.deltaTime);
+
+        float speed = _horizontalVelocity.magnitude;
+        if (speed > slideMaxSpeed) _horizontalVelocity *= slideMaxSpeed / speed;
+        _overspeedCap = Mathf.Max(_overspeedCap, Mathf.Min(_horizontalVelocity.magnitude, slideMaxSpeed));
     }
 
     private void RunAlongWall()
@@ -929,7 +924,7 @@ public sealed class Movement : MonoBehaviour
     {
         //Limit ONLY the horizontal speed.
         // Перегон: потолок не выше текущей скорости (затормозил — потерял запас) и плавно опускается к обычному.
-        if (_overspeedCap > maxHorizontalSpeed)
+        if (_overspeedCap > maxHorizontalSpeed && State != MovementState.Sliding)
         {
             _overspeedCap = Mathf.Min(_overspeedCap, _horizontalVelocity.magnitude);
             _overspeedCap = Mathf.MoveTowards(_overspeedCap, maxHorizontalSpeed, overspeedDecay * Time.deltaTime);
