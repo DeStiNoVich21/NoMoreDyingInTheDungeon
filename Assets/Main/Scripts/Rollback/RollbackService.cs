@@ -56,6 +56,7 @@ namespace Game.Gameplay.Rollback
         public event Action<DeathContext> DeathStarted;
         public event Action<DeathContext> Respawned;
         public event Action RunRestarted;
+        public event Action<IDeathInterceptor, bool> DeathInterceptorChanged;
 
         private void Start()
         {
@@ -277,8 +278,10 @@ namespace Game.Gameplay.Rollback
                 Debug.LogException(exception, this);
             }
 
+            if (stack.Count == 0) yield break;
             try
             {
+                DeathInterceptorChanged?.Invoke(interceptor, true);
                 while (stack.Count > 0)
                 {
                     IEnumerator routine = stack.Peek();
@@ -303,6 +306,7 @@ namespace Game.Gameplay.Rollback
             finally
             {
                 while (stack.Count > 0) DisposeInterceptor(stack.Pop());
+                DeathInterceptorChanged?.Invoke(interceptor, false);
             }
         }
 
