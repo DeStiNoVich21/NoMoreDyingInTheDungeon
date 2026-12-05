@@ -61,6 +61,11 @@
 .error { color: var(--paper); white-space: normal; font-size: 22px; margin-top: 20px; }
 .fade { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-color: black; opacity: 0; }
 .hidden { display: none; }
+.start-screen { position: absolute; left: 0; right: 0; top: 0; bottom: 0; background-color: black; }
+.intro-video { position: absolute; left: 0; right: 0; top: 0; bottom: 0; }
+.intro-skip { position: absolute; right: 4%; bottom: 5%; margin: 0; padding: 8px 16px; font-size: 23px; color: var(--paper); background-color: rgba(0, 0, 0, 0.78); border-radius: 4px; }
+.loading-text { position: absolute; left: 6%; bottom: 6%; margin: 0; padding: 0; font-size: 58px; color: var(--paper); -unity-font-definition: url("project://database/Assets/Main/Fonts/UnifrakturCook/UnifrakturCook-Bold.ttf"); }
+.loading-die { position: absolute; right: 4%; bottom: 5%; width: 86px; height: 86px; }
 .nickname-hint { font-size: 22px; white-space: normal; margin-bottom: 24px; color: rgb(190, 170, 172); }
 .nickname-field .unity-text-field__input { height: 52px; font-size: 24px; padding: 0px 14px; border-radius: 0; border-width: 0; border-bottom-width: 2px; border-bottom-color: var(--paper); background-color: rgba(255, 255, 255, 0.06); color: var(--paper); }
 .nickname-field:focus .unity-text-field__input { border-bottom-color: var(--crimson); }

@@ -2,8 +2,10 @@ using System;
 using Game.Audio;
 using Game.Level;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
+using UnityEngine.Video;
 using Cursor = UnityEngine.Cursor;
 
 namespace Game.UI
@@ -16,6 +18,11 @@ namespace Game.UI
         private const string HiddenClass = "hidden";
         private const float StartPitch = 1f;
         private const float MaximumProgress = 1f;
+        private const float SceneReadyProgress = 0.9f;
+        private const int LoadingPresentationFrames = 2;
+        private const ushort IntroAudioTrack = 0;
+        private const ushort IntroAudioTrackCount = 1;
+        private const string IntroSkipAction = "Skip Intro";
         [Header("UI Document & Configuration")]
         [SerializeField] private UIDocument _document;
         [SerializeField] private MainMenuConfig _configuration;
@@ -23,6 +30,7 @@ namespace Game.UI
         [SerializeField] private Camera _menuCamera;
         [SerializeField] private Transform _flightTarget;
         [SerializeField] private AudioSource _windSource;
+        [SerializeField] private VideoPlayer _introPlayer;
         private readonly MenuFlightState _flight = new MenuFlightState();
         private VisualElement _root;
         private Button[] _buttons;
@@ -50,6 +58,17 @@ namespace Game.UI
         private Quaternion _idleCameraRotation;
         private float _idleElapsed;
         private AsyncOperation _loadOperation;
+        private VisualElement _introScreen;
+        private Image _introVideo;
+        private VisualElement _loadingScreen;
+        private LoadingDieElement _loadingDie;
+        private InputAction _introSkipAction;
+        private bool _introActive;
+        private bool _introFrameShown;
+        private bool _loadingActive;
+        private int _loadStartFrame;
+        private double _introStartupDeadline;
+        private double _loadingStartedAt;
         private bool _bound;
         private CursorLockMode _previousCursorLock;
         private bool _previousCursorVisible;
@@ -62,6 +81,9 @@ namespace Game.UI
         {
             Debug.Assert(_document != null && _configuration != null, "MainMenu requires its document and configuration.", this);
             Debug.Assert(_menuCamera != null && _flightTarget != null && _windSource != null, "MainMenu scene references must be assigned.", this);
+            Debug.Assert(_introPlayer != null, "MainMenu requires its intro VideoPlayer.", this);
+            if (_configuration != null)
+                _introSkipAction = new InputAction(IntroSkipAction, InputActionType.Button, _configuration.IntroSkipBinding);
         }
 
         private void OnEnable()
@@ -77,6 +99,14 @@ namespace Game.UI
                 _idleElapsed = 0f;
             }
             Bind();
+            if (_introSkipAction != null) _introSkipAction.performed += OnSkipIntro;
+            if (_introPlayer != null)
+            {
+                _introPlayer.prepareCompleted += OnIntroPrepared;
+                _introPlayer.frameReady += OnIntroFrameReady;
+                _introPlayer.loopPointReached += OnIntroCompleted;
+                _introPlayer.errorReceived += OnIntroError;
+            }
         }
 
         private void Start()
@@ -84,6 +114,23 @@ namespace Game.UI
             // AudioMixer ignores exposed-parameter changes made during Awake/OnEnable.
             ApplyVolumes();
             _buttons[0].Focus();
+        }
+
+        private void Update()
+        {
+            if (_introActive && !_introFrameShown && Time.realtimeSinceStartupAsDouble >= _introStartupDeadline)
+            {
+                Debug.LogWarning("Intro video did not produce a frame in time.", this);
+                BeginLoading();
+            }
+
+            if (!_loadingActive) return;
+            double elapsed = Time.realtimeSinceStartupAsDouble - _loadingStartedAt;
+            _loadingDie.SetAngle((float)elapsed * _configuration.LoadingDieDegreesPerSecond);
+            if (_loadOperation == null && Time.frameCount >= _loadStartFrame) LoadDestination();
+            if (_loadOperation != null && !_loadOperation.allowSceneActivation &&
+                _loadOperation.progress >= SceneReadyProgress && elapsed >= _configuration.MinimumLoadingTime)
+                _loadOperation.allowSceneActivation = true;
         }
 
         private void LateUpdate()
@@ -104,13 +151,24 @@ namespace Game.UI
             _fade.style.opacity = fade;
             _windSource.volume = Mathf.Lerp(_configuration.WindIdleVolume, _configuration.WindFlightVolume, progress);
             _windSource.pitch = Mathf.Lerp(StartPitch, _configuration.WindFlightPitch, progress);
-            if (_flight.IsComplete) LoadDestination();
+            if (_flight.IsComplete) BeginIntro();
         }
 
         private void OnDisable()
         {
+            if (_introSkipAction != null) _introSkipAction.performed -= OnSkipIntro;
+            if (_introPlayer != null)
+            {
+                _introPlayer.prepareCompleted -= OnIntroPrepared;
+                _introPlayer.frameReady -= OnIntroFrameReady;
+                _introPlayer.loopPointReached -= OnIntroCompleted;
+                _introPlayer.errorReceived -= OnIntroError;
+            }
+            StopIntro();
+            if (_loadOperation != null) _loadOperation.allowSceneActivation = true;
+            _loadingActive = false;
             Unbind();
-            if (_flight.IsRunning && !_flight.IsComplete)
+            if (_flight.IsRunning)
             {
                 _menuCamera.transform.SetPositionAndRotation(_cameraStart, _cameraRotation);
                 _flight.Reset();
@@ -123,6 +181,8 @@ namespace Game.UI
             Cursor.lockState = _previousCursorLock;
             Cursor.visible = _previousCursorVisible;
         }
+
+        private void OnDestroy() => _introSkipAction?.Dispose();
         #endregion
 
         #region Public API
@@ -243,6 +303,14 @@ namespace Game.UI
             _settings = root.Q("settings-panel");
             _credits = root.Q("credits-panel");
             _fade = root.Q("fade");
+            _introScreen = root.Q("intro-screen");
+            _introVideo = root.Q<Image>("intro-video");
+            _loadingScreen = root.Q("loading-screen");
+            _loadingDie = root.Q<LoadingDieElement>("loading-die");
+            Debug.Assert(_introScreen != null && _introVideo != null && _loadingScreen != null && _loadingDie != null,
+                "MainMenu requires its intro and loading elements.", this);
+            _introScreen?.AddToClassList(HiddenClass);
+            _loadingScreen?.AddToClassList(HiddenClass);
             _error = root.Q<Label>("error");
             _buttons = new[] { root.Q<Button>("start"), root.Q<Button>("settings"), root.Q<Button>("credits"), root.Q<Button>("quit") };
             _settingsBack = root.Q<Button>("settings-back");
@@ -355,22 +423,94 @@ namespace Game.UI
             VolumeSettings.Set(VolumeSettings.Sfx, _sfx.value);
         }
 
+        private void BeginIntro()
+        {
+            _windSource.Stop();
+            if (_introPlayer == null || _introPlayer.clip == null || _introScreen == null || _introVideo == null)
+            {
+                BeginLoading();
+                return;
+            }
+
+            _introActive = true;
+            _introFrameShown = false;
+            _introStartupDeadline = Time.realtimeSinceStartupAsDouble + _configuration.IntroStartupTimeout;
+            _introScreen.RemoveFromClassList(HiddenClass);
+            Cursor.visible = false;
+            _introSkipAction.Enable();
+            _introPlayer.renderMode = VideoRenderMode.APIOnly;
+            _introPlayer.timeUpdateMode = VideoTimeUpdateMode.UnscaledGameTime;
+            _introPlayer.audioOutputMode = VideoAudioOutputMode.Direct;
+            _introPlayer.controlledAudioTrackCount = IntroAudioTrackCount;
+            _introPlayer.EnableAudioTrack(IntroAudioTrack, true);
+            _introPlayer.SetDirectAudioVolume(IntroAudioTrack, VolumeSettings.Get(VolumeSettings.Master));
+            _introPlayer.sendFrameReadyEvents = true;
+            try
+            {
+                _introPlayer.Prepare();
+            }
+            catch (Exception exception)
+            {
+                Debug.LogException(exception, this);
+                BeginLoading();
+            }
+        }
+
+        private void StopIntro()
+        {
+            if (!_introActive) return;
+            _introActive = false;
+            _introSkipAction.Disable();
+            if (_introPlayer != null)
+            {
+                _introPlayer.sendFrameReadyEvents = false;
+                _introPlayer.Stop();
+            }
+            _introVideo.image = null;
+            _introScreen.AddToClassList(HiddenClass);
+        }
+
+        private void BeginLoading()
+        {
+            if (_loadingActive) return;
+            StopIntro();
+            Cursor.visible = false;
+            if (_loadingScreen == null || _loadingDie == null)
+            {
+                LoadDestination();
+                return;
+            }
+
+            _loadingScreen.RemoveFromClassList(HiddenClass);
+            _loadingStartedAt = Time.realtimeSinceStartupAsDouble;
+            _loadStartFrame = Time.frameCount + LoadingPresentationFrames;
+            _loadingActive = true;
+        }
+
         private void LoadDestination()
         {
             try
             {
                 _loadOperation = SceneManager.LoadSceneAsync(_configuration.DestinationScene, LoadSceneMode.Single);
                 if (_loadOperation == null) throw new InvalidOperationException("Scene load returned no operation.");
+                _loadOperation.allowSceneActivation = !_loadingActive;
             }
             catch (Exception exception)
             {
                 Debug.LogException(exception, this);
+                _loadingActive = false;
+                _loadingScreen?.AddToClassList(HiddenClass);
+                Cursor.visible = true;
                 _menuCamera.transform.SetPositionAndRotation(_cameraStart, _cameraRotation);
                 _flight.Reset();
                 _menu.SetEnabled(true);
                 _menu.style.opacity = MaximumProgress;
                 _fade.style.opacity = 0f;
                 _fade.pickingMode = PickingMode.Ignore;
+                _windSource.volume = _configuration.WindIdleVolume;
+                _windSource.pitch = StartPitch;
+                _windSource.Play();
+                _buttons[0].Focus();
                 ShowLoadError();
             }
         }
@@ -383,6 +523,35 @@ namespace Game.UI
         #endregion
 
         #region Event Handlers
+        private void OnSkipIntro(InputAction.CallbackContext context)
+        {
+            if (_introActive) BeginLoading();
+        }
+
+        private void OnIntroPrepared(VideoPlayer player)
+        {
+            if (_introActive) player.Play();
+        }
+
+        private void OnIntroFrameReady(VideoPlayer player, long frame)
+        {
+            if (!_introActive || player.texture == null) return;
+            _introVideo.image = player.texture;
+            _introFrameShown = true;
+            player.sendFrameReadyEvents = false;
+        }
+
+        private void OnIntroCompleted(VideoPlayer player)
+        {
+            if (_introActive) BeginLoading();
+        }
+
+        private void OnIntroError(VideoPlayer player, string message)
+        {
+            if (!_introActive) return;
+            Debug.LogWarning(message, this);
+            BeginLoading();
+        }
         private void OnPointerEnter(PointerEnterEvent evt) => Select((Button)evt.currentTarget);
         private void OnPointerLeave(PointerLeaveEvent evt) => Select(Root.focusController.focusedElement as Button);
         private void OnFocusIn(FocusInEvent evt) => Select((Button)evt.currentTarget);

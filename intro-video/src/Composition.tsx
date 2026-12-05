@@ -23,7 +23,8 @@ export const Intro = () => {
     <Audio name="Narrator · they failed" src={staticFile('narration-4.wav')} from={925} premountFor={fps} />
     <Audio name="Narrator · the wizard" src={staticFile('narration-5.wav')} from={1172} premountFor={fps} />
     <Audio name="Narrator · one last chance" src={staticFile('narration-6.wav')} from={1445} premountFor={fps} />
-    <Audio name="Atmosphere · suspended fifths" src={staticFile('ambience.wav')} volume={0.7} premountFor={fps} />
+    <Audio name="Original fantasy score · The Last Witness" src={staticFile('fantasy-score.wav')} volume={0.85} premountFor={fps} />
+    <Audio name="Atmosphere · suspended fifths" src={staticFile('ambience.wav')} volume={0.18} premountFor={fps} />
     <Audio name="Paper rupture" src={staticFile('rupture.wav')} from={337} volume={0.65} premountFor={fps} />
     <Audio name="Page turn" src={staticFile('page-turn.wav')} from={620} volume={0.9} premountFor={fps} />
     <Audio name="Failure impact" src={staticFile('failure.wav')} from={972} volume={0.8} premountFor={fps} />

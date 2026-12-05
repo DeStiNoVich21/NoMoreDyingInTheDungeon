@@ -10,7 +10,8 @@ sys.path.insert(0, str(ROOT.parent / 'intro-video-tools'))
 import imageio_ffmpeg
 FFMPEG = imageio_ffmpeg.get_ffmpeg_exe()
 FFPROBE = ROOT / 'node_modules/@remotion/compositor-win32-x64-msvc/ffprobe.exe'
-VIDEO = ROOT / 'out/fantasy-intro-1080p.mp4'
+VIDEO = ROOT / 'out' / (sys.argv[1] if len(sys.argv) > 1 else 'fantasy-intro-1080p.mp4')
+SUFFIX = '-v2' if 'v2' in VIDEO.stem else ''
 
 def main():
     info = json.loads(subprocess.check_output([str(FFPROBE), '-v', 'error', '-show_format', '-show_streams', '-of', 'json', str(VIDEO)]))
@@ -33,11 +34,11 @@ def main():
         x, y = (i % 2) * 480, (i // 2) * 302
         sheet.paste(Image.open(path), (x, y+24))
         draw.text((x+10, y+7), f'{second:04.1f}s / {label}', fill='#eee4ce')
-    sheet.save(ROOT / 'out/contact-sheet.jpg', quality=94)
+    sheet.save(ROOT / f'out/contact-sheet{SUFFIX}.jpg', quality=94)
     # The poster is a real frame from the completed video.
     subprocess.run([FFMPEG, '-v', 'error', '-y', '-ss', '5', '-i', str(VIDEO), '-frames:v', '1', str(ROOT / 'out/poster.jpg')], check=True)
     result = dict(video=VIDEO.name, width=video['width'], height=video['height'], fps=video['r_frame_rate'], seconds=float(info['format']['duration']), audioCodec=audio['codec_name'], audioChannels=audio['channels'], samplePeakDb=round(20*np.log10(peak), 2), bytes=VIDEO.stat().st_size, fullDecode='passed')
-    (ROOT / 'out/verification.json').write_text(json.dumps(result, indent=2))
+    (ROOT / f'out/verification{SUFFIX}.json').write_text(json.dumps(result, indent=2))
     print(json.dumps(result, indent=2))
 
 if __name__ == '__main__':

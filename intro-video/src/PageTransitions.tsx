@@ -59,7 +59,7 @@ export const BurnPage = () => {
   const mask = `url("data:image/svg+xml,${encodeURIComponent(maskSvg)}")`;
   return <AbsoluteFill>
     <Art panel="wizard" progress={0} />
-    <AbsoluteFill style={{maskImage: mask, maskMode: 'luminance', maskSize: '100% 100%'}}><Art panel="party" progress={1} /><AbsoluteFill style={{backgroundColor: '#090606', opacity: .43}} /></AbsoluteFill>
+    <AbsoluteFill style={{maskImage: mask, maskMode: 'luminance', maskSize: '100% 100%'}}><Art panel="wizard" progress={1} /><AbsoluteFill style={{backgroundColor: '#090606', opacity: .43}} /></AbsoluteFill>
     <svg viewBox="0 0 1920 1080" style={{position: 'absolute', width: '100%', height: '100%'}}>
       <defs><filter id="ember-glow"><feGaussianBlur stdDeviation="9" /></filter></defs>
       {holes.map((path, i) => <g key={i}>
