@@ -23,8 +23,8 @@ MonoBehaviour:
     SerializationNodes: []
   clipSequence:
   - {fileID: 8300000, guid: 68a7a8341c9881f4ea555fff59a36fb1, type: 3}
-  volume: 0.55
-  pitch: 1.075
+  volume: 0.1
+  pitch: 0.65
   minDistance: 2
   maxDistance: 40
   rolloffMode: 1
@@ -38,4 +38,4 @@ MonoBehaviour:
     - rid: 2878822807265083523
       type: {class: PitchRange, ns: , asm: Assembly-CSharp}
       data:
-        pitch: {x: 1, y: 1.15}
+        pitch: {x: 0.85, y: 0.9607843}
