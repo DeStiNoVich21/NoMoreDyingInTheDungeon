@@ -95,7 +95,7 @@ public sealed class Movement : MonoBehaviour
     [SerializeField] private float wallStickSpeed = 2f;
     [SerializeField, Range(0f, 80f), Tooltip("Насколько стена может нависать над игроком (наклон на нас), градусы от вертикали. Прилипание удерживает даже там, где гравитация сбросила бы.")]
     private float wallMaxOverhang = 45f;
-    [SerializeField, Range(0f, 80f), Tooltip("Насколько стена может быть заваленной от игрока (наклон от нас), градусы от вертикали. Больше наклона склона персонажа — это уже пол.")]
+    [SerializeField, Range(0f, 80f), Tooltip("Насколько стена может быть заваленной от игрока (наклон от нас), градусы от вертикали. Всё, что круче (90 - это значение) от горизонта, — стена, а не пол: Slope Limit контроллера урезается под него.")]
     private float wallMaxLean = 45f;
     [SerializeField, Range(0f, 1f), Tooltip("Где по высоте капсулы стоят верхний и нижний лучи поиска стены: 0 — все в центре, 1 — у макушки и у ног.")]
     private float wallCheckHeightSpread = 0.8f;
@@ -105,6 +105,20 @@ public sealed class Movement : MonoBehaviour
     private float wallStallSpeed = 2f;
     [SerializeField, Min(0f), Tooltip("Сколько секунд можно стоять на месте во время стенрана, прежде чем он сорвётся.")]
     private float wallStallTime = 0.1f;
+
+    [Header("Wall Run Look Steering")]
+    [SerializeField, Tooltip("Во время стенрана взгляд вверх плавно поднимает, вниз — опускает.")]
+    private bool wallRunLookSteering = true;
+    [SerializeField, Range(0f, 45f), Tooltip("Мёртвая зона наклона камеры, градусы: внутри неё стенран ведёт себя как обычно.")]
+    private float wallRunLookDeadZone = 10f;
+    [SerializeField, Range(5f, 89f), Tooltip("При каком наклоне камеры подъём/спуск максимальный, градусы.")]
+    private float wallRunLookFullAngle = 45f;
+    [SerializeField, Min(0f), Tooltip("Максимальная скорость подъёма по стене, ед./с.")]
+    private float wallRunClimbSpeed = 4f;
+    [SerializeField, Min(0f), Tooltip("Максимальная скорость спуска по стене, ед./с.")]
+    private float wallRunDescendSpeed = 6f;
+    [SerializeField, Min(0f), Tooltip("Как быстро вертикальная скорость догоняет нужную, ед./с².")]
+    private float wallRunLookResponse = 14f;
 
     [Header("Wall Run Corners")]
     [SerializeField, Tooltip("Повороты на углах во время стенрана: во внутренний угол — всегда, за внешний — если смотрим в стену.")]
@@ -153,6 +167,8 @@ public sealed class Movement : MonoBehaviour
     private float _standingHeight;
     private float _standingRadius;
     private float _standingStepOffset;
+    private float _authoredSlopeLimit;
+    private PlayerCamera _lookCamera;
     private Vector3 _standingCenter;
     private CapsuleCollider _bodyCollider;
     private float _bodyHeight;
@@ -210,6 +226,9 @@ public sealed class Movement : MonoBehaviour
         _standingHeight = _characterController.height;
         _standingRadius = _characterController.radius;
         _standingStepOffset = _characterController.stepOffset;
+        _authoredSlopeLimit = _characterController.slopeLimit;
+        ApplySlopeLimit();
+        _lookCamera = GetComponentInChildren<PlayerCamera>();
         _standingCenter = _characterController.center;
         if (TryGetComponent(out _bodyCollider))
         {
@@ -872,12 +891,38 @@ public sealed class Movement : MonoBehaviour
     private void RunAlongWall()
     {
         WallSide = -Mathf.Sign(Vector3.Dot(Vector3.Cross(Vector3.up, _wallDirection), _wallHit.normal));
+        SteerWallRunByLook();
 
         //Keeping the speed along the wall
         _horizontalVelocity = _wallDirection * Mathf.Max(wallRunSpeed, _horizontalVelocity.magnitude);
 
         //Normal looks from the wall, minus — to the wall
         _wallAdhesion = -_wallHit.normal * wallStickSpeed;
+    }
+
+    private void SteerWallRunByLook()
+    {
+        if (!wallRunLookSteering || !_lookCamera) return;
+        float up = -_lookCamera.Pitch;
+        float amount = Mathf.InverseLerp(wallRunLookDeadZone, Mathf.Max(wallRunLookDeadZone + 1f, wallRunLookFullAngle), Mathf.Abs(up));
+        if (amount <= 0f) return;
+
+        amount = amount * amount * (3f - 2f * amount);
+        float target = up > 0f ? wallRunClimbSpeed * amount : -wallRunDescendSpeed * amount;
+        float steered = Mathf.MoveTowards(_verticalVelocity, target, wallRunLookResponse * Time.deltaTime) + wallRunGravity * Time.deltaTime;
+        _verticalVelocity = Mathf.Lerp(_verticalVelocity, steered, amount);
+    }
+
+    private void ApplySlopeLimit()
+    {
+        if (!_characterController) return;
+        float wallFloor = 90f - Mathf.Max(wallMaxLean, 11.5f) - 0.5f;
+        _characterController.slopeLimit = Mathf.Clamp(Mathf.Min(_authoredSlopeLimit, wallFloor), 1f, 89f);
+    }
+
+    private void OnValidate()
+    {
+        if (Application.isPlaying && _characterController && _authoredSlopeLimit > 0f) ApplySlopeLimit();
     }
 
     private void ApplyVelocity()
