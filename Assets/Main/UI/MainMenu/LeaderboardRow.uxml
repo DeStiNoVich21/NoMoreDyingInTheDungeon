@@ -1,0 +1,9 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:VisualElement class="menu-board-row" picking-mode="Ignore">
+        <ui:Label name="row-place" class="menu-board-place" picking-mode="Ignore" />
+        <ui:Label name="row-player" class="menu-board-name" picking-mode="Ignore" />
+        <ui:Label name="row-style" class="menu-board-style" picking-mode="Ignore" />
+        <ui:Label name="row-time" class="menu-board-time" picking-mode="Ignore" />
+        <ui:Label name="row-score" class="menu-board-score" picking-mode="Ignore" />
+    </ui:VisualElement>
+</ui:UXML>

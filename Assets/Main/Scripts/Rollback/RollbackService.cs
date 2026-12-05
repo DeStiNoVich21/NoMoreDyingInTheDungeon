@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using Game.Core;
+using Game.Level;
 using UnityEngine;
 
 namespace Game.Gameplay.Rollback
@@ -32,6 +33,8 @@ namespace Game.Gameplay.Rollback
         private float _respawnTimeScale = 0.25f;
         [SerializeField, Min(0f), Tooltip("За сколько секунд реального времени время после респавна возвращается к норме.")]
         private float _respawnRampTime = 0.6f;
+        [SerializeField, Tooltip("Экран поражения, катсцена и загрузка нового забега.")]
+        private RunRestartPresentation _restartPresentation;
 
         private readonly List<SectionCheckpoint> _sections = new();
         private readonly HashSet<TransientObject> _transients = new();
@@ -55,6 +58,7 @@ namespace Game.Gameplay.Rollback
         public event Action<SectionCheckpoint> CheckpointReached;
         public event Action<DeathContext> DeathStarted;
         public event Action<DeathContext> Respawned;
+        public event Action RunDefeated;
         public event Action RunRestarted;
         public event Action<IDeathInterceptor, bool> DeathInterceptorChanged;
 
@@ -212,6 +216,13 @@ namespace Game.Gameplay.Rollback
                             _interceptorDeadline = 0;
                         }
                     }
+                }
+
+                if (context.Outcome == RespawnKind.RestartRun && _restartPresentation && _restartPresentation.isActiveAndEnabled)
+                {
+                    RunDefeated?.Invoke();
+                    yield return _restartPresentation.Play(gameObject.scene.buildIndex, destroyCancellationToken);
+                    if (_restartPresentation && _restartPresentation.ReloadStarted) yield break;
                 }
 
                 if (_fader) yield return _fader.Fade(1f, _fadeTime);
