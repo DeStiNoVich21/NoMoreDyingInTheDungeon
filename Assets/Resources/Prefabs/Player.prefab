@@ -1648,8 +1648,8 @@ MonoBehaviour:
   wallRunSpeed: 7
   wallRunGravity: 0
   wallStickSpeed: 1
-  wallMaxOverhang: 45
-  wallMaxLean: 45
+  wallMaxOverhang: 80
+  wallMaxLean: 80
   wallCheckHeightSpread: 0.8
   wallLostGrace: 0.12
   wallStallSpeed: 2
