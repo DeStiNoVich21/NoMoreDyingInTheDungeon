@@ -11,8 +11,10 @@ namespace Game.Level
     [RequireComponent(typeof(UIDocument))]
     public sealed class LevelFinishMenu : MonoBehaviour
     {
+        #region Variables & Serialized Fields
         private const string HiddenClass = "hidden";
         private const string ShownClass = "finish--shown";
+        private const float MillisecondsPerSecond = 1000f;
 
         [Header("Сцены")]
         [SerializeField, Tooltip("Следующий уровень. Пусто — следующая сцена по Build Settings.")]
@@ -29,9 +31,14 @@ namespace Game.Level
         private float _eggStartDelay = 0.5f;
         [SerializeField, Min(0.05f), Tooltip("Интервал между заполнением слотов яиц, сек.")]
         private float _eggInterval = 0.35f;
+        [SerializeField, Min(1f), Tooltip("Длительность финальной иллюстрации после выхода из результатов.")]
+        private float _endingDuration = 8f;
 
         private UIDocument _document;
         private VisualElement _panel;
+        private VisualElement _ending;
+        private IVisualElementScheduledItem _endingTimer;
+        private string _endingDestination;
         private Label _levelName, _time, _newBest, _score, _bestScore, _best, _rollbacks, _style, _boardEmpty, _status;
         private VisualElement _board, _nameRow, _eggsRow, _eggSlots;
         private Label _eggsCount;
@@ -47,9 +54,13 @@ namespace Game.Level
         private LevelResult _result;
         private bool _submitting;
         private int _request;
+        #endregion
 
+        #region Public API
         public bool IsOpen { get; private set; }
+        #endregion
 
+        #region Unity Lifecycle
         private void Awake() => _document = GetComponent<UIDocument>();
 
         private void OnEnable()
@@ -60,12 +71,20 @@ namespace Game.Level
 
         private void OnDisable()
         {
+            _endingTimer?.Pause();
+            _endingTimer = null;
+            _endingDestination = null;
+            _ending?.AddToClassList(HiddenClass);
+            _panel?.AddToClassList(HiddenClass);
+            IsOpen = false;
             Unbind();
             ReleaseTime();
         }
 
         private void OnDestroy() => ReleaseTime();
+        #endregion
 
+        #region Public API
         public void Show(LevelResult result, Movement player)
         {
             Bind();
@@ -131,7 +150,7 @@ namespace Game.Level
 
         public void NextLevel()
         {
-            if (_leaving) return;
+            if (!CanLeaveResults()) return;
             if (string.IsNullOrEmpty(_resolvedNext))
             {
                 SaveAndExit();
@@ -139,20 +158,40 @@ namespace Game.Level
             }
 
             LevelProgress.SaveContinue(_resolvedNext);
-            Leave(_resolvedNext);
+            ShowEnding(_resolvedNext);
         }
 
         public void RestartLevel()
         {
-            if (_leaving) return;
+            if (!CanLeaveResults()) return;
             Leave(SceneManager.GetActiveScene().name);
         }
 
         public void SaveAndExit()
         {
-            if (_leaving) return;
+            if (!CanLeaveResults()) return;
             LevelProgress.SaveContinue(string.IsNullOrEmpty(_resolvedNext) ? SceneManager.GetActiveScene().name : _resolvedNext);
-            Leave(_menuScene);
+            ShowEnding(_menuScene);
+        }
+        #endregion
+
+        #region Private Logic Methods
+        private bool CanLeaveResults() => IsOpen && !_leaving && _endingDestination == null;
+
+        private void ShowEnding(string scene)
+        {
+            if (_ending == null || string.IsNullOrEmpty(scene) || !Application.CanStreamedLevelBeLoaded(scene))
+            {
+                Leave(scene);
+                return;
+            }
+
+            _endingDestination = scene;
+            _eggAnimation++;
+            _panel.AddToClassList(HiddenClass);
+            _ending.RemoveFromClassList(HiddenClass);
+            _endingTimer = _ending.schedule.Execute(OnEndingElapsed)
+                .StartingIn((long)(_endingDuration * MillisecondsPerSecond));
         }
 
         private void StartLeaderboard()
@@ -254,6 +293,7 @@ namespace Game.Level
 
         private void Reveal()
         {
+            if (!CanLeaveResults()) return;
             _panel?.AddToClassList(ShownClass);
             PlayEggs();
             Cursor.lockState = CursorLockMode.None;
@@ -376,13 +416,6 @@ namespace Game.Level
             return label;
         }
 
-        private void OnNameKey(KeyDownEvent evt)
-        {
-            if (evt.keyCode != KeyCode.Return && evt.keyCode != KeyCode.KeypadEnter) return;
-            Submit();
-            evt.StopPropagation();
-        }
-
         private void Bind()
         {
             if (_panel != null || !_document || _document.rootVisualElement == null) return;
@@ -390,6 +423,7 @@ namespace Game.Level
             root.pickingMode = PickingMode.Ignore;
             _panel = root.Q("finish");
             if (_panel == null) return;
+            _ending = root.Q("ending");
             _levelName = root.Q<Label>("level-name");
             _time = root.Q<Label>("time");
             _newBest = root.Q<Label>("new-best");
@@ -425,6 +459,7 @@ namespace Game.Level
             if (_submit != null) _submit.clicked -= Submit;
             _nameField?.UnregisterCallback<KeyDownEvent>(OnNameKey, TrickleDown.TrickleDown);
             _panel = null;
+            _ending = null;
             _eggsRow = null;
             _eggSlots = null;
             _eggsCount = null;
@@ -435,5 +470,23 @@ namespace Game.Level
             _submit = null;
             _nameField = null;
         }
+        #endregion
+
+        #region Event Handlers
+        private void OnEndingElapsed()
+        {
+            string scene = _endingDestination;
+            _endingDestination = null;
+            _endingTimer = null;
+            Leave(scene);
+        }
+
+        private void OnNameKey(KeyDownEvent evt)
+        {
+            if (evt.keyCode != KeyCode.Return && evt.keyCode != KeyCode.KeypadEnter) return;
+            Submit();
+            evt.StopPropagation();
+        }
+        #endregion
     }
 }

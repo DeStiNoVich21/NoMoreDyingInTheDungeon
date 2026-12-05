@@ -63,4 +63,8 @@
             </ui:VisualElement>
         </ui:VisualElement>
     </ui:VisualElement>
+    <ui:VisualElement name="ending" class="ending hidden">
+        <ui:VisualElement class="ending__art" picking-mode="Ignore" />
+        <ui:Label name="ending-caption" class="ending__caption" picking-mode="Ignore" text="And thanks to the luck , his skills he have survived , the world still may have a chance to win" />
+    </ui:VisualElement>
 </ui:UXML>
