@@ -67,6 +67,7 @@ namespace Game.Level
 
         #region Public API
         public bool IsOpen { get; private set; }
+        public event System.Action EndingShown;
         #endregion
 
         #region Unity Lifecycle
@@ -212,6 +213,7 @@ namespace Game.Level
             _eggAnimation++;
             _panel.AddToClassList(HiddenClass);
             _ending.RemoveFromClassList(HiddenClass);
+            EndingShown?.Invoke();
             _endingSkipAction.Enable();
             _endingTimer = _ending.schedule.Execute(OnEndingElapsed)
                 .StartingIn((long)(_endingDuration * MillisecondsPerSecond));
