@@ -169,6 +169,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Game.Gameplay.Rollback.LevelSection
   _spawnPoint: {fileID: 313160144}
+  _displayName: 
+  _band: 1
 --- !u!54 &39224732
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -2332,6 +2334,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Game.Gameplay.Rollback.LevelSection
   _spawnPoint: {fileID: 1908214202}
+  _displayName: 
+  _band: 1
 --- !u!54 &1198600285
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -2976,6 +2980,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Game.Gameplay.Rollback.LevelSection
   _spawnPoint: {fileID: 270627905}
+  _displayName: 
+  _band: 1
 --- !u!54 &1587312129
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -3607,7 +3613,7 @@ Transform:
   m_GameObject: {fileID: 1738134439}
   serializedVersion: 2
   m_LocalRotation: {x: 0.3535534, y: -0.14644663, z: 0.3535534, w: 0.85355335}
-  m_LocalPosition: {x: 0, y: 2, z: 6}
+  m_LocalPosition: {x: 0, y: 1, z: -3}
   m_LocalScale: {x: 0.6, y: 0.6, z: 0.6}
   m_ConstrainProportionsScale: 0
   m_Children: []

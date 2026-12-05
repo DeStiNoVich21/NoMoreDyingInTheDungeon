@@ -35,10 +35,12 @@ namespace Game.Tests.EditMode
         {
             foreach (MonoBehaviour hazard in Object.FindObjectsByType<MonoBehaviour>(FindObjectsSortMode.None))
             {
-                if (hazard.GetType() != Gameplay("Game.Enemies.EnemyHazard") ||
+                bool projectile = hazard.GetType() == Gameplay("Game.Enemies.EnemyProjectile");
+                if ((!projectile && hazard.GetType() != Gameplay("Game.Enemies.EnemyHazard")) ||
                     GetField(hazard, "_owner") as GameObject != _enemy) continue;
-                Material material = (Material)GetField(hazard, "_material");
-                SetField(hazard, "_material", null);
+                string materialField = projectile ? "_ownedMaterial" : "_material";
+                Material material = (Material)GetField(hazard, materialField);
+                SetField(hazard, materialField, null);
                 if (material != null) Object.DestroyImmediate(material);
                 Object.DestroyImmediate(hazard.gameObject);
             }
@@ -50,6 +52,7 @@ namespace Game.Tests.EditMode
         [TestCase("Shroom", "MushroomTexture")]
         [TestCase("Crystalite", "BugShieldTexture")]
         [TestCase("Beholder", "EyeTexture")]
+        [TestCase("Skeleton Archer", "SkeletonTexture")]
         public void ModelUsesTexturedMeshAndLoopsIdle(string prefab, string texture)
         {
             Initialize(prefab);
@@ -102,9 +105,63 @@ namespace Game.Tests.EditMode
             Assert.That(_animator.GetCurrentAnimatorStateInfo(0).IsName("Idle"), Is.True);
             Assert.That((bool)_modelAnimator.GetType().GetProperty("Acting").GetValue(_modelAnimator), Is.False);
         }
+        [Test]
+        public void SkeletonAnimatesBeforeReleasingAnArrowThenReturnsToIdle()
+        {
+            Component skeleton = PrepareSkeleton();
+            Invoke(skeleton, "Tick");
+            Advance(3);
+            Assert.That(_animator.GetCurrentAnimatorStateInfo(0).IsName("Attack"), Is.True);
+            Assert.That(OwnedArrowCount(), Is.Zero);
+            SetField(skeleton, "_shootAt", Time.time);
+            LogAssert.Expect(LogType.Error, "Destroy may not be called from edit mode! Use DestroyImmediate instead.\nDestroying an object in edit mode destroys it permanently.");
+            Invoke(skeleton, "Tick");
+            Assert.That(OwnedArrowCount(), Is.EqualTo(1));
+            Advance(FinishSteps);
+            Assert.That(_animator.GetCurrentAnimatorStateInfo(0).IsName("Idle"), Is.True);
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void SkeletonCancelsPendingShotOnLostSightOrReset(bool reset)
+        {
+            Component skeleton = PrepareSkeleton();
+            Invoke(skeleton, "Tick");
+            Advance(3);
+            if (reset) Invoke(skeleton, "OnResetState");
+            else
+            {
+                Component vision = _enemy.GetComponent(Gameplay("Game.Enemies.EnemyVision"));
+                vision.GetType().GetProperty("CanSee").SetValue(vision, false);
+                Invoke(skeleton, "Tick");
+            }
+            Advance(3);
+            Assert.That(_animator.GetCurrentAnimatorStateInfo(0).IsName("Idle"), Is.True);
+            Assert.That((float)GetField(skeleton, "_shootAt"), Is.LessThan(0f));
+            Assert.That(OwnedArrowCount(), Is.Zero);
+        }
         #endregion
 
         #region Private Logic Methods
+        private Component PrepareSkeleton()
+        {
+            Initialize("Skeleton Archer");
+            Component skeleton = _enemy.GetComponent(Gameplay("Game.Enemies.SkeletonArcher"));
+            Invoke(skeleton, "Awake");
+            skeleton.GetType().BaseType.GetProperty("State").SetValue(skeleton, Enum.Parse(Gameplay("Game.Enemies.Awareness"), "Combat"));
+            Component vision = _enemy.GetComponent(Gameplay("Game.Enemies.EnemyVision"));
+            vision.GetType().GetProperty("CanSee").SetValue(vision, true);
+            vision.GetType().GetProperty("LastSeenPosition").SetValue(vision, Vector3.forward);
+            return skeleton;
+        }
+
+        private int OwnedArrowCount()
+        {
+            int count = 0;
+            foreach (MonoBehaviour item in Object.FindObjectsByType<MonoBehaviour>(FindObjectsSortMode.None))
+                if (item.GetType() == Gameplay("Game.Enemies.EnemyProjectile") && GetField(item, "_owner") as GameObject == _enemy) count++;
+            return count;
+        }
         private void Initialize(string prefab)
         {
             _enemy = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(PrefabFolder + prefab + ".prefab"), _scene);

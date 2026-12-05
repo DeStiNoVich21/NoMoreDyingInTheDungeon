@@ -1,3 +1,4 @@
+using Game.Animations;
 using Game.Combat;
 using UnityEngine;
 
@@ -5,6 +6,8 @@ namespace Game.Enemies
 {
     public sealed class SkeletonArcher : Enemy
     {
+        #region Variables & Serialized Fields
+        private const float NoPendingShot = -1f;
         [Header("Лучник")]
         [SerializeField, Min(0f), Tooltip("Ближе — отходит.")] private float _minDistance = 6f;
         [SerializeField, Min(0f), Tooltip("Дальше — подходит.")] private float _maxDistance = 14f;
@@ -16,29 +19,60 @@ namespace Game.Enemies
         [SerializeField, Tooltip("Префаб стрелы. Пусто — шарик.")] private EnemyProjectile _arrowPrefab;
         [SerializeField] private EnemyProjectileSettings _arrow = Arrow();
 
+        [Header("Анимация")]
+        [SerializeField] private ModelAnimator _animator;
+        [SerializeField, Min(0f), Tooltip("Задержка от начала SkeletonShoot до выпуска стрелы, сек.")]
+        private float _shotDelay = 0.25f;
+
         private KeepDistance _keepDistance;
         private int _shotsLeft;
         private float _nextShot;
+        private float _shootAt = NoPendingShot;
+        #endregion
 
-        protected override MovementStrategy CombatStrategy => _keepDistance;
-
+        #region Unity Lifecycle
         protected override void Awake()
         {
             base.Awake();
             _keepDistance = new KeepDistance(_minDistance, _maxDistance);
             _shotsLeft = _shotsPerVolley;
+            Debug.Assert(_animator != null, "SkeletonArcher requires its model animation reference.", this);
         }
+
+        protected override void OnDisable()
+        {
+            base.OnDisable();
+            _shootAt = NoPendingShot;
+        }
+        #endregion
+
+        #region Public API
+        #endregion
+
+        #region Private Logic Methods
+        protected override MovementStrategy CombatStrategy => _keepDistance;
 
         protected override void Tick()
         {
             if (State != Awareness.Combat || !Vision.CanSee)
             {
+                CancelShot();
                 _nextShot = Mathf.Max(_nextShot, Time.time + _aimTime);
                 return;
             }
 
+            if (_shootAt >= 0f)
+            {
+                if (Time.time < _shootAt) return;
+                _shootAt = NoPendingShot;
+                Shoot();
+                return;
+            }
+
             if (Time.time < _nextShot) return;
-            Shoot();
+            if (_animator != null) _animator.PlayAction();
+            if (_animator != null && _shotDelay > 0f) _shootAt = Time.time + _shotDelay;
+            else Shoot();
 
             if (--_shotsLeft > 0)
             {
@@ -57,10 +91,19 @@ namespace Game.Enemies
             EnemyProjectile.Spawn(_arrowPrefab, origin, direction * _arrow.Speed, _arrow, gameObject);
         }
 
+        private void CancelShot()
+        {
+            if (_shootAt < 0f) return;
+            _shootAt = NoPendingShot;
+            if (_animator != null) _animator.PlayIdle();
+        }
+
         protected override void OnResetState()
         {
             _shotsLeft = _shotsPerVolley;
             _nextShot = 0f;
+            _shootAt = NoPendingShot;
+            if (_animator != null) _animator.PlayIdle();
         }
 
         private static EnemyProjectileSettings Arrow()
@@ -72,5 +115,9 @@ namespace Game.Enemies
             settings.Color = new Color(0.92f, 0.9f, 0.8f);
             return settings;
         }
+        #endregion
+
+        #region Event Handlers
+        #endregion
     }
 }
