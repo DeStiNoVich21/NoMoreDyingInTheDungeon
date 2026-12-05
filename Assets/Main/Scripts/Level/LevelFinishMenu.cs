@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.IO;
 using Game.Core;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
 using Cursor = UnityEngine.Cursor;
@@ -15,6 +16,9 @@ namespace Game.Level
         private const string HiddenClass = "hidden";
         private const string ShownClass = "finish--shown";
         private const float MillisecondsPerSecond = 1000f;
+        private const string EndingSkipActionName = "Skip Ending";
+        private const string EndingSkipBinding = "<Keyboard>/f";
+        private const long EndingProgressIntervalMs = 16;
 
         [Header("Сцены")]
         [SerializeField, Tooltip("Следующий уровень. Пусто — следующая сцена по Build Settings.")]
@@ -33,11 +37,16 @@ namespace Game.Level
         private float _eggInterval = 0.35f;
         [SerializeField, Min(1f), Tooltip("Длительность финальной иллюстрации после выхода из результатов.")]
         private float _endingDuration = 8f;
+        [SerializeField, Min(0.1f), Tooltip("Сколько секунд удерживать F, чтобы пропустить концовку.")]
+        private float _endingSkipHoldDuration = 1.2f;
 
         private UIDocument _document;
         private VisualElement _panel;
         private VisualElement _ending;
         private IVisualElementScheduledItem _endingTimer;
+        private IVisualElementScheduledItem _endingProgressTimer;
+        private EndingHoldRing _endingSkipProgress;
+        private InputAction _endingSkipAction;
         private string _endingDestination;
         private Label _levelName, _time, _newBest, _score, _bestScore, _best, _rollbacks, _style, _boardEmpty, _status;
         private VisualElement _board, _nameRow, _eggsRow, _eggSlots;
@@ -61,19 +70,28 @@ namespace Game.Level
         #endregion
 
         #region Unity Lifecycle
-        private void Awake() => _document = GetComponent<UIDocument>();
+        private void Awake()
+        {
+            _document = GetComponent<UIDocument>();
+            string interaction = System.FormattableString.Invariant($"hold(duration={_endingSkipHoldDuration})");
+            _endingSkipAction = new InputAction(EndingSkipActionName, InputActionType.Button, EndingSkipBinding, interaction);
+        }
 
         private void OnEnable()
         {
             Bind();
             _panel?.AddToClassList(HiddenClass);
+            _endingSkipAction.started += OnEndingSkipStarted;
+            _endingSkipAction.canceled += OnEndingSkipCanceled;
+            _endingSkipAction.performed += OnEndingSkipPerformed;
         }
 
         private void OnDisable()
         {
-            _endingTimer?.Pause();
-            _endingTimer = null;
-            _endingDestination = null;
+            StopEndingControls();
+            _endingSkipAction.started -= OnEndingSkipStarted;
+            _endingSkipAction.canceled -= OnEndingSkipCanceled;
+            _endingSkipAction.performed -= OnEndingSkipPerformed;
             _ending?.AddToClassList(HiddenClass);
             _panel?.AddToClassList(HiddenClass);
             IsOpen = false;
@@ -81,7 +99,11 @@ namespace Game.Level
             ReleaseTime();
         }
 
-        private void OnDestroy() => ReleaseTime();
+        private void OnDestroy()
+        {
+            _endingSkipAction?.Dispose();
+            ReleaseTime();
+        }
         #endregion
 
         #region Public API
@@ -190,9 +212,28 @@ namespace Game.Level
             _eggAnimation++;
             _panel.AddToClassList(HiddenClass);
             _ending.RemoveFromClassList(HiddenClass);
+            _endingSkipAction.Enable();
             _endingTimer = _ending.schedule.Execute(OnEndingElapsed)
                 .StartingIn((long)(_endingDuration * MillisecondsPerSecond));
         }
+
+        private void StopEndingControls()
+        {
+            _endingDestination = null;
+            _endingTimer?.Pause();
+            _endingTimer = null;
+            _endingSkipAction.Disable();
+            ResetEndingProgress();
+        }
+
+        private void ResetEndingProgress()
+        {
+            _endingProgressTimer?.Pause();
+            _endingSkipProgress?.SetProgress(0f);
+        }
+
+        private void RefreshEndingProgress() =>
+            _endingSkipProgress?.SetProgress(_endingSkipAction.GetTimeoutCompletionPercentage());
 
         private void StartLeaderboard()
         {
@@ -424,6 +465,12 @@ namespace Game.Level
             _panel = root.Q("finish");
             if (_panel == null) return;
             _ending = root.Q("ending");
+            _endingSkipProgress = root.Q<EndingHoldRing>("ending-skip-progress");
+            if (_endingSkipProgress != null)
+            {
+                _endingProgressTimer = _endingSkipProgress.schedule.Execute(RefreshEndingProgress).Every(EndingProgressIntervalMs);
+                _endingProgressTimer.Pause();
+            }
             _levelName = root.Q<Label>("level-name");
             _time = root.Q<Label>("time");
             _newBest = root.Q<Label>("new-best");
@@ -460,6 +507,8 @@ namespace Game.Level
             _nameField?.UnregisterCallback<KeyDownEvent>(OnNameKey, TrickleDown.TrickleDown);
             _panel = null;
             _ending = null;
+            _endingSkipProgress = null;
+            _endingProgressTimer = null;
             _eggsRow = null;
             _eggSlots = null;
             _eggsCount = null;
@@ -476,9 +525,20 @@ namespace Game.Level
         private void OnEndingElapsed()
         {
             string scene = _endingDestination;
-            _endingDestination = null;
-            _endingTimer = null;
+            if (scene == null) return;
+            StopEndingControls();
             Leave(scene);
+        }
+
+        private void OnEndingSkipStarted(InputAction.CallbackContext context) => _endingProgressTimer?.Resume();
+
+        private void OnEndingSkipCanceled(InputAction.CallbackContext context) => ResetEndingProgress();
+
+        private void OnEndingSkipPerformed(InputAction.CallbackContext context)
+        {
+            if (_endingDestination == null || !Application.CanStreamedLevelBeLoaded(_menuScene)) return;
+            StopEndingControls();
+            Leave(_menuScene);
         }
 
         private void OnNameKey(KeyDownEvent evt)

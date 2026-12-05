@@ -7331,6 +7331,12 @@ PrefabInstance:
       value: 01 Move - Spawn
       objectReference: {fileID: 0}
     - target: {fileID: 3343333384237808437, guid: 76eba15e771816c4990dae5e2b636bb8, type: 3}
+      propertyPath: m_text
+      value: 'TURN AROUND
+
+        <size=65%><color=#FFFFFF>AND RUN</color></size>'
+      objectReference: {fileID: 0}
+    - target: {fileID: 3343333384237808437, guid: 76eba15e771816c4990dae5e2b636bb8, type: 3}
       propertyPath: m_fontAsset
       value: 
       objectReference: {fileID: 11400000, guid: 695bde19802604e458de63716cff09e0, type: 2}
@@ -7718,8 +7724,8 @@ Transform:
   m_GameObject: {fileID: 1156496665}
   serializedVersion: 2
   m_LocalRotation: {x: 0.58665377, y: 0.39413145, z: 0.39452374, w: 0.5872383}
-  m_LocalPosition: {x: 20.87, y: -5.63, z: -58.759888}
-  m_LocalScale: {x: 1, y: 6.118148, z: 24.10693}
+  m_LocalPosition: {x: 18.092611, y: -4.495931, z: -58.76288}
+  m_LocalScale: {x: 1, y: 6.118148, z: 18.106714}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1328085421}
