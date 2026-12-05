@@ -33,6 +33,8 @@ namespace Game.Spells
 
         public event System.Action Collected;
 
+        private int _pickups;
+
         private void Reset() => GetComponent<Collider>().isTrigger = true;
 
         private void OnTriggerEnter(Collider other)
@@ -46,13 +48,14 @@ namespace Game.Spells
             Collected?.Invoke();
 
             gameObject.SetActive(false);
-            if (_respawnTime > 0f) system.StartCoroutine(Respawn(gameObject, _respawnTime));
+            int pickup = ++_pickups;
+            if (_respawnTime > 0f) system.StartCoroutine(Respawn(pickup));
         }
 
-        private static System.Collections.IEnumerator Respawn(GameObject crystal, float delay)
+        private System.Collections.IEnumerator Respawn(int pickup)
         {
-            yield return new WaitForSeconds(delay);
-            if (crystal) crystal.SetActive(true);
+            yield return new WaitForSeconds(_respawnTime);
+            if (this && pickup == _pickups) gameObject.SetActive(true);
         }
     }
 }

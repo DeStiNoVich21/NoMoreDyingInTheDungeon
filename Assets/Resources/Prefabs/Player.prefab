@@ -1145,7 +1145,7 @@ MonoBehaviour:
     HitMask:
       serializedVersion: 2
       m_Bits: 379
-  _teleportRange: 25
+  _teleportRange: 50
   _aimCone: 14
   _standOff: 1.4
   _finisherDamage: 100
@@ -1654,6 +1654,12 @@ MonoBehaviour:
   wallLostGrace: 0.12
   wallStallSpeed: 2
   wallStallTime: 0.1
+  wallRunLookSteering: 1
+  wallRunLookDeadZone: 10
+  wallRunLookFullAngle: 45
+  wallRunClimbSpeed: 4
+  wallRunDescendSpeed: 6
+  wallRunLookResponse: 14
   wallCornerTurn: 1
   wallCornerMinAngle: 25
   wallCornerLook: 0
@@ -1668,6 +1674,10 @@ MonoBehaviour:
   wallJumpAirControlLock: 0.4
   slideHeight: 0.7
   slideRadius: 0.3
+  slideGlideFriction: 0.08
+  slideStopSpeed: 2.5
+  slideSlopeAcceleration: 1
+  slideMaxSpeed: 32
   minSlideStartSpeed: 2
 --- !u!114 &2534239238474824344
 MonoBehaviour:
