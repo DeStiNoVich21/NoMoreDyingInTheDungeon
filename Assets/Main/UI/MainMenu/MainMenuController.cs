@@ -1,5 +1,6 @@
 using System;
 using Game.Audio;
+using Game.Level;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
@@ -36,6 +37,12 @@ namespace Game.UI
         private Slider _music;
         private Slider _sfx;
         private Toggle _fullscreen;
+        private VisualElement _namePanel;
+        private TextField _nickname;
+        private TextField _settingsNickname;
+        private Label _nicknameError;
+        private Button _nicknameConfirm;
+        private Button _nicknameCancel;
         private Button _returnFocus;
         private Vector3 _cameraStart;
         private Quaternion _cameraRotation;
@@ -123,6 +130,11 @@ namespace Game.UI
         public void StartGame()
         {
             if (!Application.isPlaying || !_bound || _flight.IsRunning) return;
+            if (!PlayerName.Has)
+            {
+                ShowNamePanel();
+                return;
+            }
             if (!Application.CanStreamedLevelBeLoaded(_configuration.DestinationScene))
             {
                 ShowLoadError();
@@ -146,6 +158,7 @@ namespace Game.UI
             _returnFocus = _buttons[1];
             _menu.AddToClassList(HiddenClass);
             _settings.RemoveFromClassList(HiddenClass);
+            _settingsNickname?.SetValueWithoutNotify(PlayerName.Get());
             _master.Focus();
         }
 
@@ -159,8 +172,35 @@ namespace Game.UI
             _creditsBack.Focus();
         }
 
+        public void ShowNamePanel()
+        {
+            if (!_bound || _flight.IsRunning || _namePanel == null) return;
+            _returnFocus = _buttons[0];
+            _menu.AddToClassList(HiddenClass);
+            _namePanel.RemoveFromClassList(HiddenClass);
+            _nicknameError.AddToClassList(HiddenClass);
+            _nickname.SetValueWithoutNotify(PlayerName.Get());
+            _nickname.schedule.Execute(() => _nickname.Focus());
+        }
+
+        public void ConfirmName()
+        {
+            if (_nickname == null) return;
+            if (!PlayerName.TrySet(_nickname.value))
+            {
+                _nicknameError.text = $"Никнейм — от {PlayerName.MinLength} до {PlayerName.MaxLength} символов.";
+                _nicknameError.RemoveFromClassList(HiddenClass);
+                _nickname.Focus();
+                return;
+            }
+
+            ClosePanel();
+            StartGame();
+        }
+
         public void ClosePanel()
         {
+            _namePanel?.AddToClassList(HiddenClass);
             _settings.AddToClassList(HiddenClass);
             _credits.AddToClassList(HiddenClass);
             _menu.RemoveFromClassList(HiddenClass);
@@ -211,6 +251,12 @@ namespace Game.UI
             _music = root.Q<Slider>("music");
             _sfx = root.Q<Slider>("sfx");
             _fullscreen = root.Q<Toggle>("fullscreen");
+            _namePanel = root.Q("name-panel");
+            _nickname = root.Q<TextField>("nickname");
+            _settingsNickname = root.Q<TextField>("settings-nickname");
+            _nicknameError = root.Q<Label>("nickname-error");
+            _nicknameConfirm = root.Q<Button>("nickname-confirm");
+            _nicknameCancel = root.Q<Button>("nickname-cancel");
             root.Query<Label>(className: "localized").ForEach(label => label.text = _configuration.Get(label.name));
             _settingsBack.text = _configuration.Get("back");
             _creditsBack.text = _configuration.Get("back");
@@ -228,6 +274,15 @@ namespace Game.UI
             _buttons[3].clicked += QuitGame;
             _settingsBack.clicked += ClosePanel;
             _creditsBack.clicked += ClosePanel;
+            if (_nicknameConfirm != null) _nicknameConfirm.clicked += ConfirmName;
+            if (_nicknameCancel != null) _nicknameCancel.clicked += ClosePanel;
+            _nickname?.RegisterCallback<KeyDownEvent>(OnNicknameKey, TrickleDown.TrickleDown);
+            if (_nickname != null) _nickname.maxLength = PlayerName.MaxLength;
+            if (_settingsNickname != null)
+            {
+                _settingsNickname.maxLength = PlayerName.MaxLength;
+                _settingsNickname.RegisterValueChangedCallback(OnSettingsNicknameChanged);
+            }
             foreach (Button button in _buttons)
             {
                 button.RegisterCallback<PointerEnterEvent>(OnPointerEnter);
@@ -242,6 +297,7 @@ namespace Game.UI
             root.RegisterCallback<NavigationCancelEvent>(OnCancel);
             _settings.AddToClassList(HiddenClass);
             _credits.AddToClassList(HiddenClass);
+            _namePanel?.AddToClassList(HiddenClass);
             _menu.RemoveFromClassList(HiddenClass);
             _menu.SetEnabled(true);
             _menu.style.opacity = MaximumProgress;
@@ -262,6 +318,10 @@ namespace Game.UI
             _buttons[3].clicked -= QuitGame;
             _settingsBack.clicked -= ClosePanel;
             _creditsBack.clicked -= ClosePanel;
+            if (_nicknameConfirm != null) _nicknameConfirm.clicked -= ConfirmName;
+            if (_nicknameCancel != null) _nicknameCancel.clicked -= ClosePanel;
+            _nickname?.UnregisterCallback<KeyDownEvent>(OnNicknameKey, TrickleDown.TrickleDown);
+            _settingsNickname?.UnregisterValueChangedCallback(OnSettingsNicknameChanged);
             foreach (Button button in _buttons)
             {
                 button.UnregisterCallback<PointerEnterEvent>(OnPointerEnter);
@@ -331,9 +391,18 @@ namespace Game.UI
         private void OnMusicChanged(ChangeEvent<float> evt) => VolumeSettings.Set(VolumeSettings.Music, evt.newValue);
         private void OnSfxChanged(ChangeEvent<float> evt) => VolumeSettings.Set(VolumeSettings.Sfx, evt.newValue);
         private void OnFullscreenChanged(ChangeEvent<bool> evt) => Screen.fullScreen = evt.newValue;
+        private void OnSettingsNicknameChanged(ChangeEvent<string> evt) => PlayerName.TrySet(evt.newValue);
+
+        private void OnNicknameKey(KeyDownEvent evt)
+        {
+            if (evt.keyCode != KeyCode.Return && evt.keyCode != KeyCode.KeypadEnter) return;
+            ConfirmName();
+            evt.StopPropagation();
+        }
         private void OnCancel(NavigationCancelEvent evt)
         {
-            if (_flight.IsRunning || (_settings.ClassListContains(HiddenClass) && _credits.ClassListContains(HiddenClass))) return;
+            bool nameHidden = _namePanel == null || _namePanel.ClassListContains(HiddenClass);
+            if (_flight.IsRunning || (_settings.ClassListContains(HiddenClass) && _credits.ClassListContains(HiddenClass) && nameHidden)) return;
             ClosePanel();
             evt.StopPropagation();
         }

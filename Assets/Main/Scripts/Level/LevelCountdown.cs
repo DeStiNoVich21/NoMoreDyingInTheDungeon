@@ -92,6 +92,12 @@ namespace Game.Level
             _locked = true;
             PlayerLock.Lock(_player);
             if (_timer) _timer.Hold();
+            while (Game.UI.NicknamePrompt.IsOpen)
+            {
+                Hide();
+                yield return null;
+            }
+            PlayerLock.Lock(_player);
             if (_root != null) _root.RemoveFromClassList(HiddenClass);
             _text?.RemoveFromClassList(GoClass);
 

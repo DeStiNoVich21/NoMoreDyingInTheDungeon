@@ -14,7 +14,7 @@
 .finish--shown { opacity: 1; }
 .finish Label { margin: 0; padding: 0; color: var(--paper); }
 .finish__card {
-    width: 1040px; max-width: 92%;
+    width: 1200px; max-width: 92%;
     padding: 44px 56px 48px 56px;
     background-color: rgba(10, 6, 12, 0.97);
     border-top-width: 4px; border-top-color: var(--crimson);
@@ -59,15 +59,14 @@
 }
 .finish .stat__name { font-size: 24px; color: var(--muted); }
 .finish .stat__value { font-size: 26px; -unity-font-style: bold; }
-.board { flex-grow: 0; }
 .board__row {
     flex-direction: row; align-items: center;
     padding: 8px 0px;
     border-bottom-width: 1px; border-bottom-color: rgb(48, 32, 38);
 }
 .finish .board__place { width: 44px; font-size: 22px; color: var(--crimson); -unity-font-style: bold; }
-.finish .board__name { flex-grow: 1; font-size: 22px; overflow: hidden; text-overflow: ellipsis; }
-.finish .board__time { font-size: 22px; -unity-font-style: bold; }
+.finish .board__name { flex-grow: 1; flex-shrink: 1; font-size: 22px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.finish .board__time { width: 120px; font-size: 20px; -unity-text-align: middle-right; color: var(--muted); }
 .finish .board__empty { font-size: 22px; color: var(--muted); -unity-font-style: italic; margin-top: 18px; }
 .finish__buttons { flex-direction: row; justify-content: flex-end; margin-top: 40px; }
 .finish__button {
@@ -83,3 +82,39 @@
 .finish__button:hover, .finish__button:focus { background-color: var(--crimson); color: var(--paper); scale: 1.04 1.04; border-bottom-color: var(--crimson); }
 .finish__button:active { scale: 0.98 0.98; }
 .hidden { display: none; }
+
+.board { max-height: 380px; flex-grow: 0; }
+.finish .board__style { width: 64px; font-size: 20px; -unity-font-style: bold; -unity-text-align: middle-center; color: var(--crimson); }
+.finish .board__score { width: 96px; font-size: 22px; -unity-font-style: bold; -unity-text-align: middle-right; }
+.board__row--head { border-bottom-color: var(--crimson); padding-top: 4px; padding-bottom: 4px; }
+.finish .board__row--head Label { font-size: 14px; letter-spacing: 3px; color: var(--muted); -unity-font-style: bold; }
+.board__row--mine { background-color: rgba(205, 25, 58, 0.18); border-left-width: 4px; border-left-color: var(--crimson); padding-left: 8px; }
+.finish .board__gap { -unity-text-align: middle-center; color: var(--muted); font-size: 18px; padding: 4px 0px; }
+.finish .board__status { font-size: 18px; color: var(--muted); margin: 4px 0px 10px 0px; white-space: normal; }
+.name-row { flex-direction: row; align-items: center; margin-bottom: 10px; }
+.name-row__field { flex-grow: 1; margin: 0px 12px 0px 0px; }
+.name-row__field .unity-text-field__input { height: 48px; font-size: 22px; padding: 0px 12px; border-radius: 0; border-width: 0; border-bottom-width: 2px; border-bottom-color: var(--paper); background-color: rgba(255, 255, 255, 0.06); color: var(--paper); }
+.name-row__field:focus .unity-text-field__input { border-bottom-color: var(--crimson); }
+.name-row__button { height: 48px; min-width: 140px; margin: 0; border-width: 0; border-radius: 0; background-color: var(--paper); color: var(--ink); font-size: 20px; -unity-font-style: bold; letter-spacing: 2px; }
+.name-row__button:hover, .name-row__button:focus { background-color: var(--crimson); color: var(--paper); }
+.finish__board { flex-grow: 1.5; }
+
+.eggs { padding: 12px 0px; border-bottom-width: 1px; border-bottom-color: rgb(48, 32, 38); }
+.eggs__head { flex-direction: row; justify-content: space-between; align-items: center; }
+.finish .eggs__count { font-size: 26px; -unity-font-style: bold; color: rgb(255, 205, 70); }
+.eggs__slots { flex-direction: row; flex-wrap: wrap; margin-top: 10px; }
+.egg {
+    width: 52px; height: 52px; margin: 0px 10px 6px 0px;
+    background-image: url("project://database/Assets/Main/Models/EGG/GoldenEgg.png");
+    -unity-background-scale-mode: scale-to-fit;
+    -unity-background-image-tint-color: rgb(40, 30, 34);
+    opacity: 0.6;
+    scale: 0.8 0.8;
+    transition-property: scale, opacity, -unity-background-image-tint-color, rotate;
+    transition-duration: 0.22s;
+    transition-timing-function: ease-out-back;
+}
+.egg--filled { -unity-background-image-tint-color: rgb(255, 255, 255); opacity: 1; scale: 1 1; }
+.egg--pop { scale: 1.45 1.45; rotate: -12deg; transition-duration: 0.12s; }
+.finish .eggs__count.eggs__count--pop { scale: 1.25 1.25; }
+.eggs__count { transition-property: scale; transition-duration: 0.15s; transition-timing-function: ease-out-back; }

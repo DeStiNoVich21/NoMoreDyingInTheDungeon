@@ -7,29 +7,52 @@
             <ui:VisualElement class="finish__rule" picking-mode="Ignore" />
             <ui:VisualElement class="finish__body" picking-mode="Ignore">
                 <ui:VisualElement class="finish__stats" picking-mode="Ignore">
-                    <ui:Label class="finish__caption" text="TIME" picking-mode="Ignore" />
-                    <ui:Label name="time" class="finish__time" text="00:00.00" picking-mode="Ignore" />
+                    <ui:Label class="finish__caption" text="SCORE" picking-mode="Ignore" />
+                    <ui:Label name="score" class="finish__time" text="0" picking-mode="Ignore" />
                     <ui:Label name="new-best" class="finish__badge hidden" text="NEW BEST!" picking-mode="Ignore" />
                     <ui:VisualElement class="stat" picking-mode="Ignore">
-                        <ui:Label class="stat__name" text="Best" picking-mode="Ignore" />
-                        <ui:Label name="best" class="stat__value" text="--:--.--" picking-mode="Ignore" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="stat" picking-mode="Ignore">
-                        <ui:Label class="stat__name" text="Rollbacks" picking-mode="Ignore" />
-                        <ui:Label name="rollbacks" class="stat__value" text="0" picking-mode="Ignore" />
+                        <ui:Label class="stat__name" text="Time" picking-mode="Ignore" />
+                        <ui:Label name="time" class="stat__value" text="00:00.00" picking-mode="Ignore" />
                     </ui:VisualElement>
                     <ui:VisualElement class="stat" picking-mode="Ignore">
                         <ui:Label class="stat__name" text="Style" picking-mode="Ignore" />
                         <ui:Label name="style" class="stat__value" text="-" picking-mode="Ignore" />
                     </ui:VisualElement>
                     <ui:VisualElement class="stat" picking-mode="Ignore">
-                        <ui:Label class="stat__name" text="Style points" picking-mode="Ignore" />
-                        <ui:Label name="score" class="stat__value" text="0" picking-mode="Ignore" />
+                        <ui:Label class="stat__name" text="Best score" picking-mode="Ignore" />
+                        <ui:Label name="best-score" class="stat__value" text="-" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="stat" picking-mode="Ignore">
+                        <ui:Label class="stat__name" text="Best time" picking-mode="Ignore" />
+                        <ui:Label name="best" class="stat__value" text="--:--.--" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="stat" picking-mode="Ignore">
+                        <ui:Label class="stat__name" text="Rollbacks" picking-mode="Ignore" />
+                        <ui:Label name="rollbacks" class="stat__value" text="0" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:VisualElement name="eggs-row" class="eggs hidden" picking-mode="Ignore">
+                        <ui:VisualElement class="eggs__head" picking-mode="Ignore">
+                            <ui:Label class="stat__name" text="Golden eggs" picking-mode="Ignore" />
+                            <ui:Label name="eggs-count" class="eggs__count" text="0 / 0" picking-mode="Ignore" />
+                        </ui:VisualElement>
+                        <ui:VisualElement name="eggs" class="eggs__slots" picking-mode="Ignore" />
                     </ui:VisualElement>
                 </ui:VisualElement>
-                <ui:VisualElement class="finish__board" picking-mode="Ignore">
+                <ui:VisualElement class="finish__board">
                     <ui:Label class="finish__caption" text="LEADERBOARD" picking-mode="Ignore" />
-                    <ui:VisualElement name="leaderboard" class="board" picking-mode="Ignore" />
+                    <ui:VisualElement name="name-row" class="name-row hidden">
+                        <ui:TextField name="player-name" class="name-row__field" max-length="20" />
+                        <ui:Button name="submit" class="name-row__button" text="SUBMIT" />
+                    </ui:VisualElement>
+                    <ui:Label name="board-status" class="board__status hidden" picking-mode="Ignore" />
+                    <ui:VisualElement class="board__row board__row--head" picking-mode="Ignore">
+                        <ui:Label class="board__place" text="#" picking-mode="Ignore" />
+                        <ui:Label class="board__name" text="NAME" picking-mode="Ignore" />
+                        <ui:Label class="board__style" text="STYLE" picking-mode="Ignore" />
+                        <ui:Label class="board__time" text="TIME" picking-mode="Ignore" />
+                        <ui:Label class="board__score" text="SCORE" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:ScrollView name="leaderboard" class="board" />
                     <ui:Label name="leaderboard-empty" class="board__empty" text="No records yet" picking-mode="Ignore" />
                 </ui:VisualElement>
             </ui:VisualElement>

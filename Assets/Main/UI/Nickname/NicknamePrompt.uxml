@@ -1,0 +1,15 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="../MainMenu/MainMenu.uss" />
+    <Style src="NicknamePrompt.uss" />
+    <ui:VisualElement name="nickname-prompt" class="main-menu nickname-prompt hidden">
+        <ui:VisualElement class="modal">
+            <ui:VisualElement class="modal-card">
+                <ui:Label text="WHAT IS YOUR NAME?" class="panel-title" picking-mode="Ignore" />
+                <ui:Label text="Your nickname will be shown on the leaderboards." class="nickname-hint" picking-mode="Ignore" />
+                <ui:TextField name="nickname" max-length="20" class="nickname-field nickname-field--big" />
+                <ui:Label name="nickname-error" class="nickname-error hidden" picking-mode="Ignore" />
+                <ui:Button name="nickname-confirm" text="CONFIRM" class="back-button" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

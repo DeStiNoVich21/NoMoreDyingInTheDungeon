@@ -1,0 +1,2 @@
+.nickname-prompt .modal { background-color: rgba(4, 2, 4, 0.88); }
+.nickname-prompt .modal-card { width: 820px; }

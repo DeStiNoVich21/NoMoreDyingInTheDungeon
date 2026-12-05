@@ -71,6 +71,7 @@ namespace Game.EditorTools
 
                 var levelSection = section.AddComponent<SectionCheckpoint>();
                 SetReference(levelSection, "_spawnPoint", point);
+                section.AddComponent<Game.Level.TriggerBand>().Configure("CHECKPOINT", SectionCheckpoint.BandColor);
 
                 var service = kit.GetComponentInChildren<RollbackService>(true);
                 if (service) SetReference(service, "_sectionsRoot", sections);

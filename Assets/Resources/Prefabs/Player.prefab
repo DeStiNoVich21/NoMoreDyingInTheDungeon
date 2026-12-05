@@ -499,6 +499,7 @@ MonoBehaviour:
   _slideRoll: 6
   slideFovBoost: 15
   slideEyeDrop: 0.12
+  eyeBelowCapsuleTop: 0.25
   slideFovStartSpeed: 5
   slideFovFullSpeed: 18
   landingStrength: 0.075
@@ -1596,7 +1597,7 @@ CharacterController:
   m_Height: 2
   m_Radius: 0.5
   m_SlopeLimit: 45
-  m_StepOffset: 0.3
+  m_StepOffset: 0.5
   m_SkinWidth: 0.08
   m_MinMoveDistance: 0.001
   m_Center: {x: 0, y: 0, z: 0}
@@ -1666,7 +1667,8 @@ MonoBehaviour:
   wallJumpLockTime: 0.25
   wallJumpAirControlLock: 0.4
   slideSpeed: 9.5
-  slideHeight: 0.95
+  slideHeight: 0.7
+  slideRadius: 0.3
   slideFriction: 0.7
   slideDuration: 0.8
   minSlideStartSpeed: 2
@@ -1739,6 +1741,7 @@ MonoBehaviour:
   _maxAngleFromNormal: 55
   _maxWallTilt: 0.2
   _preferWallRun: 1
+  _wallBounce: 0
   _bounciness: 0.8
   _keepAlongWall: 1
   _upwardBoost: 2

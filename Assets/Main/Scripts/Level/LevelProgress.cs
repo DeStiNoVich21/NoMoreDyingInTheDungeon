@@ -8,17 +8,30 @@ namespace Game.Level
         public readonly float Time;
         public readonly int Rollbacks;
         public readonly string StyleRank;
-        public readonly float StylePoints;
+        public readonly string StyleLetter;
+        public readonly float AverageRank;
+        public readonly int Score;
+        public readonly int BestScore;
         public readonly float BestTime;
         public readonly bool NewBest;
+        public readonly int EggsCollected;
+        public readonly int EggsTotal;
+        public readonly int EggPoints;
 
-        public LevelResult(string scene, float time, int rollbacks, string styleRank, float stylePoints, float bestTime, bool newBest)
+        public LevelResult(string scene, float time, int rollbacks, string styleRank, string styleLetter, float averageRank,
+            int score, int bestScore, float bestTime, bool newBest, int eggsCollected = 0, int eggsTotal = 0, int eggPoints = 0)
         {
+            EggsCollected = eggsCollected;
+            EggsTotal = eggsTotal;
+            EggPoints = eggPoints;
             Scene = scene;
             Time = time;
             Rollbacks = rollbacks;
             StyleRank = styleRank;
-            StylePoints = stylePoints;
+            StyleLetter = styleLetter;
+            AverageRank = averageRank;
+            Score = score;
+            BestScore = bestScore;
             BestTime = bestTime;
             NewBest = newBest;
         }
@@ -26,13 +39,21 @@ namespace Game.Level
 
     public readonly struct LeaderboardEntry
     {
+        public readonly int Place;
         public readonly string Name;
+        public readonly int Score;
         public readonly float Time;
+        public readonly string Style;
+        public readonly bool IsMine;
 
-        public LeaderboardEntry(string name, float time)
+        public LeaderboardEntry(int place, string name, int score, float time, string style, bool isMine)
         {
+            Place = place;
             Name = name;
+            Score = score;
             Time = time;
+            Style = style;
+            IsMine = isMine;
         }
     }
 
@@ -40,6 +61,7 @@ namespace Game.Level
     {
         private const string ContinueKey = "Progress.ContinueScene";
         private const string BestPrefix = "Progress.Best.";
+        private const string ScorePrefix = "Progress.Score.";
 
         public static string ContinueScene => PlayerPrefs.GetString(ContinueKey, string.Empty);
 
@@ -57,6 +79,16 @@ namespace Game.Level
             float best = GetBestTime(scene);
             if (best > 0f && time >= best) return false;
             PlayerPrefs.SetFloat(BestPrefix + scene, time);
+            PlayerPrefs.Save();
+            return true;
+        }
+
+        public static int GetBestScore(string scene) => PlayerPrefs.GetInt(ScorePrefix + scene, 0);
+
+        public static bool SubmitScore(string scene, int score)
+        {
+            if (score <= GetBestScore(scene)) return false;
+            PlayerPrefs.SetInt(ScorePrefix + scene, score);
             PlayerPrefs.Save();
             return true;
         }

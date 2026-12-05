@@ -18,6 +18,8 @@ public class CameraEffects : MonoBehaviour
     private float _slideRoll = 6f;
     [SerializeField] private float slideFovBoost = 15f;
     [SerializeField] private float slideEyeDrop = 0.12f;
+    [SerializeField, Min(0f), Tooltip("Насколько глаза ниже верха капсулы, когда она сжата (подкат, низкий потолок), м.")]
+    private float eyeBelowCapsuleTop = 0.25f;
 
     // Скорости для настройки силы расширения FOV.
     [SerializeField] private float slideFovStartSpeed = 5f;
@@ -136,7 +138,7 @@ public class CameraEffects : MonoBehaviour
         // Опускание учитывает реальную высоту капсулы:
         // под потолком камера тоже останется низкой.
         float targetHeight = Mathf.Max(
-            0.1f,
+            Mathf.Min(_restPosition.y, movement.CapsuleTop - eyeBelowCapsuleTop),
             _restPosition.y -
             movement.HeightLoss -
             (sliding ? slideEyeDrop : 0f)

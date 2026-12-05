@@ -61,3 +61,10 @@
 .error { color: var(--paper); white-space: normal; font-size: 22px; margin-top: 20px; }
 .fade { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-color: black; opacity: 0; }
 .hidden { display: none; }
+.nickname-hint { font-size: 22px; white-space: normal; margin-bottom: 24px; color: rgb(190, 170, 172); }
+.nickname-field .unity-text-field__input { height: 52px; font-size: 24px; padding: 0px 14px; border-radius: 0; border-width: 0; border-bottom-width: 2px; border-bottom-color: var(--paper); background-color: rgba(255, 255, 255, 0.06); color: var(--paper); }
+.nickname-field:focus .unity-text-field__input { border-bottom-color: var(--crimson); }
+.modal-card .nickname-field { margin-bottom: 28px; color: var(--paper); font-size: 22px; }
+.nickname-field--big .unity-text-field__input { height: 64px; font-size: 32px; }
+.nickname-error { color: var(--crimson); font-size: 20px; margin-top: -12px; margin-bottom: 8px; white-space: normal; }
+.back-button--ghost { margin-top: 12px; background-color: rgba(0, 0, 0, 0); color: var(--paper); border-bottom-width: 2px; border-bottom-color: var(--paper); }

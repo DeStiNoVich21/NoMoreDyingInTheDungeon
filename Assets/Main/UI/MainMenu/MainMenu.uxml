@@ -33,6 +33,7 @@
                 <ui:Slider name="music" low-value="0" high-value="1" />
                 <ui:Slider name="sfx" low-value="0" high-value="1" />
                 <ui:Toggle name="fullscreen" />
+                <ui:TextField name="settings-nickname" label="НИКНЕЙМ" max-length="20" class="nickname-field" />
                 <ui:Button name="settings-back" text="НАЗАД" class="back-button" />
             </ui:VisualElement>
         </ui:VisualElement>
@@ -41,6 +42,16 @@
                 <ui:Label name="credits" text="АВТОРЫ" class="panel-title localized" picking-mode="Ignore" />
                 <ui:Label name="credits-body" class="credits-body localized" picking-mode="Ignore" />
                 <ui:Button name="credits-back" text="НАЗАД" class="back-button" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="name-panel" class="modal hidden">
+            <ui:VisualElement class="modal-card">
+                <ui:Label text="КАК ТЕБЯ ЗОВУТ?" class="panel-title" picking-mode="Ignore" />
+                <ui:Label text="Никнейм будет виден в таблицах рекордов." class="nickname-hint" picking-mode="Ignore" />
+                <ui:TextField name="nickname" max-length="20" class="nickname-field nickname-field--big" />
+                <ui:Label name="nickname-error" class="nickname-error hidden" picking-mode="Ignore" />
+                <ui:Button name="nickname-confirm" text="ГОТОВО" class="back-button" />
+                <ui:Button name="nickname-cancel" text="НАЗАД" class="back-button back-button--ghost" />
             </ui:VisualElement>
         </ui:VisualElement>
         <ui:VisualElement name="fade" class="fade" picking-mode="Ignore" />

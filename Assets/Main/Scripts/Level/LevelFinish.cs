@@ -1,3 +1,4 @@
+using Game.Core;
 using Game.Gameplay.Rollback;
 using Game.Style;
 using UnityEngine;
@@ -13,12 +14,25 @@ namespace Game.Level
         private LevelFinishMenu _menu;
         [SerializeField, Tooltip("Сервис отката для счётчика откатов. Пусто — найдётся на сцене.")]
         private RollbackService _rollback;
+        [SerializeField, Tooltip("Как считаются очки уровня: эталонное время и веса стиля и скорости.")]
+        private ScoreRules _scoring = ScoreRules.Default;
         [SerializeField, Tooltip("Вызывается, когда игрок пересёк финиш.")]
         private UnityEvent _onFinished;
+        [SerializeField, Tooltip("Бегущая лента FINISH вокруг триггера. Если на объекте нет TriggerBand, он добавится при запуске.")]
+        private bool _band = true;
+
+        public static readonly Color BandColor = new(0.2f, 1f, 0.4f, 1f);
 
         private bool _finished;
+        private Movement _player;
+        private StyleMeter _style;
+        private LevelTimer _timer;
+        private float _rankTime;
+        private float _trackedTime;
+        private int _peakRank;
 
         public bool Finished => _finished;
+        public float AverageRank => _trackedTime > 0f ? _rankTime / _trackedTime : CurrentRank();
 
         private void Reset()
         {
@@ -29,6 +43,29 @@ namespace Game.Level
             Rigidbody body = GetComponent<Rigidbody>();
             body.isKinematic = true;
             body.useGravity = false;
+        }
+
+        private void Awake()
+        {
+            if (_band && !TryGetComponent(out TriggerBand _))
+                gameObject.AddComponent<TriggerBand>().Configure("FINISH", BandColor);
+        }
+
+        private void Start()
+        {
+            _player = PlayerLock.Find(null);
+            if (!_player) return;
+            _style = _player.GetComponent<StyleMeter>();
+            _timer = _player.GetComponent<LevelTimer>();
+        }
+
+        private void Update()
+        {
+            if (_finished || !_style || !_timer || !_timer.Running || TimeManager.IsFrozen) return;
+            float delta = Time.unscaledDeltaTime;
+            _rankTime += CurrentRank() * delta;
+            _trackedTime += delta;
+            _peakRank = Mathf.Max(_peakRank, _style.Rank);
         }
 
         private void OnTriggerEnter(Collider other)
@@ -49,19 +86,31 @@ namespace Game.Level
             if (!_rollback) _rollback = FindAnyObjectByType<RollbackService>();
             int rollbacks = _rollback ? _rollback.RespawnCount : 0;
 
-            StyleMeter style = player.GetComponent<StyleMeter>();
-            string rank = style ? $"{StyleMeter.RankLetter(style.Rank)} · {style.CurrentLine}" : "-";
-            float points = style ? style.Points : 0f;
+            if (!_style) _style = player.GetComponent<StyleMeter>();
+            float average = _style ? AverageRank : 0f;
+            int maxRank = _style ? _style.MaxRank : 6;
+            int shownRank = Mathf.Clamp(Mathf.RoundToInt(average), 0, maxRank);
+            if (_style) _peakRank = Mathf.Max(_peakRank, _style.Rank);
+            string letter = StyleMeter.RankLetter(shownRank);
+            string rank = _style ? $"{letter} · {StyleMeter.RankLine(shownRank)}  (peak {StyleMeter.RankLetter(_peakRank)})" : "-";
 
+            int eggsTotal = GoldenEggs.Total;
+            int eggsCollected = GoldenEggs.Collected;
+            int eggPoints = GoldenEggs.Points;
+            int score = LevelScoring.Compute(average, maxRank, time, _scoring) + eggPoints;
             string scene = SceneManager.GetActiveScene().name;
-            float previousBest = LevelProgress.GetBestTime(scene);
-            bool newBest = LevelProgress.SubmitTime(scene, time);
-            var result = new LevelResult(scene, time, rollbacks, rank, points, newBest ? time : previousBest, newBest);
+            int previousScore = LevelProgress.GetBestScore(scene);
+            bool newBest = LevelProgress.SubmitScore(scene, score);
+            LevelProgress.SubmitTime(scene, time);
+            var result = new LevelResult(scene, time, rollbacks, rank, letter, average, score,
+                newBest ? score : previousScore, LevelProgress.GetBestTime(scene), newBest, eggsCollected, eggsTotal, eggPoints);
 
             _onFinished?.Invoke();
             if (_menu) _menu.Show(result, player);
             else PlayerLock.Lock(player);
         }
+
+        private float CurrentRank() => _style ? Mathf.Min(_style.Rank + _style.RankProgress, _style.MaxRank) : 0f;
 
         private void OnDrawGizmos()
         {

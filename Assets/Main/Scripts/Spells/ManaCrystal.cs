@@ -31,6 +31,8 @@ namespace Game.Spells
         [SerializeField, Min(0f), Tooltip("Через сколько секунд появится снова. 0 — только при откате уровня.")]
         private float _respawnTime;
 
+        public event System.Action Collected;
+
         private void Reset() => GetComponent<Collider>().isTrigger = true;
 
         private void OnTriggerEnter(Collider other)
@@ -41,6 +43,7 @@ namespace Game.Spells
             system.Mana.Add(_slots);
             if (_resetCooldowns) system.ResetCooldowns();
             EventBus.Raise(new ManaCrystalEvent(transform.position, _slots, system.Movement.IsInAir));
+            Collected?.Invoke();
 
             gameObject.SetActive(false);
             if (_respawnTime > 0f) system.StartCoroutine(Respawn(gameObject, _respawnTime));

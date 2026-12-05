@@ -25,6 +25,7 @@ public sealed class Movement : MonoBehaviour
     public Vector3 WallNormal => _wallHit.normal;
     public bool IsSliding => _slideRemaining > 0f;
     public float HeightLoss => _standingHeight - _characterController.height;
+    public float CapsuleTop => _characterController.center.y + _characterController.height * 0.5f;
     public float HorizontalSpeed => _horizontalVelocity.magnitude;
     public float DisplaySpeed => IsDashing ? Velocity.magnitude : _horizontalVelocity.magnitude;
 
@@ -135,7 +136,10 @@ public sealed class Movement : MonoBehaviour
 
     [Header("Sliding")]
     [SerializeField, Min(0.1f)] private float slideSpeed = 9.5f;
-    [SerializeField, Min(0.1f)] private float slideHeight = 0.95f;
+    [SerializeField, Min(0.1f), Tooltip("Высота капсулы в подкате, м. Не меньше двух радиусов подката.")]
+    private float slideHeight = 0.7f;
+    [SerializeField, Min(0.05f), Tooltip("Радиус капсулы в подкате, м. Стоя радиус берётся из CharacterController.")]
+    private float slideRadius = 0.3f;
     [SerializeField, Min(0f)] private float slideFriction = 0.7f;
     [SerializeField, Min(0.01f)] private float slideDuration = 0.8f;
     [SerializeField, Min(0f), Tooltip("Минимальная скорость для подката с земли, ед./с.")]
@@ -147,7 +151,14 @@ public sealed class Movement : MonoBehaviour
 
     private CharacterController _characterController;
     private float _standingHeight;
+    private float _standingRadius;
+    private float _standingStepOffset;
     private Vector3 _standingCenter;
+    private CapsuleCollider _bodyCollider;
+    private float _bodyHeight;
+    private float _bodyRadius;
+    private Vector3 _bodyCenter;
+    private readonly Collider[] _standOverlaps = new Collider[8];
 
     private Vector3 _horizontalVelocity;
     private float _verticalVelocity;
@@ -197,7 +208,15 @@ public sealed class Movement : MonoBehaviour
     {
         _characterController = GetComponent<CharacterController>();
         _standingHeight = _characterController.height;
+        _standingRadius = _characterController.radius;
+        _standingStepOffset = _characterController.stepOffset;
         _standingCenter = _characterController.center;
+        if (TryGetComponent(out _bodyCollider))
+        {
+            _bodyHeight = _bodyCollider.height;
+            _bodyRadius = _bodyCollider.radius;
+            _bodyCenter = _bodyCollider.center;
+        }
         Input = new MovementInput(jumpBufferTime);
     }
 
@@ -764,7 +783,7 @@ public sealed class Movement : MonoBehaviour
         _slideRemaining = slideDuration;
         _landingSlide = !fromGround;
 
-        SetHeight(Mathf.Clamp(slideHeight, _characterController.radius * 2f, _standingHeight));
+        SetHeight(slideHeight);
 
         if (fromGround)
             _horizontalVelocity = _horizontalVelocity.normalized * Mathf.Max(_horizontalVelocity.magnitude, slideSpeed);
@@ -1005,8 +1024,21 @@ public sealed class Movement : MonoBehaviour
     #region Height
     private void SetHeight(float height)
     {
+        height = Mathf.Min(height, _standingHeight);
+        float radius = height < _standingHeight ? Mathf.Min(_standingRadius, slideRadius) : _standingRadius;
+        height = Mathf.Max(height, radius * 2f);
+        float drop = height - _standingHeight;
+
+        _characterController.stepOffset = drop < 0f ? Mathf.Min(_standingStepOffset, height * 0.4f) : _standingStepOffset;
+        _characterController.radius = radius;
         _characterController.height = height;
-        _characterController.center = _standingCenter + Vector3.up * ((height - _standingHeight) * 0.5f);
+        _characterController.center = _standingCenter + Vector3.up * (drop * 0.5f);
+
+        if (!_bodyCollider) return;
+        float scale = _standingHeight > 0f ? height / _standingHeight : 1f;
+        _bodyCollider.height = Mathf.Max(_bodyHeight * scale, radius * 2f);
+        _bodyCollider.radius = drop < 0f ? Mathf.Min(_bodyRadius, radius) : _bodyRadius;
+        _bodyCollider.center = _bodyCenter + Vector3.up * ((_bodyCollider.height - _bodyHeight) * 0.5f);
     }
 
     /// <summary>Встаёт в полный рост, если над головой свободно.</summary>
@@ -1015,15 +1047,17 @@ public sealed class Movement : MonoBehaviour
         if (_characterController.height >= _standingHeight)
             return true;
 
-        float raise = _standingHeight - _characterController.height;
-        float radius = _characterController.radius - _characterController.skinWidth;
+        float radius = Mathf.Max(0.01f, _standingRadius - _characterController.skinWidth);
+        float lift = Mathf.Clamp(_characterController.stepOffset, _characterController.skinWidth, 0.25f);
+        Vector3 feet = transform.TransformPoint(_standingCenter) - transform.up * (_standingHeight * 0.5f);
+        Vector3 bottom = feet + transform.up * (radius + lift);
+        Vector3 top = feet + transform.up * Mathf.Max(radius + lift, _standingHeight - radius);
 
-        Vector3 top = transform.TransformPoint(_characterController.center) +
-                      Vector3.up * (_characterController.height * 0.5f - _characterController.radius);
-
-        if (Physics.SphereCast(top, radius, Vector3.up, out _, raise, Physics.DefaultRaycastLayers,
-                QueryTriggerInteraction.Ignore))
-            return false;
+        int count = Physics.OverlapCapsuleNonAlloc(bottom, top, radius, _standOverlaps, Physics.DefaultRaycastLayers,
+            QueryTriggerInteraction.Ignore);
+        for (int i = 0; i < count; i++)
+            if (!_standOverlaps[i].transform.IsChildOf(transform))
+                return false;
 
         SetHeight(_standingHeight);
         return true;

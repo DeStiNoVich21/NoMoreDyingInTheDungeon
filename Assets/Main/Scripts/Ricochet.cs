@@ -41,6 +41,8 @@ namespace Game.Gameplay
         private float _maxWallTilt = 0.2f;
         [SerializeField, Tooltip("Не отскакивать от стены, по которой можно побежать (ввод вдоль стены). Лобовые удары отскакивают всегда.")]
         private bool _preferWallRun = true;
+        [SerializeField, Tooltip("Отскок от стен при ударе. Выключено — игрок от стен не отскакивает вообще (даже с дэша).")]
+        private bool _wallBounce = false;
 
         [Header("Как отскакиваем")]
         [SerializeField, Range(0f, 1.5f), Tooltip("Доля скорости в стену, которая возвращается обратно. 1 — идеальный мяч.")]
@@ -138,6 +140,9 @@ namespace Game.Gameplay
         private void OnControllerColliderHit(ControllerColliderHit hit)
         {
             if (!enabled || _movement.Frozen || _movement.State == MovementState.WallRun)
+                return;
+
+            if (!_wallBounce)
                 return;
 
             if ((_mask.value & (1 << hit.gameObject.layer)) == 0)

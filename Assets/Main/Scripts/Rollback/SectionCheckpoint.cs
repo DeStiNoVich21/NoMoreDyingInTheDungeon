@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Game.Level;
 using UnityEngine;
 
 namespace Game.Gameplay.Rollback
@@ -12,8 +13,11 @@ namespace Game.Gameplay.Rollback
         private Transform _spawnPoint;
         [SerializeField, Tooltip("Название чекпоинта в меню паузы. Пусто — «Checkpoint N», для первой секции — «Start».")]
         private string _displayName;
+        [SerializeField, Tooltip("Бегущая лента CHECKPOINT вокруг триггера. Если на объекте нет TriggerBand, он добавится при запуске.")]
+        private bool _band = true;
 
         private RollbackService _service;
+        private TriggerBand _bandView;
         private readonly List<IResettable> _items = new();
 
         public event Action<Movement> PlayerEntered;
@@ -25,17 +29,38 @@ namespace Game.Gameplay.Rollback
         public Vector3 SpawnPosition => _spawnPoint ? _spawnPoint.position : transform.position;
         public Quaternion SpawnRotation => _spawnPoint ? _spawnPoint.rotation : transform.rotation;
 
+        public static readonly Color BandColor = new(0.2f, 0.75f, 1f, 1f);
+
+        private void Awake()
+        {
+            if (_band && !TryGetComponent(out TriggerBand _))
+                gameObject.AddComponent<TriggerBand>().Configure("CHECKPOINT", BandColor);
+        }
+
         internal void Capture(RollbackService service)
         {
+            if (_service) _service.CheckpointReached -= OnCheckpointReached;
             _service = service;
+            _service.CheckpointReached += OnCheckpointReached;
+            TryGetComponent(out _bandView);
             _items.Clear();
             foreach (MonoBehaviour component in GetComponentsInChildren<MonoBehaviour>(true))
-                if (component is IResettable resettable)
+                if (component is IResettable resettable && !SectionSaveContainer.Owns(component))
                     _items.Add(resettable);
 
             _items.Sort((first, second) => first.ResetOrder.CompareTo(second.ResetOrder));
             foreach (IResettable item in _items)
                 item.CaptureInitialState();
+        }
+
+        private void OnCheckpointReached(SectionCheckpoint active)
+        {
+            if (_bandView) _bandView.enabled = !active || Index > active.Index;
+        }
+
+        private void OnDestroy()
+        {
+            if (_service) _service.CheckpointReached -= OnCheckpointReached;
         }
 
         internal void ResetContent()

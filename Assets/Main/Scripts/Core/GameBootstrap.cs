@@ -93,6 +93,8 @@ namespace Game.Core
 
             foreach (GameObject spawned in _spawned)
                 if (spawned) spawned.SetActive(InGameplay);
+
+            Game.UI.NicknamePrompt.ShowIfNeeded();
         }
 
         private bool IsGameplayScene(Scene scene)
