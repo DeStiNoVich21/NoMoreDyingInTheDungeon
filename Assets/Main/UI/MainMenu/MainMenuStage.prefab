@@ -334,6 +334,7 @@ GameObject:
   - component: {fileID: 3404167560200547130}
   - component: {fileID: 2789601908329941230}
   - component: {fileID: 387739487402183727}
+  - component: {fileID: 3261677208016018453}
   m_Layer: 0
   m_Name: Menu UI (open UXML in UI Builder)
   m_TagString: Untagged
@@ -396,6 +397,23 @@ MonoBehaviour:
   _menuCamera: {fileID: 3174683684567552444}
   _flightTarget: {fileID: 817123066703168119}
   _windSource: {fileID: 995976567320882042}
+  _introPlayer: {fileID: 3261677208016018453}
+--- !u!328 &3261677208016018453
+VideoPlayer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4109327349171467315}
+  m_Enabled: 1
+  m_VideoClip: {fileID: 32900000, guid: b51c2d4839a6430db14686fd83c80128, type: 3}
+  m_PlaybackSpeed: 1
+  m_DataSource: 0
+  m_TimeUpdateMode: 2
+  m_PlayOnAwake: 0
+  m_WaitForFirstFrame: 1
+  m_Looping: 0
+  m_SkipOnDrop: 1
 --- !u!1 &6025038233060783050
 GameObject:
   m_ObjectHideFlags: 0

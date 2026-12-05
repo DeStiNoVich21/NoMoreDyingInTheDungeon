@@ -13,6 +13,11 @@ namespace Game.UI
         [SerializeField, Range(0f, 1f)] private float _windIdleVolume = 0.16f;
         [SerializeField, Range(0f, 1f)] private float _windFlightVolume = 0.85f;
         [SerializeField, Range(0.1f, 3f)] private float _windFlightPitch = 1.3f;
+        [Header("Intro and Loading")]
+        [SerializeField] private string _introSkipBinding = "<Keyboard>/f";
+        [SerializeField, Min(1f)] private float _introStartupTimeout = 10f;
+        [SerializeField, Min(0f)] private float _minimumLoadingTime = 0.45f;
+        [SerializeField, Min(0f)] private float _loadingDieDegreesPerSecond = 100f;
         [Header("Idle Camera Motion")]
         [SerializeField] private bool _idleMotionEnabled = true;
         [SerializeField, Range(0f, 0.03f)] private float _idlePositionAmplitude = 0.004f;
@@ -31,6 +36,8 @@ namespace Game.UI
         [SerializeField] private string _fullscreen = "ПОЛНЫЙ ЭКРАН";
         [SerializeField, TextArea(3, 10)] private string _creditsBody = "";
         [SerializeField] private string _loadError = "Не удалось загрузить сцену. Попробуйте снова.";
+        [SerializeField] private string _introSkip = "F  ·  Пропустить";
+        [SerializeField] private string _loadingText = "Loading";
         #endregion
 
         #region Unity Lifecycle
@@ -43,6 +50,10 @@ namespace Game.UI
         public float WindIdleVolume => _windIdleVolume;
         public float WindFlightVolume => _windFlightVolume;
         public float WindFlightPitch => _windFlightPitch;
+        public string IntroSkipBinding => _introSkipBinding;
+        public float IntroStartupTimeout => _introStartupTimeout;
+        public float MinimumLoadingTime => _minimumLoadingTime;
+        public float LoadingDieDegreesPerSecond => _loadingDieDegreesPerSecond;
         public bool IdleMotionEnabled => _idleMotionEnabled;
         public float IdlePositionAmplitude => _idlePositionAmplitude;
         public float IdleRotationAmplitude => _idleRotationAmplitude;
@@ -64,6 +75,8 @@ namespace Game.UI
                 "fullscreen" => _fullscreen,
                 "credits-body" => _creditsBody,
                 "load-error" => _loadError,
+                "intro-skip" => _introSkip,
+                "loading-text" => _loadingText,
                 _ => string.Empty
             };
         }

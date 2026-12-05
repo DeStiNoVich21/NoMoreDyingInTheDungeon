@@ -1,0 +1,150 @@
+[
+  [
+    {
+      "text": "A long, long time ago,",
+      "startMs": 1500,
+      "endMs": 3661,
+      "timestampMs": null,
+      "confidence": null
+    },
+    {
+      "text": "a beautiful kingdom,",
+      "startMs": 3844,
+      "endMs": 5208,
+      "timestampMs": null,
+      "confidence": null
+    },
+    {
+      "text": "whose name is now remembered only by the gods,",
+      "startMs": 5422,
+      "endMs": 8521,
+      "timestampMs": null,
+      "confidence": null
+    },
+    {
+      "text": "flourished.",
+      "startMs": 8656,
+      "endMs": 9521,
+      "timestampMs": null,
+      "confidence": null
+    }
+  ],
+  [
+    {
+      "text": "But an evil god,",
+      "startMs": 900,
+      "endMs": 2155,
+      "timestampMs": null,
+      "confidence": null
+    },
+    {
+      "text": "whose name must never be spoken,",
+      "startMs": 2259,
+      "endMs": 4405,
+      "timestampMs": null,
+      "confidence": null
+    },
+    {
+      "text": "sought to invade the realm",
+      "startMs": 4556,
+      "endMs": 6077,
+      "timestampMs": null,
+      "confidence": null
+    },
+    {
+      "text": "through a terrible ritual.",
+      "startMs": 5963,
+      "endMs": 7733,
+      "timestampMs": null,
+      "confidence": null
+    }
+  ],
+  [
+    {
+      "text": "A legendary party of adventurers",
+      "startMs": 1000,
+      "endMs": 3192,
+      "timestampMs": null,
+      "confidence": null
+    },
+    {
+      "text": "set out to stop the ritual",
+      "startMs": 3078,
+      "endMs": 4849,
+      "timestampMs": null,
+      "confidence": null
+    },
+    {
+      "text": "and save this beautiful world.",
+      "startMs": 4734,
+      "endMs": 6927,
+      "timestampMs": null,
+      "confidence": null
+    },
+    {
+      "text": "They...",
+      "startMs": 9367,
+      "endMs": 9794,
+      "timestampMs": null,
+      "confidence": null
+    },
+    {
+      "text": "failed.",
+      "startMs": 10585,
+      "endMs": 11481,
+      "timestampMs": null,
+      "confidence": null
+    },
+    {
+      "text": "And became its sacrifices.",
+      "startMs": 12442,
+      "endMs": 14634,
+      "timestampMs": null,
+      "confidence": null
+    }
+  ],
+  [
+    {
+      "text": "Only the party’s wizard,",
+      "startMs": 1100,
+      "endMs": 2792,
+      "timestampMs": null,
+      "confidence": null
+    },
+    {
+      "text": "a descendant of a great hero of old,",
+      "startMs": 2944,
+      "endMs": 5324,
+      "timestampMs": null,
+      "confidence": null
+    },
+    {
+      "text": "survived by a miracle of the gods.",
+      "startMs": 5412,
+      "endMs": 7964,
+      "timestampMs": null,
+      "confidence": null
+    },
+    {
+      "text": "Now he must escape the dungeon,",
+      "startMs": 10200,
+      "endMs": 12502,
+      "timestampMs": null,
+      "confidence": null
+    },
+    {
+      "text": "bring word of their failure...",
+      "startMs": 12606,
+      "endMs": 14299,
+      "timestampMs": null,
+      "confidence": null
+    },
+    {
+      "text": "and give the world one last chance.",
+      "startMs": 14466,
+      "endMs": 16939,
+      "timestampMs": null,
+      "confidence": null
+    }
+  ]
+]

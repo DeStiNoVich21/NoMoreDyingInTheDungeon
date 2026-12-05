@@ -82,6 +82,28 @@
 .finish__button:hover, .finish__button:focus { background-color: var(--crimson); color: var(--paper); scale: 1.04 1.04; border-bottom-color: var(--crimson); }
 .finish__button:active { scale: 0.98 0.98; }
 .hidden { display: none; }
+.ending { position: absolute; left: 0; right: 0; top: 0; bottom: 0; background-color: black; align-items: center; }
+.ending__art {
+    position: absolute; left: 0; right: 0; top: 0; bottom: 0;
+    background-image: url("Ending.png");
+    -unity-background-scale-mode: scale-to-fit;
+}
+.ending__caption {
+    position: absolute; bottom: 7%; max-width: 86%; margin: 0;
+    padding: 10px 22px; white-space: normal; -unity-text-align: middle-center;
+    color: rgb(246, 239, 227); background-color: rgba(12, 8, 12, 0.84); font-size: 38px;
+    -unity-font-definition: url("project://database/Assets/Main/Fonts/OpenSans-VariableFont_wdth,wght.ttf");
+}
+.ending__skip {
+    position: absolute; right: 4%; top: 5%; flex-direction: row; align-items: center;
+    padding: 8px 12px 8px 16px; border-radius: 6px;
+    color: rgb(246, 239, 227); background-color: rgba(12, 8, 12, 0.84);
+    -unity-font-definition: url("project://database/Assets/Main/Fonts/OpenSans-VariableFont_wdth,wght.ttf");
+}
+.ending__skip-hint { margin: 0 10px 0 0; font-size: 22px; }
+.ending__skip-key { width: 52px; height: 52px; align-items: center; justify-content: center; }
+.ending__skip-ring { position: absolute; left: 0; right: 0; top: 0; bottom: 0; }
+.ending__skip-letter { margin: 0; padding: 0; font-size: 28px; -unity-font-style: bold; }
 
 .board { max-height: 380px; flex-grow: 0; }
 .finish .board__style { width: 64px; font-size: 20px; -unity-font-style: bold; -unity-text-align: middle-center; color: var(--crimson); }

@@ -55,6 +55,14 @@
             </ui:VisualElement>
         </ui:VisualElement>
         <ui:VisualElement name="fade" class="fade" picking-mode="Ignore" />
+        <ui:VisualElement name="intro-screen" class="start-screen hidden">
+            <ui:Image name="intro-video" class="intro-video" scale-mode="ScaleToFit" picking-mode="Ignore" />
+            <ui:Label name="intro-skip" class="intro-skip localized" picking-mode="Ignore" />
+        </ui:VisualElement>
+        <ui:VisualElement name="loading-screen" class="start-screen hidden">
+            <ui:Label name="loading-text" class="loading-text localized" picking-mode="Ignore" />
+            <menu:LoadingDieElement name="loading-die" class="loading-die" picking-mode="Ignore" />
+        </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>
 
