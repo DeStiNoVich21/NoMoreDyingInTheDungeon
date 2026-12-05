@@ -1,0 +1,24 @@
+.defeat-screen {
+    justify-content: center;
+    align-items: center;
+    padding: 5%;
+}
+.defeat-title {
+    -unity-font-definition: url("project://database/Assets/Main/Fonts/UnifrakturCook/UnifrakturCook-Bold.ttf");
+    -unity-text-align: middle-center;
+    font-size: 122px;
+    color: rgb(204, 27, 37);
+    text-shadow: 0 4px 20px rgba(122, 10, 20, 0.7);
+    white-space: normal;
+}
+.defeat-message {
+    position: absolute;
+    left: 6%;
+    right: 6%;
+    bottom: 10%;
+    -unity-text-align: middle-center;
+    font-size: 28px;
+    letter-spacing: 1px;
+    color: rgb(211, 188, 180);
+    white-space: normal;
+}

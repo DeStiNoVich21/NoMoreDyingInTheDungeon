@@ -1,0 +1,18 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:menu="Game.UI">
+    <Style src="../MainMenu/MainMenu.uss" />
+    <Style src="RunRestart.uss" />
+    <ui:VisualElement class="main-menu" picking-mode="Ignore">
+        <ui:VisualElement name="defeat-screen" class="start-screen defeat-screen hidden">
+            <ui:Label text="You Died" class="defeat-title" picking-mode="Ignore" />
+            <ui:Label text="the sacrifice was made, the world is doomed" class="defeat-message" picking-mode="Ignore" />
+        </ui:VisualElement>
+        <ui:VisualElement name="intro-screen" class="start-screen hidden">
+            <ui:Image name="intro-video" class="intro-video" scale-mode="ScaleToFit" picking-mode="Ignore" />
+            <ui:Label name="intro-skip" class="intro-skip" picking-mode="Ignore" />
+        </ui:VisualElement>
+        <ui:VisualElement name="loading-screen" class="start-screen hidden">
+            <ui:Label name="loading-text" class="loading-text" picking-mode="Ignore" />
+            <menu:LoadingDieElement name="loading-die" class="loading-die" picking-mode="Ignore" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

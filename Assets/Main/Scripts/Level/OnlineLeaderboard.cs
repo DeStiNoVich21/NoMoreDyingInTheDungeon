@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 using Unity.Services.Authentication;
 using Unity.Services.Core;
@@ -43,13 +44,16 @@ namespace Game.Level
             }
         }
 
-        public static async void Fetch(string id, int take, Action<List<LeaderboardEntry>, string> done)
+        public static void Fetch(string id, int take, Action<List<LeaderboardEntry>, string> done) => FetchPage(id, 0, take, done);
+
+        public static async void FetchPage(string id, int offset, int take, Action<List<LeaderboardEntry>, string> done,
+            CancellationToken cancellation = default)
         {
             try
             {
-                await WithTimeout(Ensure());
-                var options = new GetScoresOptions { Limit = take, IncludeMetadata = true };
-                var page = await WithTimeout(LeaderboardsService.Instance.GetScoresAsync(id, options));
+                await WithTimeout(Ensure(), cancellation);
+                var options = new GetScoresOptions { Offset = offset, Limit = take, IncludeMetadata = true };
+                var page = await WithTimeout(LeaderboardsService.Instance.GetScoresAsync(id, options), cancellation);
                 var list = new List<LeaderboardEntry>(page.Results?.Count ?? 0);
                 if (page.Results != null)
                     foreach (ServiceEntry entry in page.Results) list.Add(Convert(entry));
@@ -57,26 +61,26 @@ namespace Game.Level
             }
             catch (Exception e)
             {
-                done?.Invoke(null, Report("Fetch", id, e));
+                if (!cancellation.IsCancellationRequested) done?.Invoke(null, Report("Fetch", id, e));
             }
         }
 
-        public static async void FetchMine(string id, Action<LeaderboardEntry?, string> done)
+        public static async void FetchMine(string id, Action<LeaderboardEntry?, string> done, CancellationToken cancellation = default)
         {
             try
             {
-                await WithTimeout(Ensure());
+                await WithTimeout(Ensure(), cancellation);
                 var options = new GetPlayerScoreOptions { IncludeMetadata = true };
-                ServiceEntry entry = await WithTimeout(LeaderboardsService.Instance.GetPlayerScoreAsync(id, options));
+                ServiceEntry entry = await WithTimeout(LeaderboardsService.Instance.GetPlayerScoreAsync(id, options), cancellation);
                 done?.Invoke(Convert(entry), null);
             }
             catch (LeaderboardsException e) when (e.Reason == LeaderboardsExceptionReason.EntryNotFound)
             {
-                done?.Invoke(null, null);
+                if (!cancellation.IsCancellationRequested) done?.Invoke(null, null);
             }
             catch (Exception e)
             {
-                done?.Invoke(null, Report("Fetch", id, e));
+                if (!cancellation.IsCancellationRequested) done?.Invoke(null, Report("Fetch", id, e));
             }
         }
 
@@ -148,15 +152,17 @@ namespace Game.Level
             return new LeaderboardEntry(entry.Rank + 1, DisplayName(entry.PlayerName), (int)Math.Round(entry.Score), time, style, mine);
         }
 
-        private static async Task WithTimeout(Task task)
+        private static async Task WithTimeout(Task task, CancellationToken cancellation = default)
         {
-            if (await Task.WhenAny(task, Task.Delay(TimeoutMs)) != task) throw new TimeoutException();
+            Task finished = await Task.WhenAny(task, Task.Delay(TimeoutMs, cancellation));
+            cancellation.ThrowIfCancellationRequested();
+            if (finished != task) throw new TimeoutException();
             await task;
         }
 
-        private static async Task<T> WithTimeout<T>(Task<T> task)
+        private static async Task<T> WithTimeout<T>(Task<T> task, CancellationToken cancellation = default)
         {
-            if (await Task.WhenAny(task, Task.Delay(TimeoutMs)) != task) throw new TimeoutException();
+            await WithTimeout((Task)task, cancellation);
             return await task;
         }
 

@@ -19,7 +19,11 @@
                     <menu:MenuButtonFillElement class="button-fill" bend="6" picking-mode="Ignore" />
                     <ui:Label name="credits" text="АВТОРЫ" class="button-label localized" picking-mode="Ignore" />
                 </ui:Button>
-                <ui:Button name="quit" class="menu-button menu-button--quit" tabindex="3">
+                <ui:Button name="leaderboard" class="menu-button menu-button--leaderboard" tabindex="3">
+                    <menu:MenuButtonFillElement class="button-fill" bend="6" picking-mode="Ignore" />
+                    <ui:Label text="РЕКОРДЫ" class="button-label" picking-mode="Ignore" />
+                </ui:Button>
+                <ui:Button name="quit" class="menu-button menu-button--quit" tabindex="4">
                     <menu:MenuButtonFillElement class="button-fill" bend="6" picking-mode="Ignore" />
                     <ui:Label name="quit" text="ВЫХОД" class="button-label localized" picking-mode="Ignore" />
                 </ui:Button>
@@ -42,6 +46,26 @@
                 <ui:Label name="credits" text="АВТОРЫ" class="panel-title localized" picking-mode="Ignore" />
                 <ui:Label name="credits-body" class="credits-body localized" picking-mode="Ignore" />
                 <ui:Button name="credits-back" text="НАЗАД" class="back-button" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="leaderboard-panel" class="modal hidden">
+            <ui:VisualElement class="modal-card menu-board-card">
+                <ui:Label text="РЕКОРДЫ TUTORIAL" class="panel-title menu-board-title" picking-mode="Ignore" />
+                <ui:VisualElement class="menu-board-row menu-board-header" picking-mode="Ignore">
+                    <ui:Label text="МЕСТО" class="menu-board-place" picking-mode="Ignore" />
+                    <ui:Label text="ИГРОК" class="menu-board-name" picking-mode="Ignore" />
+                    <ui:Label text="СТИЛЬ" class="menu-board-style" picking-mode="Ignore" />
+                    <ui:Label text="ВРЕМЯ" class="menu-board-time" picking-mode="Ignore" />
+                    <ui:Label text="ОЧКИ" class="menu-board-score" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:ListView name="leaderboard-list" class="menu-board-list" selection-type="None" fixed-item-height="40" tabindex="0" />
+                <ui:Label name="leaderboard-status" class="menu-board-status hidden" picking-mode="Ignore" />
+                <ui:Label name="leaderboard-mine" class="menu-board-mine" picking-mode="Ignore" />
+                <ui:VisualElement class="menu-board-actions">
+                    <ui:Button name="leaderboard-toggle" class="back-button" />
+                    <ui:Button name="leaderboard-retry" text="ПОВТОРИТЬ" class="back-button hidden" />
+                    <ui:Button name="leaderboard-back" text="НАЗАД" class="back-button" />
+                </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
         <ui:VisualElement name="name-panel" class="modal hidden">

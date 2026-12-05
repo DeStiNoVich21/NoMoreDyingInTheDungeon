@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.UIElements;
 
 namespace Game.UI
 {
@@ -38,6 +39,17 @@ namespace Game.UI
         [SerializeField] private string _loadError = "Не удалось загрузить сцену. Попробуйте снова.";
         [SerializeField] private string _introSkip = "F  ·  Пропустить";
         [SerializeField] private string _loadingText = "Loading";
+        [Header("Leaderboard")]
+        [SerializeField] private string _leaderboardScene = "Tutorial";
+        [SerializeField] private VisualTreeAsset _leaderboardRow;
+        [SerializeField] private string _boardLoading = "Загрузка результатов…";
+        [SerializeField] private string _boardEmpty = "Пока нет результатов.";
+        [SerializeField] private string _boardUnavailable = "Не удалось загрузить таблицу.";
+        [SerializeField] private string _boardNoScore = "Ваше место: завершите Tutorial, чтобы попасть в таблицу.";
+        [SerializeField] private string _boardPlaceUnavailable = "Ваше место пока недоступно.";
+        [SerializeField] private string _boardPlace = "Ваше место: #{0}   ·   {1} очков   ·   {2}";
+        [SerializeField] private string _boardExpand = "Показать больше";
+        [SerializeField] private string _boardCollapse = "Свернуть до топ-5";
         #endregion
 
         #region Unity Lifecycle
@@ -45,6 +57,8 @@ namespace Game.UI
 
         #region Public API
         public string DestinationScene => _destinationScene;
+        public string LeaderboardScene => _leaderboardScene;
+        public VisualTreeAsset LeaderboardRow => _leaderboardRow;
         public float FlightDuration => _flightDuration;
         public float FadeStart => _fadeStart;
         public float WindIdleVolume => _windIdleVolume;
@@ -77,6 +91,14 @@ namespace Game.UI
                 "load-error" => _loadError,
                 "intro-skip" => _introSkip,
                 "loading-text" => _loadingText,
+                "board-loading" => _boardLoading,
+                "board-empty" => _boardEmpty,
+                "board-unavailable" => _boardUnavailable,
+                "board-no-score" => _boardNoScore,
+                "board-place-unavailable" => _boardPlaceUnavailable,
+                "board-place" => _boardPlace,
+                "board-expand" => _boardExpand,
+                "board-collapse" => _boardCollapse,
                 _ => string.Empty
             };
         }

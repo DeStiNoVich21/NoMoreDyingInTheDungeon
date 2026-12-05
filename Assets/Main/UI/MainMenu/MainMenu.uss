@@ -37,6 +37,7 @@
 .menu-button--start { rotate: 1.5deg; }
 .menu-button--settings { rotate: -0.7deg; margin-left: 12px; }
 .menu-button--credits { rotate: -1.7deg; margin-left: 20px; }
+.menu-button--leaderboard { rotate: 0.8deg; margin-left: 16px; }
 .menu-button--quit { rotate: -2.5deg; margin-left: 30px; }
 .menu-button:hover, .menu-button:focus, .menu-button:active { background-color: rgba(0, 0, 0, 0); background-image: none; }
 .button-fill { position: absolute; right: 0; top: 0; bottom: 0; width: 100%; color: var(--paper); transform-origin: right center; scale: 0 1; transition-property: scale; transition-duration: 0.2s; transition-timing-function: ease-out-cubic; }
@@ -61,6 +62,25 @@
 .error { color: var(--paper); white-space: normal; font-size: 22px; margin-top: 20px; }
 .fade { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-color: black; opacity: 0; }
 .hidden { display: none; }
+
+.menu-board-card { width: 980px; max-width: 94%; max-height: 94%; padding: 28px; }
+.menu-board-title { font-size: 34px; margin-bottom: 16px; }
+.menu-board-list { height: 200px; flex-shrink: 1; }
+.menu-board--expanded .menu-board-list { height: 400px; }
+.menu-board-row { height: 40px; flex-direction: row; align-items: center; padding-left: 10px; padding-right: 10px; border-bottom-width: 1px; border-bottom-color: rgb(71, 48, 55); font-size: 20px; }
+.menu-board-row--mine .menu-board-row { background-color: rgb(71, 37, 43); }
+.menu-board-header { flex-shrink: 0; font-size: 16px; background-color: rgb(45, 25, 33); }
+.menu-board--expanded .menu-board-header { margin-right: 15px; }
+.menu-board-row .unity-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.menu-board-place { width: 13%; }
+.menu-board-name { width: 33%; }
+.menu-board-style { width: 20%; }
+.menu-board-time { width: 17%; }
+.menu-board-score { width: 17%; -unity-text-align: middle-right; }
+.menu-board-status { margin-top: 8px; white-space: normal; }
+.menu-board-mine { margin-top: 12px; padding: 8px 10px; background-color: rgb(55, 30, 39); font-size: 20px; white-space: normal; }
+.menu-board-actions { flex-direction: row; flex-wrap: wrap; flex-shrink: 0; justify-content: flex-end; margin-top: 8px; }
+.menu-board-actions .back-button { margin: 4px; font-size: 18px; padding: 8px 14px; }
 .start-screen { position: absolute; left: 0; right: 0; top: 0; bottom: 0; background-color: black; }
 .intro-video { position: absolute; left: 0; right: 0; top: 0; bottom: 0; }
 .intro-skip { position: absolute; right: 4%; bottom: 5%; margin: 0; padding: 8px 16px; font-size: 23px; color: var(--paper); background-color: rgba(0, 0, 0, 0.78); border-radius: 4px; }

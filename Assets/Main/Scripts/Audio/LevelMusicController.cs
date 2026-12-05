@@ -16,6 +16,7 @@ namespace Game.Audio
         private AudioClip _selectedTrack;
         private bool _savingThrowActive;
         private bool _endingShown;
+        private bool _runDefeated;
         private float _gainDb;
         private float _targetGainDb;
         #endregion
@@ -32,6 +33,7 @@ namespace Game.Audio
         private void OnEnable()
         {
             _countdown.Go += BeginLevel;
+            _rollback.RunDefeated += OnRunDefeated;
             _rollback.RunRestarted += OnRunRestarted;
             _rollback.DeathInterceptorChanged += OnDeathInterceptorChanged;
             _finishMenu.EndingShown += OnEndingShown;
@@ -45,7 +47,7 @@ namespace Game.Audio
 
         private void Update()
         {
-            if (_selectedTrack == null || _endingShown || Mathf.Approximately(_gainDb, _targetGainDb)) return;
+            if (_selectedTrack == null || _endingShown || _runDefeated || Mathf.Approximately(_gainDb, _targetGainDb)) return;
             float seconds = _savingThrowActive ? _configuration.DuckInSeconds : _configuration.DuckOutSeconds;
             float step = -_configuration.SavingThrowDuckDb * Time.unscaledDeltaTime / seconds;
             ApplyGain(Mathf.MoveTowards(_gainDb, _targetGainDb, step));
@@ -56,6 +58,7 @@ namespace Game.Audio
             if (_countdown != null) _countdown.Go -= BeginLevel;
             if (_rollback != null)
             {
+                _rollback.RunDefeated -= OnRunDefeated;
                 _rollback.RunRestarted -= OnRunRestarted;
                 _rollback.DeathInterceptorChanged -= OnDeathInterceptorChanged;
             }
@@ -68,7 +71,7 @@ namespace Game.Audio
         [ContextMenu("Music/Start Level Music")]
         public void BeginLevel()
         {
-            if (!Application.isPlaying || !isActiveAndEnabled || _endingShown || _selectedTrack != null) return;
+            if (!Application.isPlaying || !isActiveAndEnabled || _endingShown || _runDefeated || _selectedTrack != null) return;
             _selectedTrack = _configuration.ChooseTrack();
             if (_selectedTrack == null)
             {
@@ -106,8 +109,15 @@ namespace Game.Audio
             _targetGainDb = _configuration.NormalGainDb + (active ? _configuration.SavingThrowDuckDb : 0f);
         }
 
+        private void OnRunDefeated()
+        {
+            _runDefeated = true;
+            _source.Stop();
+        }
+
         private void OnRunRestarted()
         {
+            _runDefeated = false;
             if (_endingShown || _selectedTrack == null) return;
             _source.Stop();
             ResetGain();

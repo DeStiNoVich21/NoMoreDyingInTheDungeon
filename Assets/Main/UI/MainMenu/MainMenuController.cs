@@ -34,6 +34,7 @@ namespace Game.UI
         private readonly MenuFlightState _flight = new MenuFlightState();
         private VisualElement _root;
         private Button[] _buttons;
+        private MenuLeaderboardPanel _leaderboard;
         private VisualElement _menu;
         private VisualElement _settings;
         private VisualElement _credits;
@@ -232,6 +233,15 @@ namespace Game.UI
             _creditsBack.Focus();
         }
 
+        [ContextMenu("Menu/Show Leaderboard")]
+        public void ShowLeaderboard()
+        {
+            if (!_bound || _flight.IsRunning) return;
+            _returnFocus = _buttons[4];
+            _menu.AddToClassList(HiddenClass);
+            _leaderboard.Open();
+        }
+
         public void ShowNamePanel()
         {
             if (!_bound || _flight.IsRunning || _namePanel == null) return;
@@ -263,6 +273,7 @@ namespace Game.UI
             _namePanel?.AddToClassList(HiddenClass);
             _settings.AddToClassList(HiddenClass);
             _credits.AddToClassList(HiddenClass);
+            _leaderboard?.Close();
             _menu.RemoveFromClassList(HiddenClass);
             _returnFocus?.Focus();
             PlayerPrefs.Save();
@@ -312,7 +323,9 @@ namespace Game.UI
             _introScreen?.AddToClassList(HiddenClass);
             _loadingScreen?.AddToClassList(HiddenClass);
             _error = root.Q<Label>("error");
-            _buttons = new[] { root.Q<Button>("start"), root.Q<Button>("settings"), root.Q<Button>("credits"), root.Q<Button>("quit") };
+            _buttons = new[] { root.Q<Button>("start"), root.Q<Button>("settings"), root.Q<Button>("credits"), root.Q<Button>("quit"), root.Q<Button>("leaderboard") };
+            _leaderboard = new MenuLeaderboardPanel(root, _configuration);
+            _leaderboard.BackRequested += ClosePanel;
             _settingsBack = root.Q<Button>("settings-back");
             _creditsBack = root.Q<Button>("credits-back");
             _master = root.Q<Slider>("master");
@@ -340,6 +353,7 @@ namespace Game.UI
             _buttons[1].clicked += ShowSettings;
             _buttons[2].clicked += ShowCredits;
             _buttons[3].clicked += QuitGame;
+            _buttons[4].clicked += ShowLeaderboard;
             _settingsBack.clicked += ClosePanel;
             _creditsBack.clicked += ClosePanel;
             if (_nicknameConfirm != null) _nicknameConfirm.clicked += ConfirmName;
@@ -384,6 +398,10 @@ namespace Game.UI
             _buttons[1].clicked -= ShowSettings;
             _buttons[2].clicked -= ShowCredits;
             _buttons[3].clicked -= QuitGame;
+            _buttons[4].clicked -= ShowLeaderboard;
+            _leaderboard.BackRequested -= ClosePanel;
+            _leaderboard.Unbind();
+            _leaderboard = null;
             _settingsBack.clicked -= ClosePanel;
             _creditsBack.clicked -= ClosePanel;
             if (_nicknameConfirm != null) _nicknameConfirm.clicked -= ConfirmName;
@@ -571,7 +589,7 @@ namespace Game.UI
         private void OnCancel(NavigationCancelEvent evt)
         {
             bool nameHidden = _namePanel == null || _namePanel.ClassListContains(HiddenClass);
-            if (_flight.IsRunning || (_settings.ClassListContains(HiddenClass) && _credits.ClassListContains(HiddenClass) && nameHidden)) return;
+            if (_flight.IsRunning || (_settings.ClassListContains(HiddenClass) && _credits.ClassListContains(HiddenClass) && nameHidden && !_leaderboard.IsOpen)) return;
             ClosePanel();
             evt.StopPropagation();
         }
