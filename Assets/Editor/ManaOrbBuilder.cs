@@ -36,7 +36,10 @@ namespace Game.EditorTools
             try
             {
                 root.AddComponent<SphereCollider>().isTrigger = true;
-                root.AddComponent<ManaCrystal>();
+                var crystal = root.AddComponent<ManaCrystal>();
+                var crystalData = new SerializedObject(crystal);
+                crystalData.FindProperty("_respawnTime").floatValue = 5f;
+                crystalData.ApplyModifiedPropertiesWithoutUndo();
                 root.AddComponent<ResettableObject>();
                 var orb = root.AddComponent<ManaOrb>();
                 var serialized = new SerializedObject(orb);

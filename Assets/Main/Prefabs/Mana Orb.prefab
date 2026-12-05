@@ -70,7 +70,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Game.Spells.ManaCrystal
   _slots: 1
   _resetCooldowns: 1
-  _respawnTime: 0
+  _respawnTime: 5
 --- !u!114 &8548612553739625727
 MonoBehaviour:
   m_ObjectHideFlags: 0
