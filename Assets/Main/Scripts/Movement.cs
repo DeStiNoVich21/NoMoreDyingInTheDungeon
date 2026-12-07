@@ -443,7 +443,7 @@ public sealed class Movement : MonoBehaviour
         _wallRunLockTimer = Mathf.Max(0f, _wallRunLockTimer - Time.deltaTime);
         _airControlLock = Mathf.Max(0f, _airControlLock - Time.deltaTime);
         if (_grounded) _wallStalled = false;
-        if (_grounded || _wallRunLockTimer > 0f || _wallStalled)
+        if (_grounded || _sliding || _wallRunLockTimer > 0f || _wallStalled)
         {
             _wallLostTimer = 0f;
             return;
@@ -598,7 +598,7 @@ public sealed class Movement : MonoBehaviour
     /// </summary>
     public bool CanWallRunOn(Vector3 wallNormal, int layer)
     {
-        if (_grounded || _wallRunLockTimer > 0f || _wallStalled || (wallRunMask.value & (1 << layer)) == 0)
+        if (_grounded || _sliding || _wallRunLockTimer > 0f || _wallStalled || (wallRunMask.value & (1 << layer)) == 0)
             return false;
 
         return CanRunAlong(wallNormal, false, out _);
