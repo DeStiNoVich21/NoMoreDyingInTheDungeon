@@ -31,6 +31,7 @@
         </ui:VisualElement>
         <ui:VisualElement name="style" class="style" picking-mode="Ignore">
             <ui:VisualElement name="rank-head" class="style__head" picking-mode="Ignore">
+                <ui:Label name="gesture-multiplier" class="style__gesture style__gesture--hidden" text="x1.0" picking-mode="Ignore" />
                 <ui:Label name="rank-die" class="style__die style__die--hidden" />
                 <ui:VisualElement class="style__meta" picking-mode="Ignore">
                     <ui:Label name="rank-adv" class="style__adv style__adv--hidden" text="ADVANTAGE" />

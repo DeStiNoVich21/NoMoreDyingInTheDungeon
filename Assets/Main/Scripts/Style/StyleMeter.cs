@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using Game.Animations;
 using Game.Combat;
+using Game.Enemies;
 using Game.Core;
 using Game.Gameplay;
 using Game.Gameplay.Rollback;
@@ -14,7 +16,7 @@ namespace Game.Style
     /// поднимает бонус вдохновения: +1 → +2 → … , на максимуме — ещё и преимущество.
     /// Бонус прибавляется к d20 спасброска (d20 + бонус) и тратится на нём (как Inspiration в D&D).
     ///
-    /// Слушает события игры через EventBus — сам ничего не вызывает. Против фарма: повтор одного и того же
+    /// Слушает события игры через EventBus. Против фарма: повтор одного и того же
     /// действия стоит всё меньше; действия подряд складываются в комбо; в движении стиль стекает медленнее,
     /// стоя на месте — быстрее; урон по игроку роняет ранг.
     /// </summary>
@@ -78,6 +80,8 @@ namespace Game.Style
             new(StyleAction.BackwardJump, 12f),
             new(StyleAction.BackwardWallRun, 20f),
             new(StyleAction.CoinShot, 35f),
+            new(StyleAction.CombatDodge, 12f),
+            new(StyleAction.GestureJump, 5f),
         };
         [SerializeField, Min(0f), Tooltip("Каждый следующий выстрел в тот же камень даёт на столько больше (0.5 = x1.5, x2, x2.5…). Повторы тут не дешевеют.")]
         private float _coinStackBonus = 0.5f;
@@ -158,9 +162,13 @@ namespace Game.Style
         [SerializeField, Min(0f), Tooltip("Множитель стекания, если стоим на месте.")]
         private float _decayStanding = 1.75f;
 
+        [Header("Жесты")]
+        [SerializeField, Min(0f), Tooltip("Радиус живых врагов для жестов стиля, м.")]
+        private float _gestureEnemyRadius = 12f;
+        [SerializeField, InspectorName("Множитель жестов")]
+        private StyleGestureSettings _gestureSettings = new();
+
         [Header("Потери")]
-        [SerializeField, Min(0), Tooltip("Сколько рангов теряем от урона (смертельный удар не считается — там спасбросок).")]
-        private int _ranksLostOnHit = 1;
         [SerializeField, Min(0), Tooltip("Сколько рангов уходит на спасбросок. Много = вдохновение тратится целиком.")]
         private int _ranksLostOnSpend = 99;
 
@@ -183,11 +191,19 @@ namespace Game.Style
         /// <summary>Действие засчитано (то же, что идёт в EventBus).</summary>
         public event Action<StyleActionEvent> ActionScored;
         public event Action<StyleRankChangedEvent> RankChanged;
+        public event Action<int, int> GestureTierChanged;
+        public event Action GestureBroken;
+
+        public float GestureMultiplier => _gesture?.Value ?? 1f;
+        public int GestureTier => _gesture?.Tier ?? 0;
+        public StyleGesture ActiveGesture => _gesture?.ActiveGesture ?? StyleGesture.None;
 
         private readonly Dictionary<StyleAction, ActionValue> _table = new();
         private readonly Dictionary<StyleAction, float> _repeats = new();
-        private readonly List<StyleAction> _repeatKeys = new();
+        private StyleGestureMultiplier _gesture;
         private Movement _movement;
+        private ArmAnimator _arm;
+        private CharacterController _capsule;
         private HealthComponent _health;
         private float _lastActionTime = float.NegativeInfinity;
         private float _lastKillTime = float.NegativeInfinity;
@@ -204,9 +220,15 @@ namespace Game.Style
 
         private void Awake()
         {
+            _gesture = new StyleGestureMultiplier(_gestureSettings ??= new StyleGestureSettings());
             _movement = GetComponent<Movement>();
             _health = GetComponent<HealthComponent>();
+            _arm = GetComponentInChildren<ArmAnimator>(true);
+            _capsule = GetComponent<CharacterController>();
+            _previousState = _movement.State;
             foreach (ActionValue value in _values) _table[value.Action] = value;
+            _table.TryAdd(StyleAction.CombatDodge, new ActionValue(StyleAction.CombatDodge, 12f));
+            _table.TryAdd(StyleAction.GestureJump, new ActionValue(StyleAction.GestureJump, 5f));
             ResetFreshness();
         }
 
@@ -222,6 +244,7 @@ namespace Game.Style
             EventBus.Subscribe<SpellCastEvent>(OnSpellCast);
             EventBus.Subscribe<TrickshotHitEvent>(OnTrickshotHit);
             if (_health) _health.Hit += OnPlayerHit;
+            if (_movement) _movement.Dodged += OnDodge;
         }
 
         private void OnDisable()
@@ -236,11 +259,14 @@ namespace Game.Style
             EventBus.Unsubscribe<SpellCastEvent>(OnSpellCast);
             EventBus.Unsubscribe<TrickshotHitEvent>(OnTrickshotHit);
             if (_health) _health.Hit -= OnPlayerHit;
+            if (_movement) _movement.Dodged -= OnDodge;
+            _gesture.Reset();
         }
 
         private void Update()
         {
             float dt = Time.deltaTime;
+            TrackGesture(dt);
             TrackMovement(dt);
             TrackSpeed(dt);
             RecoverFreshness(dt);
@@ -260,12 +286,13 @@ namespace Game.Style
         {
             if (!IsMine(e.Hit.Attacker)) return;
 
-            Score(Airborne ? StyleAction.AirKill : StyleAction.Kill, element: e.Hit.Type);
+            bool enemyKill = e.Hit.Target && e.Hit.Target.Team == Team.Enemy;
+            Score(Airborne ? StyleAction.AirKill : StyleAction.Kill, element: e.Hit.Type, enemyKill: enemyKill);
 
             _killStreak = Time.time - _lastKillTime <= _multiKillWindow ? _killStreak + 1 : 1;
             _lastKillTime = Time.time;
             if (_killStreak >= 2)
-                Score(StyleAction.MultiKill, _killStreak switch { 2 => "DOUBLE KILL", 3 => "TRIPLE KILL", _ => "MULTIKILL x" + _killStreak }, _killStreak - 1);
+                Score(StyleAction.MultiKill, _killStreak switch { 2 => "DOUBLE KILL", 3 => "TRIPLE KILL", _ => "MULTIKILL x" + _killStreak }, _killStreak - 1, enemyKill: enemyKill);
         }
 
         private void OnRicochet(RicochetEvent e) => Score(e.Boost > 1f ? StyleAction.BoostedRicochet : StyleAction.Ricochet);
@@ -277,14 +304,15 @@ namespace Game.Style
 
         private void OnTeleport(LightningTeleportEvent e)
         {
-            if (e.Killed) Score(StyleAction.TeleportFinisher, element: DamageType.Lightning);
+            if (e.Killed) Score(StyleAction.TeleportFinisher, element: DamageType.Lightning,
+                enemyKill: e.Target && e.Target.Team == Team.Enemy);
         }
 
         private void OnStoneImpact(StoneImpactEvent e)
         {
             if (e.FallHeight < _stoneMinHeight && e.TargetsHit == 0) return;
             float scale = Mathf.Clamp(e.FallHeight / 6f, 0.5f, 2f) + e.TargetsHit * 0.5f;
-            Score(StyleAction.StoneImpact, null, scale, element: DamageType.Stone);
+            Score(StyleAction.StoneImpact, null, scale, element: DamageType.Stone, combat: e.TargetsHit > 0);
         }
 
         private void OnExplosion(ExplosionEvent e)
@@ -306,11 +334,64 @@ namespace Game.Style
             if (e.InAir) Score(StyleAction.AirCrystal);
         }
 
+        private StyleGesture HeldGesture => _arm ? _arm.HeldStyleGesture : StyleGesture.None;
+
+        private bool IsThreatened()
+        {
+            if (Enemy.HasLivingEnemyNear(transform.position, _gestureEnemyRadius)) return true;
+            if (!_capsule) return false;
+            Bounds body = _capsule.bounds;
+            return EnemyProjectile.IsThreatenedByProjectile(body.center, Mathf.Max(0.6f, body.extents.y));
+        }
+
+        private void TrackGesture(float dt)
+        {
+            StyleGesture held = HeldGesture;
+            int previous = _gesture.Tier;
+            _gesture.Tick(held, held != StyleGesture.None && IsThreatened(), dt);
+            NotifyGestureTier(previous);
+        }
+
+        private void OnDodge()
+        {
+            StyleGesture held = HeldGesture;
+            if (held != StyleGesture.Taunt && ActiveGesture != StyleGesture.Taunt) return;
+            if (!IsThreatened()) return;
+
+            int previous = _gesture.Tier;
+            _gesture.BoostDodge(held, threatened: true);
+            NotifyGestureTier(previous);
+            if (ActiveGesture == StyleGesture.Taunt && GestureMultiplier > 1f) Score(StyleAction.CombatDodge);
+        }
+
+        private void NotifyGestureTier(int previous)
+        {
+            if (previous != _gesture.Tier) GestureTierChanged?.Invoke(previous, _gesture.Tier);
+        }
+
         private void OnPlayerHit(HitInfo hit)
         {
-            // Смертельный удар не наказываем: дальше спасбросок, и ему нужен ещё целый кубик.
-            if (hit.IsLethal || _ranksLostOnHit <= 0) return;
-            SetPoints(Points - _ranksLostOnHit * _pointsPerRank);
+            bool broken = _arm && _arm.BreakStyleGesture();
+            float rankProgress = Mathf.Clamp01((Points - Rank * _pointsPerRank) / _pointsPerRank);
+            float lostRanks = Rank switch
+            {
+                0 => rankProgress * 0.3f,
+                1 => rankProgress * 0.4f,
+                2 => rankProgress * 0.5f,
+                3 => 1f,
+                4 => 1.5f,
+                5 => 2f,
+                _ => Rank + rankProgress - 2f
+            };
+
+            if (broken)
+            {
+                _gesture.Reset();
+                GestureBroken?.Invoke();
+                lostRanks += 1f;
+            }
+
+            SetPoints(Points - lostRanks * _pointsPerRank);
             Combo = 0;
         }
 
@@ -345,8 +426,12 @@ namespace Game.Style
             }
 
             // Прыжок спиной: только что оттолкнулись (с земли или со стены), летим спиной вперёд.
-            if (state == MovementState.Jumping && _previousState is not (MovementState.Jumping or MovementState.Falling) && backward)
-                Score(StyleAction.BackwardJump);
+            if (state == MovementState.Jumping && _previousState is not (MovementState.Jumping or MovementState.Falling))
+            {
+                if (backward) Score(StyleAction.BackwardJump);
+                else if (ActiveGesture == StyleGesture.Peace && GestureMultiplier > 1f && !IsThreatened())
+                    Score(StyleAction.GestureJump);
+            }
 
             TrackBackward(dt, state, backward);
 
@@ -357,7 +442,7 @@ namespace Game.Style
             }
 
             if (wallRun && _wallRunPerSecond > 0f)
-                SetPoints(Points + _wallRunPerSecond * dt);
+                AddContinuousStyle(_wallRunPerSecond * dt);
 
             _previousState = state;
         }
@@ -386,7 +471,7 @@ namespace Game.Style
                 return;
             }
 
-            SetPoints(Points + (onWall ? _backwardWallPerSecond : _backwardPerSecond) * dt);
+            AddContinuousStyle((onWall ? _backwardWallPerSecond : _backwardPerSecond) * dt);
 
             _backwardTimer += dt;
             if (_backwardTimer < _backwardSustainTime) return;
@@ -450,7 +535,7 @@ namespace Game.Style
             }
 
             float t = Mathf.InverseLerp(_speedThreshold, Mathf.Max(_speedThreshold + 0.1f, _speedFull), speed);
-            SetPoints(Points + _speedPerSecond * (1f + t) * dt);
+            AddContinuousStyle(_speedPerSecond * (1f + t) * dt);
 
             _speedTimer += dt;
             if (_speedTimer < _speedSustainTime) return;
@@ -466,7 +551,7 @@ namespace Game.Style
         /// <param name="element">Стихия действия — очки умножаются на её свежесть. Generic и прочие — без свежести.</param>
         /// <param name="ignoreRepeats">Не учитывать и не копить усталость от повтора (серия в одну цель).</param>
         public void Score(StyleAction action, string labelOverride = null, float scale = 1f, string suffix = null,
-            DamageType element = DamageType.Generic, bool ignoreRepeats = false)
+            DamageType element = DamageType.Generic, bool ignoreRepeats = false, bool combat = false, bool enemyKill = true)
         {
             if (!_table.TryGetValue(action, out ActionValue value) || value.Points <= 0f || scale <= 0f) return;
 
@@ -491,7 +576,10 @@ namespace Game.Style
             _lastActionTime = Time.time;
             float comboMultiplier = 1f + Mathf.Min((Combo - 1) * _comboStep, _comboMaxBonus);
 
-            float points = value.Points * scale * fatigue * comboMultiplier * freshMultiplier;
+            bool kill = action is StyleAction.Kill or StyleAction.AirKill or StyleAction.MultiKill or StyleAction.TeleportFinisher;
+            combat |= kill || action is StyleAction.ChainJump or StyleAction.CoinShot or StyleAction.CombatDodge;
+            float gestureMultiplier = ApplyGesture(combat, kill && enemyKill, refresh: true);
+            float points = value.Points * scale * fatigue * comboMultiplier * freshMultiplier * gestureMultiplier;
             SetPoints(Points + points);
 
             string label = (labelOverride ?? ActionLabel(action)) + suffix;
@@ -501,13 +589,21 @@ namespace Game.Style
             PushFeed(label, points);
         }
 
+        private float ApplyGesture(bool combat, bool kill, bool refresh)
+        {
+            if (ActiveGesture == StyleGesture.None) return 1f;
+            bool threatened = !(kill && ActiveGesture == StyleGesture.Taunt) && IsThreatened();
+            return _gesture.Apply(combat, kill, threatened, refresh);
+        }
+
+        private void AddContinuousStyle(float points) =>
+            SetPoints(Points + points * ApplyGesture(combat: false, kill: false, refresh: false));
+
         private void RecoverRepeats(float dt)
         {
             if (_repeats.Count == 0) return;
             float recovered = dt / _repeatRecovery;
-            _repeatKeys.Clear();
-            _repeatKeys.AddRange(_repeats.Keys);
-            foreach (StyleAction key in _repeatKeys)
+            foreach (StyleAction key in new List<StyleAction>(_repeats.Keys))
             {
                 float value = _repeats[key] - recovered;
                 if (value <= 0f) _repeats.Remove(key);
@@ -555,6 +651,7 @@ namespace Game.Style
 
         public override void OnRespawn(DeathContext context)
         {
+            _gesture.Reset();
             Combo = 0;
             _killStreak = 0;
             _wallChain = false;
@@ -563,6 +660,7 @@ namespace Game.Style
 
         public override void OnRunRestart()
         {
+            _gesture.Reset();
             Combo = 0;
             _killStreak = 0;
             _wallChain = false;
@@ -661,6 +759,8 @@ namespace Game.Style
             StyleAction.BackwardJump => "BACKFLIP",
             StyleAction.BackwardWallRun => "BACKWARD WALLRUN",
             StyleAction.CoinShot => "TRICKSHOT",
+            StyleAction.CombatDodge => "DODGE",
+            StyleAction.GestureJump => "PARKOUR",
             _ => action.ToString().ToUpperInvariant(),
         };
 
