@@ -9,14 +9,10 @@ namespace Game.Audio
         #region Variables & Serialized Fields
         private const float DecibelsPerAmplitudeDecade = 20f;
         [SerializeField] private LevelMusicConfiguration _configuration;
-        [SerializeField] private AudioSource _source;
         [SerializeField] private LevelCountdown _countdown;
         [SerializeField] private RollbackService _rollback;
-        [SerializeField] private LevelFinishMenu _finishMenu;
-        private AudioClip _selectedTrack;
+        private AudioTrack _track;
         private bool _savingThrowActive;
-        private bool _endingShown;
-        private bool _runDefeated;
         private float _gainDb;
         private float _targetGainDb;
         #endregion
@@ -24,8 +20,7 @@ namespace Game.Audio
         #region Unity Lifecycle
         private void Awake()
         {
-            bool configured = _configuration != null && _source != null && _countdown != null &&
-                _rollback != null && _finishMenu != null;
+            bool configured = _configuration != null && _countdown != null && _rollback != null;
             Debug.Assert(configured, "Level music requires its configuration and Level Kit references.", this);
             if (!configured) enabled = false;
         }
@@ -33,21 +28,16 @@ namespace Game.Audio
         private void OnEnable()
         {
             _countdown.Go += BeginLevel;
-            _rollback.RunDefeated += OnRunDefeated;
             _rollback.RunRestarted += OnRunRestarted;
             _rollback.DeathInterceptorChanged += OnDeathInterceptorChanged;
-            _finishMenu.EndingShown += OnEndingShown;
-        }
 
-        private void Start()
-        {
-            AudioManager audio = AudioManager.Instance;
-            if (_source.outputAudioMixerGroup == null) _source.outputAudioMixerGroup = audio.MusicGroup;
+            _track = AudioManager.Instance.GetChannel(AudioManager.LevelMusicChannel, false)?.ActiveTrack;
+            if (_track != null) ResetGain();
         }
 
         private void Update()
         {
-            if (_selectedTrack == null || _endingShown || _runDefeated || Mathf.Approximately(_gainDb, _targetGainDb)) return;
+            if (_track == null || Mathf.Approximately(_gainDb, _targetGainDb)) return;
             float seconds = _savingThrowActive ? _configuration.DuckInSeconds : _configuration.DuckOutSeconds;
             float step = -_configuration.SavingThrowDuckDb * Time.unscaledDeltaTime / seconds;
             ApplyGain(Mathf.MoveTowards(_gainDb, _targetGainDb, step));
@@ -58,12 +48,10 @@ namespace Game.Audio
             if (_countdown != null) _countdown.Go -= BeginLevel;
             if (_rollback != null)
             {
-                _rollback.RunDefeated -= OnRunDefeated;
                 _rollback.RunRestarted -= OnRunRestarted;
                 _rollback.DeathInterceptorChanged -= OnDeathInterceptorChanged;
             }
-            if (_finishMenu != null) _finishMenu.EndingShown -= OnEndingShown;
-            if (_source != null) _source.Stop();
+            if (_track != null) ResetGain();
         }
         #endregion
 
@@ -71,18 +59,18 @@ namespace Game.Audio
         [ContextMenu("Music/Start Level Music")]
         public void BeginLevel()
         {
-            if (!Application.isPlaying || !isActiveAndEnabled || _endingShown || _runDefeated || _selectedTrack != null) return;
-            _selectedTrack = _configuration.ChooseTrack();
-            if (_selectedTrack == null)
+            if (!Application.isPlaying || !isActiveAndEnabled || _track != null) return;
+            AudioClip clip = _configuration.ChooseTrack();
+            if (clip == null)
             {
                 Debug.LogWarning("Level music has no playable track.", this);
                 return;
             }
 
-            _source.clip = _selectedTrack;
-            _source.loop = true;
+            float volume = DbToVolume(_configuration.NormalGainDb);
+            _track = AudioManager.Instance.PlayMusic(clip, AudioManager.LevelMusicChannel,
+                startingVolume: volume, volumeCap: volume);
             ResetGain();
-            _source.Play();
         }
         #endregion
 
@@ -97,37 +85,23 @@ namespace Game.Audio
         private void ApplyGain(float gainDb)
         {
             _gainDb = gainDb;
-            _source.volume = Mathf.Pow(10f, gainDb / DecibelsPerAmplitudeDecade);
+            _track.Volume = DbToVolume(gainDb);
         }
+
+        private static float DbToVolume(float gainDb) => Mathf.Pow(10f, gainDb / DecibelsPerAmplitudeDecade);
         #endregion
 
         #region Event Handlers
         private void OnDeathInterceptorChanged(IDeathInterceptor interceptor, bool active)
         {
-            if (_endingShown || interceptor is not SavingThrow) return;
+            if (interceptor is not SavingThrow) return;
             _savingThrowActive = active;
             _targetGainDb = _configuration.NormalGainDb + (active ? _configuration.SavingThrowDuckDb : 0f);
         }
 
-        private void OnRunDefeated()
-        {
-            _runDefeated = true;
-            _source.Stop();
-        }
-
         private void OnRunRestarted()
         {
-            _runDefeated = false;
-            if (_endingShown || _selectedTrack == null) return;
-            _source.Stop();
-            ResetGain();
-            _source.Play();
-        }
-
-        private void OnEndingShown()
-        {
-            _endingShown = true;
-            _source.Stop();
+            if (_track != null) ResetGain();
         }
         #endregion
     }

@@ -112,6 +112,7 @@ namespace Game.UI
 
         private void Start()
         {
+            AudioManager.Instance.StopMusic(AudioManager.LevelMusicChannel, immediate: true);
             // AudioMixer ignores exposed-parameter changes made during Awake/OnEnable.
             ApplyVolumes();
             _buttons[0].Focus();

@@ -9,6 +9,7 @@ namespace Game.Audio
     /// <remarks>Created on first access; routes through Resources/Audio/Main.mixer when present.</remarks>
     public sealed class AudioManager : MonoBehaviour
     {
+        public const int LevelMusicChannel = 1;
         public const float TrackTransitionSpeed = 1f;
         private const string MixerPath = "Audio/Main";
 

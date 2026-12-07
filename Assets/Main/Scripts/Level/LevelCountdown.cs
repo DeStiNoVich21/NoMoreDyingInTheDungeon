@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using Game.Core;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.UIElements;
@@ -66,7 +67,10 @@ namespace Game.Level
 
         private void Start()
         {
-            if (_playOnAwake) StartCountdown();
+            if (!_playOnAwake) return;
+
+            GameBootstrap bootstrap = GameBootstrap.Instance;
+            StartCountdown(bootstrap && bootstrap.IsLevelReload);
         }
 
         private void OnDisable()
@@ -79,15 +83,26 @@ namespace Game.Level
         }
 
         [ContextMenu("Start Countdown")]
-        public void StartCountdown()
+        public void StartCountdown() => StartCountdown(skipPresentation: false);
+
+        private void StartCountdown(bool skipPresentation)
         {
             if (!isActiveAndEnabled) return;
             if (_routine != null) StopCoroutine(_routine);
             Bind();
-            _routine = StartCoroutine(Run());
+            if (skipPresentation && !Game.UI.NicknamePrompt.IsOpen)
+            {
+                _routine = null;
+                if (_locked) Release();
+                Hide();
+                SignalGo();
+                return;
+            }
+
+            _routine = StartCoroutine(Run(skipPresentation));
         }
 
-        private IEnumerator Run()
+        private IEnumerator Run(bool skipPresentation)
         {
             _locked = true;
             PlayerLock.Lock(_player);
@@ -97,22 +112,32 @@ namespace Game.Level
                 Hide();
                 yield return null;
             }
-            PlayerLock.Lock(_player);
-            if (_root != null) _root.RemoveFromClassList(HiddenClass);
-            _text?.RemoveFromClassList(GoClass);
+            if (!skipPresentation)
+            {
+                PlayerLock.Lock(_player);
+                if (_root != null) _root.RemoveFromClassList(HiddenClass);
+                _text?.RemoveFromClassList(GoClass);
 
-            for (int number = _from; number > 0; number--)
-                yield return Step(number.ToString(), _stepTime, true);
+                for (int number = _from; number > 0; number--)
+                    yield return Step(number.ToString(), _stepTime, true);
+
+                _text?.AddToClassList(GoClass);
+            }
 
             Release();
-            if (_timer) _timer.Restart();
-            _text?.AddToClassList(GoClass);
-            Go?.Invoke();
-            _onGo?.Invoke();
-            yield return Step(_goText, Mathf.Max(_goHold, 0.01f), _goHold > 0f);
+            SignalGo();
+            if (!skipPresentation)
+                yield return Step(_goText, Mathf.Max(_goHold, 0.01f), _goHold > 0f);
 
             Hide();
             _routine = null;
+        }
+
+        private void SignalGo()
+        {
+            if (_timer) _timer.Restart();
+            Go?.Invoke();
+            _onGo?.Invoke();
         }
 
         private IEnumerator Step(string text, float duration, bool fade)
