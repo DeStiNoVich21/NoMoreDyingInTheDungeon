@@ -1,8 +1,12 @@
 using System;
 using System.Collections;
+using Game.Audio;
 using Game.Core;
+using Game.Gameplay.Rollback;
+using Game.UI;
 using UnityEngine;
 using UnityEngine.Events;
+using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 
 namespace Game.Level
@@ -47,6 +51,9 @@ namespace Game.Level
         private Label _text;
         private Coroutine _routine;
         private bool _locked;
+        private bool _waitingAfterRestart;
+        private RollbackService _rollback;
+        private RestartLeaderboard _restartLeaderboard;
 
         public bool IsRunning => _routine != null;
         public event Action Go;
@@ -63,6 +70,8 @@ namespace Game.Level
         {
             Bind();
             Hide();
+            _rollback = FindAnyObjectByType<RollbackService>();
+            if (_rollback) _rollback.Respawned += OnRespawned;
         }
 
         private void Start()
@@ -70,49 +79,63 @@ namespace Game.Level
             if (!_playOnAwake) return;
 
             GameBootstrap bootstrap = GameBootstrap.Instance;
-            StartCountdown(bootstrap && bootstrap.IsLevelReload);
+            StartCountdown(afterRestart: bootstrap && bootstrap.IsLevelReload);
         }
 
         private void OnDisable()
         {
             if (_routine != null) StopCoroutine(_routine);
             _routine = null;
+            if (_rollback) _rollback.Respawned -= OnRespawned;
+            EndRestartWait();
             if (_locked) Release();
+            _restartLeaderboard = null;
             _root = null;
             _text = null;
         }
 
         [ContextMenu("Start Countdown")]
-        public void StartCountdown() => StartCountdown(skipPresentation: false);
+        public void StartCountdown() => StartCountdown(afterRestart: false);
 
-        private void StartCountdown(bool skipPresentation)
+        private void StartCountdown(bool afterRestart)
         {
             if (!isActiveAndEnabled) return;
             if (_routine != null) StopCoroutine(_routine);
+            EndRestartWait();
             Bind();
-            if (skipPresentation && !Game.UI.NicknamePrompt.IsOpen)
-            {
-                _routine = null;
-                if (_locked) Release();
-                Hide();
-                SignalGo();
-                return;
-            }
-
-            _routine = StartCoroutine(Run(skipPresentation));
+            _routine = StartCoroutine(Run(afterRestart && _restartLeaderboard != null));
         }
 
-        private IEnumerator Run(bool skipPresentation)
+        private IEnumerator Run(bool afterRestart)
         {
             _locked = true;
             PlayerLock.Lock(_player);
             if (_timer) _timer.Hold();
-            while (Game.UI.NicknamePrompt.IsOpen)
+            if (afterRestart)
+            {
+                _waitingAfterRestart = true;
+                AudioManager.SetMusicPaused(true);
+                TimeManager.Freeze();
+            }
+
+            while (NicknamePrompt.IsOpen)
             {
                 Hide();
                 yield return null;
             }
-            if (!skipPresentation)
+            if (afterRestart)
+            {
+                PlayerLock.Lock(_player);
+                _restartLeaderboard.Show(gameObject.scene.name);
+                do
+                {
+                    yield return null;
+                } while (Keyboard.current?.spaceKey.wasPressedThisFrame != true &&
+                         Gamepad.current?.buttonSouth.wasPressedThisFrame != true);
+
+                EndRestartWait();
+            }
+            else
             {
                 PlayerLock.Lock(_player);
                 if (_root != null) _root.RemoveFromClassList(HiddenClass);
@@ -126,11 +149,25 @@ namespace Game.Level
 
             Release();
             SignalGo();
-            if (!skipPresentation)
+            if (!afterRestart)
                 yield return Step(_goText, Mathf.Max(_goHold, 0.01f), _goHold > 0f);
 
             Hide();
             _routine = null;
+        }
+
+        private void OnRespawned(DeathContext context)
+        {
+            if (context.Outcome == RespawnKind.RestartRun) StartCountdown(afterRestart: true);
+        }
+
+        private void EndRestartWait()
+        {
+            if (!_waitingAfterRestart) return;
+            _waitingAfterRestart = false;
+            _restartLeaderboard?.Close();
+            TimeManager.Unfreeze();
+            AudioManager.SetMusicPaused(false);
         }
 
         private void SignalGo()
@@ -174,6 +211,8 @@ namespace Game.Level
             if (_root != null || !_document) return;
             _root = _document.rootVisualElement?.Q("countdown");
             _text = _root?.Q<Label>("countdown-text");
+            VisualElement restart = _document.rootVisualElement?.Q("restart-start");
+            if (restart != null) _restartLeaderboard = new RestartLeaderboard(restart);
         }
 
         private void Hide()

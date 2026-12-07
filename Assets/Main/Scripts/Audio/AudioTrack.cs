@@ -30,6 +30,7 @@ namespace Game.Audio
             go.transform.SetParent(parent);
             _source = go.AddComponent<AudioSource>();
             _source.playOnAwake = false;
+            _source.ignoreListenerPause = true;
             _source.clip = clip;
             _source.loop = loop;
             _source.volume = startingVolume;
