@@ -317,7 +317,9 @@ namespace Game.Level
             _age += Time.deltaTime;
             float t = Mathf.Clamp01(_age / Duration);
             _light.intensity = _intensity * (1f - t) * (1f - t);
-            if (t >= 1f) Destroy(_light);
+            if (t < 1f) return;
+            _light.enabled = false;
+            enabled = false;
         }
     }
 }

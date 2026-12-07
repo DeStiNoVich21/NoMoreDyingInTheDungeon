@@ -72,6 +72,8 @@ namespace Game.UI
 
         private HudFx _rankFx, _lineFx, _comboFx, _d20ValueFx;
         private int _shownCombo, _shownDc = -1, _shownSkulls = -1;
+        private int _shownSpeed = int.MinValue, _shownHeight = int.MinValue;
+        private int _shownMinutes = -1, _shownSeconds = -1, _shownHundredths = -1;
         private float _resultUntil;
         private bool _started;
         private static readonly string[] AccentElements = { "style", "d20", "damage-numbers", "checkpoint-toast" };
@@ -203,6 +205,8 @@ namespace Game.UI
             _shownCombo = 0;
             _shownDc = -1;
             _shownSkulls = -1;
+            _shownSpeed = _shownHeight = int.MinValue;
+            _shownMinutes = _shownSeconds = _shownHundredths = -1;
             _resultUntil = 0f;
 
             if (_health) OnHealthChanged(_health.currentHealth, false);
@@ -291,14 +295,21 @@ namespace Game.UI
             if (!_movement) return;
 
             float speed = _movement.DisplaySpeed;
-            if (_speedValue != null)
+            int speedTenths = Mathf.RoundToInt(speed * 10f);
+            if (_speedValue != null && speedTenths != _shownSpeed)
             {
+                _shownSpeed = speedTenths;
                 _speedValue.text = speed.ToString("0.0");
                 _speedValue.style.color = Color.Lerp(Color.white, new Color(1f, 0.55f, 0.15f), speed / _speedForColor);
             }
 
-            if (_heightValue != null)
-                _heightValue.text = (_movement.transform.position.y - _startHeight).ToString("0.0");
+            float height = _movement.transform.position.y - _startHeight;
+            int heightTenths = Mathf.RoundToInt(height * 10f);
+            if (_heightValue != null && heightTenths != _shownHeight)
+            {
+                _shownHeight = heightTenths;
+                _heightValue.text = height.ToString("0.0");
+            }
         }
 
         private void OnDamage(DamageEvent evt)
@@ -487,9 +498,21 @@ namespace Game.UI
             int hundredths = total % 100;
             int seconds = total / 100 % 60;
             int minutes = Mathf.Min(99, total / 6000);
-            _timerMinutes.text = minutes.ToString("00");
-            if (_timerSeconds != null) _timerSeconds.text = seconds.ToString("00");
-            if (_timerHundredths != null) _timerHundredths.text = hundredths.ToString("00");
+            if (minutes != _shownMinutes)
+            {
+                _shownMinutes = minutes;
+                _timerMinutes.text = minutes.ToString("00");
+            }
+            if (_timerSeconds != null && seconds != _shownSeconds)
+            {
+                _shownSeconds = seconds;
+                _timerSeconds.text = seconds.ToString("00");
+            }
+            if (_timerHundredths != null && hundredths != _shownHundredths)
+            {
+                _shownHundredths = hundredths;
+                _timerHundredths.text = hundredths.ToString("00");
+            }
         }
     }
 }
