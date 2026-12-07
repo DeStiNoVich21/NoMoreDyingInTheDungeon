@@ -51,8 +51,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 1, y: 1.0776455, z: 1}
-  m_Center: {x: 0, y: 0.21117721, z: 0}
+  m_Size: {x: 1.2180649, y: 1.0776455, z: 1.2144743}
+  m_Center: {x: 0.02669983, y: 0.21117721, z: -0.014668561}
 --- !u!1001 &653023117066498089
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -149,8 +149,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 1, y: 1, z: 1}
-  m_Center: {x: 0, y: 0, z: 0}
+  m_Size: {x: 2.379139, y: 1.2074316, z: 2.4408078}
+  m_Center: {x: 0, y: 0.64191675, z: -0.0028030872}
 --- !u!114 &317585102055547878
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -167,6 +167,8 @@ MonoBehaviour:
   _minBounceSpeed: 12
   _maxBounceSpeed: 22
   _horizontalMultiplier: 1.05
+  _stoneBounceSpeed: 36
+  _stoneHorizontalMultiplier: 1.1
   _animator: {fileID: 5842718426906154207}
 --- !u!54 &2045319540869314306
 Rigidbody:
