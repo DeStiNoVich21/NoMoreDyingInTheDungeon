@@ -247,7 +247,7 @@ public sealed class Movement : MonoBehaviour
 
     private void Update()
     {
-        if (Frozen) return;
+        if (Frozen || Time.deltaTime <= 0f) return;
         if (IsDashing)
         {
             DashStep();

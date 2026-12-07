@@ -53,6 +53,21 @@ public class HealthComponent : MonoBehaviour
         if (hit.Damage <= 0f || !CanBeHitBy(hit.AttackerTeam))
             return false;
 
+        if (hit.AttackerTeam == Team.Enemy && hit.ParryOrigin is Vector3 origin &&
+            TryGetComponent(out Game.Spells.Counterspell counter) && counter.TryParryAttack(hit.Attacker, origin))
+            return false;
+
+        return ApplyHit(hit);
+    }
+
+    internal bool TakeCounterspellHit(GameObject attacker, DamageType type, Vector3 point, Vector3 direction)
+    {
+        if (_team != Team.Enemy || !IsAlive || RoomDamageBlocked) return false;
+        return ApplyHit(new HitInfo(currentHealth, type, attacker, Team.Player).At(point, direction));
+    }
+
+    private bool ApplyHit(HitInfo hit)
+    {
         float previous = currentHealth;
         currentHealth = Mathf.Max(0f, previous - hit.Damage);
 

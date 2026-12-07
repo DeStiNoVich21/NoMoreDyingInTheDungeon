@@ -89,6 +89,17 @@ namespace Game.Enemies
             if (locked && ready) ShowAttackTelegraph(eye, (1f - _charge) * _chargeTime, _chargeTime);
             else ClearAttackTelegraph();
 
+            if (locked && ready && (1f - _charge) * _chargeTime <= 0.18f &&
+                Target.TryGetComponent(out Game.Spells.Counterspell counter) && counter.TryParryAttack(gameObject, eye))
+            {
+                _charge = 0f;
+                _cooldownUntil = Time.time + _cooldown;
+                SetCharging(false);
+                ClearAttackTelegraph();
+                _beam.enabled = false;
+                return;
+            }
+
             if (!locked || _charge < 1f) return;
             SetCharging(false);
             Target.TakeHit(new HitInfo(_beamDamage, DamageType.Generic, gameObject, Team.Enemy).At(point, (point - eye).normalized));

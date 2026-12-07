@@ -82,6 +82,9 @@ namespace Game.Style
             new(StyleAction.CoinShot, 35f),
             new(StyleAction.CombatDodge, 12f),
             new(StyleAction.GestureJump, 5f),
+            new(StyleAction.ArcaneParry, 75f),
+            new(StyleAction.CounterSpell, 45f),
+            new(StyleAction.CounterBoost, 30f),
         };
         [SerializeField, Min(0f), Tooltip("Каждый следующий выстрел в тот же камень даёт на столько больше (0.5 = x1.5, x2, x2.5…). Повторы тут не дешевеют.")]
         private float _coinStackBonus = 0.5f;
@@ -213,6 +216,8 @@ namespace Game.Style
         private float _backwardTimer;
         private readonly Dictionary<DamageType, float> _freshness = new();
         private readonly Dictionary<DamageType, float> _lastCast = new();
+        private DamageType _lastUsedElement;
+        private SpellSystem _spellSystem;
         private bool _wallChain;
         private bool _hasLastWall;
         private Vector3 _lastWallNormal;
@@ -223,12 +228,16 @@ namespace Game.Style
             _gesture = new StyleGestureMultiplier(_gestureSettings ??= new StyleGestureSettings());
             _movement = GetComponent<Movement>();
             _health = GetComponent<HealthComponent>();
+            _spellSystem = GetComponent<SpellSystem>();
             _arm = GetComponentInChildren<ArmAnimator>(true);
             _capsule = GetComponent<CharacterController>();
             _previousState = _movement.State;
             foreach (ActionValue value in _values) _table[value.Action] = value;
             _table.TryAdd(StyleAction.CombatDodge, new ActionValue(StyleAction.CombatDodge, 12f));
             _table.TryAdd(StyleAction.GestureJump, new ActionValue(StyleAction.GestureJump, 5f));
+            _table.TryAdd(StyleAction.ArcaneParry, new ActionValue(StyleAction.ArcaneParry, 75f));
+            _table.TryAdd(StyleAction.CounterSpell, new ActionValue(StyleAction.CounterSpell, 45f));
+            _table.TryAdd(StyleAction.CounterBoost, new ActionValue(StyleAction.CounterBoost, 30f));
             ResetFreshness();
         }
 
@@ -483,13 +492,23 @@ namespace Game.Style
 
         private void OnSpellCast(SpellCastEvent e)
         {
-            if (!e.Spell) return;
+            if (!e.Spell || !_spellSystem || Array.IndexOf(_spellSystem.Spells, e.Spell) < 0) return;
             DamageType element = e.Spell.Element;
             if (!_freshness.TryGetValue(element, out float fresh)) return;
 
             float cost = e.Mode == SpellMode.Spell ? _freshSpellCost : _freshCantripCost;
             _freshness[element] = Mathf.Max(0f, fresh - cost);
             _lastCast[element] = Time.time;
+            _lastUsedElement = element;
+        }
+
+        internal void ScoreCounterspell(StyleAction action)
+        {
+            if (action is StyleAction.CounterSpell or StyleAction.CounterBoost &&
+                _freshness.TryGetValue(_lastUsedElement, out float fresh))
+                _freshness[_lastUsedElement] = Mathf.Min(1f, fresh + 0.5f);
+
+            Score(action, ignoreRepeats: true, combat: true);
         }
 
         private void RecoverFreshness(float dt)
@@ -505,6 +524,7 @@ namespace Game.Style
         {
             foreach (DamageType element in Elements) _freshness[element] = 1f;
             _lastCast.Clear();
+            _lastUsedElement = DamageType.Generic;
         }
 
         /// <summary>Свежесть стихии 0..1 (1 — не надоела). Для HUD.</summary>
@@ -761,6 +781,9 @@ namespace Game.Style
             StyleAction.CoinShot => "TRICKSHOT",
             StyleAction.CombatDodge => "DODGE",
             StyleAction.GestureJump => "PARKOUR",
+            StyleAction.ArcaneParry => "ARCANE PARRY",
+            StyleAction.CounterSpell => "COUNTER-SPELL",
+            StyleAction.CounterBoost => "COUNTER-BOOST",
             _ => action.ToString().ToUpperInvariant(),
         };
 

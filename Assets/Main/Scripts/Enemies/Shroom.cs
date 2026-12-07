@@ -42,7 +42,7 @@ namespace Game.Enemies
             if (Vector3.Distance(transform.position, Vision.TargetPoint) > _triggerDistance) return;
 
             if (_animator != null) _animator.PlayAction();
-            EnemyHazard.Spawn(transform.position + Vector3.up * 0.6f, _spores, gameObject);
+            EnemyHazard.Spawn(transform.position + Vector3.up * 0.6f, _spores, gameObject, parryable: true);
             _nextSpores = Time.time + _sporeInterval;
         }
 

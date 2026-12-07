@@ -1267,6 +1267,7 @@ GameObject:
   - component: {fileID: 3988725074978737514}
   - component: {fileID: 8323814417563519273}
   - component: {fileID: 3540671944347885620}
+  - component: {fileID: 8902187456097015163}
   m_Layer: 0
   m_Name: Player
   m_TagString: Untagged
@@ -1952,6 +1953,12 @@ MonoBehaviour:
     Points: 12
   - Action: 18
     Points: 5
+  - Action: 19
+    Points: 75
+  - Action: 20
+    Points: 45
+  - Action: 21
+    Points: 30
   _coinStackBonus: 0.5
   _wallRunPerSecond: 4
   _newWallAngle: 35
@@ -2124,6 +2131,37 @@ MonoBehaviour:
   _noiseScale: 9
   _edgeWidth: 0.07
   _edgeIntensity: 5
+--- !u!114 &8902187456097015163
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7938759819557112726}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 44e121c91fae4d558de17ad392dae58a, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Spells.Counterspell
+  _window: 0.16
+  _missCooldown: 1.1
+  _successCooldown: 0.2
+  _hitStop: 0.25
+  _reach: 2.4
+  _aimDot: 0.45
+  _aimMask:
+    serializedVersion: 2
+    m_Bits: 891
+  _ownProjectileSpeed: 2
+  _ownProjectileDamage: 1.5
+  _playerBoost: 13
+  _fireballPlayerBoost: 55
+  _reflectedSpeed: 50
+  _successSound: {fileID: 11400000, guid: a78ee92cc16d4268ae7726387739af2e, type: 2}
+  _armCamera: {fileID: 2228115484123221284}
+  _circlePrefab: {fileID: 2523860421023428825, guid: 048e4d94e6aa5b445ab79b2516fe7271, type: 3}
+  _circleColor: {r: 0.14, g: 0.53, b: 1, a: 1}
+  _circleSize: 0.25
 --- !u!1 &8115843115259022280
 GameObject:
   m_ObjectHideFlags: 0

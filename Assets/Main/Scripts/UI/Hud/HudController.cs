@@ -1,6 +1,7 @@
 using Game.Combat;
 using Game.Core;
 using Game.Gameplay.Rollback;
+using Game.Level;
 using Game.Spells;
 using Game.Style;
 using UnityEngine;
@@ -38,8 +39,11 @@ namespace Game.UI
         private StyleMeter _style;
         private SavingThrow _save;
         private LevelTimer _timer;
+        private LevelFinish _finish;
         private Movement _movement;
         private SpellSystem _spells;
+        private Counterspell _counterspell;
+        private VisualElement _counterspellFlash;
         private float _startHeight;
 
         private VisualElement _root;
@@ -49,6 +53,8 @@ namespace Game.UI
         private SkullRowElement _skulls;
         private Label _timerMinutes, _timerSeconds, _timerHundredths;
         private Label _speedValue, _heightValue;
+        private Label _scoreValue;
+        private int _shownScore = -1;
         private Label _rankDie, _rankLine, _rankAdvantage, _rankInspiration;
         private Label _gestureMultiplier;
         private HudFx _gestureFx;
@@ -81,6 +87,7 @@ namespace Game.UI
             _timer = GetComponentInParent<LevelTimer>();
             _movement = GetComponentInParent<Movement>();
             _spells = GetComponentInParent<SpellSystem>();
+            _counterspell = GetComponentInParent<Counterspell>();
             if (_movement) _startHeight = _movement.transform.position.y;
             _camera = _health ? _health.GetComponentInChildren<Camera>() : null;
         }
@@ -162,12 +169,16 @@ namespace Game.UI
             _d20Value = _root.Q<Label>("d20-value");
             _hearts = _root.Q<HeartRowElement>("hearts");
             _skulls = _root.Q<SkullRowElement>("skulls");
+            _scoreValue = _root.Q<Label>("run-score-value");
+            _shownScore = -1;
+            if (!_finish) _finish = FindFirstObjectByType<LevelFinish>();
             _timerMinutes = _root.Q<Label>("timer-min");
             _timerSeconds = _root.Q<Label>("timer-sec");
             _timerHundredths = _root.Q<Label>("timer-cs");
             _speedValue = _root.Q<Label>("speed-value");
             _heightValue = _root.Q<Label>("height-value");
             _rankDie = _root.Q<Label>("rank-die");
+            _counterspellFlash = _root.Q("counterspell-flash");
             _gestureMultiplier = _root.Q<Label>("gesture-multiplier");
             _gestureFx = _gestureMultiplier != null ? new HudFx(_gestureMultiplier) : null;
             _displayedGestureValue = -1;
@@ -204,11 +215,15 @@ namespace Game.UI
             SetCombo(0, false);
             RefreshSave(false);
             RefreshTimer();
+            RefreshScore();
         }
 
         private void Update()
         {
             if (_root == null) return;
+
+            if (_counterspellFlash != null)
+                _counterspellFlash.style.opacity = _counterspell ? _counterspell.FlashOpacity : 0f;
 
             if (_mana) _manaBar?.SetMana(_mana.Slots, _mana.MaxSlots, _mana.RegenProgress, false);
 
@@ -223,8 +238,18 @@ namespace Game.UI
 
             RefreshSave(true);
             RefreshTimer();
+            RefreshScore();
             RefreshMeters();
             RefreshCrosshair();
+        }
+
+        private void RefreshScore()
+        {
+            if (_scoreValue == null) return;
+            int score = _finish ? _finish.CurrentScore : GoldenEggs.Points;
+            if (score == _shownScore) return;
+            _shownScore = score;
+            _scoreValue.text = score.ToString("N0");
         }
 
         private void RefreshCrosshair()

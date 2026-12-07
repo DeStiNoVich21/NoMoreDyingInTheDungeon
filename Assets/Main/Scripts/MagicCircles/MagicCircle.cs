@@ -41,6 +41,7 @@ public class MagicCircle : SerializedMonoBehaviour
     private MeshBuilder builder;
     private Color? _tint;
     internal float PlaybackSpeed { get; set; } = 1f;
+    internal bool UseUnscaledTime { get; set; }
     
     public UnityEvent OnPlay,OnEnd;
     public UnityEvent<float> OnTick,OnTickUnnormalized;
@@ -111,7 +112,7 @@ public class MagicCircle : SerializedMonoBehaviour
     private void Update()
     {
         if (!playing || !Application.isPlaying) return;
-        Tick(Time.deltaTime * PlaybackSpeed);
+        Tick((UseUnscaledTime ? Time.unscaledDeltaTime : Time.deltaTime) * PlaybackSpeed);
     }
 
     private void Tick(float delta)

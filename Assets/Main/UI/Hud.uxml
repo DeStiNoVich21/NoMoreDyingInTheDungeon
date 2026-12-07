@@ -10,6 +10,10 @@
             <ui:VisualElement class="vitals__rows" picking-mode="Ignore">
                 <hud:HeartRowElement name="hearts" />
                 <hud:SkullRowElement name="skulls" />
+                <ui:VisualElement class="run-score" picking-mode="Ignore">
+                    <ui:Label class="run-score__label" text="SCORE" picking-mode="Ignore" />
+                    <ui:Label class="run-score__value" name="run-score-value" text="0" picking-mode="Ignore" />
+                </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
         <ui:VisualElement name="timer" class="timer" picking-mode="Ignore">
@@ -51,5 +55,6 @@
                 <ui:VisualElement class="toast__rule" picking-mode="Ignore" />
             </ui:VisualElement>
         </ui:VisualElement>
+        <ui:VisualElement name="counterspell-flash" class="hud-counterspell-flash" picking-mode="Ignore" />
     </ui:VisualElement>
 </ui:UXML>

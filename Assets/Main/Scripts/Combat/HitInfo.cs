@@ -19,6 +19,7 @@ namespace Game.Combat
         public Vector3 Point;
         /// <summary>Normalized direction the hit travels (attacker → target); zero when unknown.</summary>
         public Vector3 Direction;
+        public Vector3? ParryOrigin { get; private set; }
 
         /// <summary>Set by the receiver.</summary>
         public HealthComponent Target { get; internal set; }
@@ -35,9 +36,16 @@ namespace Game.Combat
             AttackerTeam = attackerTeam;
             Point = Vector3.zero;
             Direction = Vector3.zero;
+            ParryOrigin = null;
             Target = null;
             DamageDealt = 0f;
             IsLethal = false;
+        }
+
+        public HitInfo ParryFrom(Vector3 origin)
+        {
+            ParryOrigin = origin;
+            return this;
         }
 
         public HitInfo At(Vector3 point, Vector3 direction)

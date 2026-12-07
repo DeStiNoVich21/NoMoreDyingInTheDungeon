@@ -22,6 +22,9 @@ namespace Game.Style
         CoinShot,
         CombatDodge,
         GestureJump,
+        ArcaneParry,
+        CounterSpell,
+        CounterBoost,
     }
 
     /// <summary>Действие засчитано — для ленты «+RICOCHET x3» в HUD и звука.</summary>

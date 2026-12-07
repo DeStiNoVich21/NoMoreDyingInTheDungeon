@@ -72,7 +72,8 @@ public sealed class PlayerCamera : MonoBehaviour
     {
         if (Cursor.lockState != CursorLockMode.Locked) return;
         
-        Vector2 rotation = input * ( isPointer ? mouseSensitivity : stickTurnSpeed * Time.deltaTime);
+        float lookDelta = Time.timeScale <= 0f ? Time.unscaledDeltaTime : Time.deltaTime;
+        Vector2 rotation = input * (isPointer ? mouseSensitivity : stickTurnSpeed * lookDelta);
         
         playerBody.Rotate(0f, rotation.x, 0f);
         //Влево вправо

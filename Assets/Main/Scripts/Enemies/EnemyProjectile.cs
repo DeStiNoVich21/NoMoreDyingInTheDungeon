@@ -34,7 +34,12 @@ namespace Game.Enemies
         private static readonly RaycastHit[] Hits = new RaycastHit[16];
         private static readonly System.Collections.Generic.HashSet<EnemyProjectile> ActiveProjectiles = new();
 
+        internal static System.Collections.Generic.IReadOnlyCollection<EnemyProjectile> CounterspellCandidates => ActiveProjectiles;
+
         private EnemyProjectileSettings _settings;
+        private bool _reserved;
+        private bool _reflected;
+        internal bool CanBeCountered => isActiveAndEnabled && !_reserved && !_reflected && _settings.Damage > 0f && Time.time < _dieAt;
         private Vector3 _velocity;
         private GameObject _owner;
         private float _dieAt;
@@ -57,6 +62,7 @@ namespace Game.Enemies
             }
 
             projectile._settings = settings;
+            projectile._reserved = projectile._reflected = false;
             projectile._velocity = velocity;
             projectile._owner = owner;
             projectile._onImpact = onImpact;
@@ -74,8 +80,31 @@ namespace Game.Enemies
             return false;
         }
 
+        internal bool ReserveCounterspell()
+        {
+            if (!CanBeCountered) return false;
+            _reserved = true;
+            return true;
+        }
+
+        internal void ReleaseCounterspell() => _reserved = false;
+
+        internal void ReflectCounterspell(GameObject owner, Vector3 direction, float minimumSpeed)
+        {
+            if (!_reserved || _reflected) return;
+            _reserved = false;
+            _reflected = true;
+            _owner = owner;
+            _velocity = direction * Mathf.Max(minimumSpeed, _velocity.magnitude);
+            _settings.Gravity = 0f;
+            _onImpact = null;
+            _dieAt = Time.time + 3f;
+            transform.rotation = Quaternion.LookRotation(direction);
+        }
+
         private bool Threatens(Vector3 target, float radius)
         {
+            if (_reserved || _reflected) return false;
             float time = Mathf.Min(1f, _dieAt - Time.time);
             if (time <= 0f || _settings.Damage <= 0f) return false;
 
@@ -97,6 +126,7 @@ namespace Game.Enemies
 
         private void Update()
         {
+            if (_reserved || Time.deltaTime <= 0f) return;
             if (Time.time >= _dieAt)
             {
                 Destroy(gameObject);
@@ -142,14 +172,24 @@ namespace Game.Enemies
         private bool Ignored(Collider collider)
         {
             if (_owner && collider.transform.IsChildOf(_owner.transform)) return true;
-            return Damage.TryGetHealth(collider, out HealthComponent health) && health.Team == Team.Enemy;
+            return Damage.TryGetHealth(collider, out HealthComponent health) && health.Team == (_reflected ? Team.Player : Team.Enemy);
         }
 
         private void Impact(RaycastHit hit, Vector3 direction)
         {
             Vector3 point = hit.point;
-            if (_settings.Damage > 0f)
-                Damage.Hit(hit.collider, new HitInfo(_settings.Damage, _settings.Type, _owner, Team.Enemy).At(point, direction));
+            if (Damage.TryGetHealth(hit.collider, out HealthComponent target))
+            {
+                if (!_reflected && target.TryGetComponent(out Game.Spells.Counterspell counter) &&
+                    counter.TryCaptureIncoming(this, point, impact: true))
+                    return;
+
+                Team team = _reflected ? Team.Player : Team.Enemy;
+                if (_reflected && target.Team == Team.Enemy)
+                    target.TakeCounterspellHit(_owner, _settings.Type, point, direction);
+                else
+                    target.TakeHit(new HitInfo(_settings.Damage, _settings.Type, _owner, team).At(point, direction));
+            }
 
             _onImpact?.Invoke(point + hit.normal * 0.05f);
             _dieAt = Time.time;

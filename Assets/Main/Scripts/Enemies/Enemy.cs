@@ -103,6 +103,8 @@ namespace Game.Enemies
                 return;
             }
 
+            if (Time.deltaTime <= 0f) return;
+
             UpdateAwareness();
             Strategy = SelectStrategy();
             Motor.Move(Strategy != null ? Strategy.GetDirection(this) : Vector3.zero, SpeedScale);

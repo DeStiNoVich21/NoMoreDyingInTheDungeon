@@ -61,6 +61,21 @@
     margin-right: 8px;
 }
 
+.run-score {
+    flex-direction: row;
+    align-items: center;
+    margin-top: 8px;
+}
+.hud .run-score__label {
+    font-size: 15px;
+    color: rgb(209, 194, 177);
+    margin-right: 10px;
+}
+.hud .run-score__value {
+    font-size: 30px;
+    -unity-font-style: bold;
+}
+
 .timer {
     position: absolute;
     top: 40px;
@@ -320,3 +335,13 @@
 .hud .style__gesture--peace.style__gesture--tier3 { color: rgb(115, 245, 244); border-left-color: rgb(115, 245, 244); }
 .hud .style__gesture--broken { color: rgb(255, 85, 92); border-left-color: rgb(255, 85, 92); }
 .hud .style__gesture--hidden { display: none; }
+
+.hud-counterspell-flash {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    background-color: white;
+    opacity: 0;
+}

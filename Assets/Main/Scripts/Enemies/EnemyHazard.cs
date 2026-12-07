@@ -28,15 +28,17 @@ namespace Game.Enemies
         private GameObject _owner;
         private float _born;
         private float _nextTick;
+        private bool _parryable;
         private Material _material;
         private Color _color;
 
-        public static EnemyHazard Spawn(Vector3 position, EnemyHazardSettings settings, GameObject owner)
+        public static EnemyHazard Spawn(Vector3 position, EnemyHazardSettings settings, GameObject owner, bool parryable = false)
         {
             GameObject visual = EnemyFx.CreateSphere(settings.Flat ? "Puddle" : "Cloud", null, position, 0.01f, settings.Color);
             var hazard = visual.AddComponent<EnemyHazard>();
             hazard._settings = settings;
             hazard._owner = owner;
+            hazard._parryable = parryable;
             hazard._born = Time.time;
             hazard._nextTick = Time.time + settings.GrowTime;
             hazard._material = visual.GetComponent<MeshRenderer>().sharedMaterial;
@@ -46,6 +48,7 @@ namespace Game.Enemies
 
         private void Update()
         {
+            if (Time.deltaTime <= 0f) return;
             float age = Time.time - _born;
             float grow = _settings.GrowTime > 0f ? Mathf.Clamp01(age / _settings.GrowTime) : 1f;
             float end = _settings.GrowTime + _settings.Duration;
@@ -68,6 +71,7 @@ namespace Game.Enemies
         {
             if (_settings.Damage <= 0f) return;
             var info = new HitInfo(_settings.Damage, _settings.Type, _owner, Team.Enemy);
+            if (_parryable) info = info.ParryFrom(transform.position);
             Damage.HitArea(transform.position, _settings.Radius, info, _settings.HitMask);
         }
 

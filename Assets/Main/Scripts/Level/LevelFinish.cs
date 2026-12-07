@@ -30,8 +30,11 @@ namespace Game.Level
         private float _rankTime;
         private float _trackedTime;
         private int _peakRank;
+        private int _finalScore;
 
         public bool Finished => _finished;
+        public int CurrentScore => _finished ? _finalScore :
+            _timer && (_timer.Running || _timer.Elapsed > 0f) ? ScoreFor(_timer.Elapsed) : GoldenEggs.Points;
         public float AverageRank => _trackedTime > 0f ? _rankTime / _trackedTime : CurrentRank();
 
         private void Reset()
@@ -53,10 +56,24 @@ namespace Game.Level
 
         private void Start()
         {
+            if (!_rollback) _rollback = FindAnyObjectByType<RollbackService>();
+            if (_rollback) _rollback.RunRestarted += ResetRun;
             _player = PlayerLock.Find(null);
             if (!_player) return;
             _style = _player.GetComponent<StyleMeter>();
             _timer = _player.GetComponent<LevelTimer>();
+        }
+
+        private void OnDestroy()
+        {
+            if (_rollback) _rollback.RunRestarted -= ResetRun;
+        }
+
+        private void ResetRun()
+        {
+            _finished = false;
+            _rankTime = _trackedTime = 0f;
+            _peakRank = _finalScore = 0;
         }
 
         private void Update()
@@ -97,7 +114,7 @@ namespace Game.Level
             int eggsTotal = GoldenEggs.Total;
             int eggsCollected = GoldenEggs.Collected;
             int eggPoints = GoldenEggs.Points;
-            int score = LevelScoring.Compute(average, maxRank, time, _scoring) + eggPoints;
+            int score = _finalScore = ScoreFor(time);
             string scene = SceneManager.GetActiveScene().name;
             int previousScore = LevelProgress.GetBestScore(scene);
             bool newBest = LevelProgress.SubmitScore(scene, score);
@@ -109,6 +126,9 @@ namespace Game.Level
             if (_menu) _menu.Show(result, player);
             else PlayerLock.Lock(player);
         }
+
+        private int ScoreFor(float time) =>
+            LevelScoring.Compute(_style ? AverageRank : 0f, _style ? _style.MaxRank : 6, time, _scoring) + GoldenEggs.Points;
 
         private float CurrentRank() => _style ? Mathf.Min(_style.Rank + _style.RankProgress, _style.MaxRank) : 0f;
 

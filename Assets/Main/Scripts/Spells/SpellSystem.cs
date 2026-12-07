@@ -95,7 +95,7 @@ namespace Game.Spells
                 Active.TryCastCantrip();
         }
 
-        private bool CanAct => isActiveAndEnabled && !Movement.Frozen && Active;
+        private bool CanAct => isActiveAndEnabled && !Movement.Frozen && !Game.Core.TimeManager.IsFrozen && Active;
 
         /// <summary>Делает активным спелл по индексу (0 — клавиша 1).</summary>
         public void Select(int index)
