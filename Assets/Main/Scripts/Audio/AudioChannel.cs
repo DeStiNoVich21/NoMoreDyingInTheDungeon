@@ -61,6 +61,9 @@ namespace Game.Audio
 
         private void StartLeveling()
         {
+            if (_tracks.Count == 0 || (_tracks.Count == 1 && ActiveTrack != null &&
+                Mathf.Approximately(ActiveTrack.Volume, ActiveTrack.VolumeCap))) return;
+
             _leveling ??= _owner.StartCoroutine(Leveling());
         }
 

@@ -53,8 +53,8 @@ Material:
     - _HighIntensity: 1.5
     - _LightScalar: 1
     - _LowIntensity: 1
-    - _OutlineScreenSpace: 1
-    - _OutlineSize: 15
+    - _OutlineScreenSpace: 0
+    - _OutlineSize: 30
     - _RampLevels: 2
     - _RampSmoothness: 0.02
     - _ReceiveShadowStrength: 1

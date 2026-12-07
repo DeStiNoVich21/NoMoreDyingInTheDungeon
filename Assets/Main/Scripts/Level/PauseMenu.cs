@@ -108,6 +108,7 @@ namespace Game.Level
             if (_player && _player.Frozen) return;
 
             IsPaused = true;
+            AudioManager.SetMusicPaused(true);
             TimeManager.Freeze();
             PlayerLock.Lock(_player);
             if (_pauseAudio) AudioListener.pause = true;
@@ -169,6 +170,7 @@ namespace Game.Level
         {
             IsPaused = false;
             TimeManager.Unfreeze();
+            AudioManager.SetMusicPaused(false);
             if (_pauseAudio) AudioListener.pause = false;
             PlayerLock.Unlock(_player);
         }
@@ -187,6 +189,7 @@ namespace Game.Level
             {
                 IsPaused = false;
                 TimeManager.Unfreeze();
+                AudioManager.SetMusicPaused(false);
                 AudioListener.pause = false;
             }
             SceneManager.LoadScene(scene);

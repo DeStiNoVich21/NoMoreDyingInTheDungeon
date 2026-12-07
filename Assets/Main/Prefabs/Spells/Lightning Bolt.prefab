@@ -118,7 +118,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1e080959d854f0744920ffcb2f1a068e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Game.Spells.ProjectileVfx
-  _trailPrefab: {fileID: 0}
+  _trailPrefab: {fileID: 5818205763518135594, guid: 395d5ec7f996d364f94e11cfb40736d3, type: 3}
   _trailWidth: 0.6
   _trailTime: 0.2
   _impactPrefab: {fileID: 5627696518775099638, guid: 6839a8d6998e86d4282063ffdacb0c15, type: 3}

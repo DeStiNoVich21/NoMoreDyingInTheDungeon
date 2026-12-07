@@ -25,6 +25,8 @@ namespace Game.Enemies
         private KeepDistance _keepDistance;
         private float _nextSpit;
         private float _spitAt = -1f;
+        private float SpitWindup => Mathf.Max(0.2f, _spitDelay);
+        private Vector3 SpitOrigin => _mouth ? _mouth.position : Vision.EyePosition + transform.forward * 0.6f;
 
         protected override MovementStrategy CombatStrategy => _keepDistance;
 
@@ -35,18 +37,31 @@ namespace Game.Enemies
             if (!_animator) _animator = GetComponentInChildren<ModelAnimator>();
         }
 
+        protected override void OnDisable()
+        {
+            base.OnDisable();
+            _spitAt = -1f;
+        }
+
         protected override void Tick()
         {
             if (State != Awareness.Combat || !Vision.CanSee)
             {
                 _nextSpit = Mathf.Max(_nextSpit, Time.time + _aimTime);
                 _spitAt = -1f;
+                ClearAttackTelegraph();
                 return;
             }
 
             if (_spitAt >= 0f)
             {
-                if (Time.time < _spitAt) return;
+                if (Time.time < _spitAt)
+                {
+                    ShowAttackTelegraph(SpitOrigin, _spitAt - Time.time, SpitWindup);
+                    return;
+                }
+
+                ClearAttackTelegraph();
                 _spitAt = -1f;
                 LaunchSpit();
                 return;
@@ -54,19 +69,14 @@ namespace Game.Enemies
 
             if (Time.time < _nextSpit) return;
             _nextSpit = Time.time + _spitInterval;
-            if (_animator && _spitDelay > 0f)
-            {
-                _animator.PlayAction();
-                _spitAt = Time.time + _spitDelay;
-                return;
-            }
-
-            LaunchSpit();
+            if (_animator) _animator.PlayAction();
+            _spitAt = Time.time + SpitWindup;
+            ShowAttackTelegraph(SpitOrigin, SpitWindup, SpitWindup);
         }
 
         private void LaunchSpit()
         {
-            Vector3 origin = _mouth ? _mouth.position : Vision.EyePosition + transform.forward * 0.6f;
+            Vector3 origin = SpitOrigin;
             Vector3 target = Vision.TargetPoint;
             if (!TryLaunchVelocity(origin, target, _spit.Speed, _spit.Gravity, out Vector3 velocity))
                 velocity = (target - origin).normalized * _spit.Speed;

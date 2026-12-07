@@ -28,3 +28,84 @@
     rotate: -4deg;
 }
 .hidden { display: none; }
+
+.restart-start {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 5% 6%;
+    background-color: rgba(6, 3, 6, 0.78);
+    --board-muted: rgb(183, 156, 162);
+    --board-line: rgb(65, 42, 49);
+}
+.restart-start__prompt { width: 44%; }
+.restart-start .restart-start__title { font-size: 100px; }
+.restart-start__key {
+    align-self: flex-start;
+    min-width: 174px;
+    padding: 12px 22px;
+    margin: 0;
+    background-color: var(--paper);
+    color: var(--ink);
+    border-bottom-width: 5px;
+    border-bottom-color: var(--crimson);
+    font-size: 24px;
+    letter-spacing: 4px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+}
+.restart-board {
+    width: 48%;
+    max-width: 690px;
+    padding: 28px 32px 22px 32px;
+    background-color: rgba(10, 6, 12, 0.96);
+    border-top-width: 4px;
+    border-top-color: var(--crimson);
+    border-bottom-width: 1px;
+    border-bottom-color: var(--crimson);
+}
+.restart-board Label { margin: 0; padding: 0; }
+.restart-board .restart-board__title {
+    font-size: 30px;
+    letter-spacing: 2px;
+    -unity-font-style: bold;
+    color: var(--paper);
+    margin-bottom: 16px;
+}
+.restart-board__columns, .restart-board__row {
+    flex-direction: row;
+    align-items: center;
+    min-height: 42px;
+    padding: 6px 8px;
+    border-bottom-width: 1px;
+    border-bottom-color: var(--board-line);
+}
+.restart-board__columns { color: var(--board-muted); font-size: 14px; letter-spacing: 1px; }
+.restart-board__rows { max-height: 360px; min-height: 0; }
+.restart-board__row { min-height: 36px; padding-top: 4px; padding-bottom: 4px; color: var(--paper); font-size: 20px; }
+.restart-board__row--mine { background-color: rgba(205, 25, 58, 0.2); }
+.restart-board__place { width: 14%; }
+.restart-board__player {
+    flex-grow: 1;
+    flex-basis: 0;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.restart-board__time, .restart-board__score { width: 22%; -unity-text-align: middle-right; }
+.restart-board .restart-board__status {
+    color: var(--board-muted);
+    font-size: 18px;
+    white-space: normal;
+    margin-top: 12px;
+}
+.restart-board .restart-board__mine {
+    color: var(--paper);
+    font-size: 20px;
+    white-space: normal;
+    -unity-font-style: bold;
+    margin-top: 16px;
+    padding-top: 12px;
+    border-top-width: 2px;
+    border-top-color: var(--crimson);
+}

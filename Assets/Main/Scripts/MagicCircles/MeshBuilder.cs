@@ -109,6 +109,7 @@ public unsafe class MeshBuilder : IDisposable
     private readonly List<Vector4> _uv4 = new List<Vector4>();
     
     public Texture EdgeTexture { get; set; }
+    public Color? Tint { get; set; }
 
     
     public MeshBuilder(MeshFilter filter)
@@ -140,7 +141,7 @@ public unsafe class MeshBuilder : IDisposable
         {
             var figure = _figures[i];
             var matrix = figure.transform->WorldMatrix;
-            var tint = figure.MeshData->color;
+            var tint = ResolveTint(figure.MeshData->color);
  
             int start = figure.MeshData->vertexStart;
             int count = figure.MeshData->vertexCount;
@@ -203,7 +204,8 @@ public unsafe class MeshBuilder : IDisposable
             var a = new Vector4(rt->revealProgress, rt->revealMode, rt->revealMinY, rt->revealMaxY);
             var b = new Vector4(rt->revealSoftness, rt->revealMaxRadius, rt->emissionIntensity, rt->edgeWidth);
             var d = new Vector4(rt->edgeIntensity, rt->edgeDistortion, rt->edgeScrollSpeed.x, rt->edgeScrollSpeed.y);
-            var e = new Vector4(rt->edgeColor.r, rt->edgeColor.g, rt->edgeColor.b, rt->edgeNoiseScale);
+            Color edge = ResolveTint(rt->edgeColor);
+            var e = new Vector4(edge.r, edge.g, edge.b, rt->edgeNoiseScale);
 
             for (int j = 0; j < c; j++)
             {
@@ -219,6 +221,10 @@ public unsafe class MeshBuilder : IDisposable
         _mesh.SetUVs(3, uv3);
         _mesh.SetUVs(4, uv4);
     }
+
+    private Color ResolveTint(Color original) => Tint is Color tint
+        ? new Color(tint.r, tint.g, tint.b, original.a)
+        : original;
 
     private static List<Vector4> Resize(List<Vector4> list, int count)
     {
@@ -559,7 +565,7 @@ public unsafe class MeshBuilder : IDisposable
         {
             var figure = _figures[i];
             var matrix = figure.transform->WorldMatrix;
-            var tint = figure.MeshData->color;
+            var tint = ResolveTint(figure.MeshData->color);
  
             for (int j = 0; j < figure.vertices.Length; j++)
             {

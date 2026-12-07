@@ -9,7 +9,10 @@ namespace Game.Audio
     /// <remarks>Created on first access; routes through Resources/Audio/Main.mixer when present.</remarks>
     public sealed class AudioManager : MonoBehaviour
     {
+        public const int LevelMusicChannel = 1;
         public const float TrackTransitionSpeed = 1f;
+        private const float PauseMusicDuckDb = -5f;
+        private const float MusicDuckSpeed = 25f;
         private const string MixerPath = "Audio/Main";
 
         private sealed class ActiveSound
@@ -43,6 +46,8 @@ namespace Game.Audio
         private readonly Queue<AudioSource> _pool = new();
         private readonly List<ActiveSound> _active = new();
         private Transform _sfxRoot;
+        private int _musicPauseCount;
+        internal float MusicDuckDb { get; private set; }
         private float _timeScale = 1f;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -82,7 +87,7 @@ namespace Game.Audio
         }
 
         // AudioMixer.SetFloat is ignored in Awake, so saved volumes are applied here.
-        private void Start() => VolumeSettings.ApplySaved(Mixer);
+        private void Start() => VolumeSettings.ApplySaved(Mixer, MusicDuckDb);
 
         private void OnDestroy()
         {
@@ -92,6 +97,13 @@ namespace Game.Audio
 
         private void Update()
         {
+            float target = _musicPauseCount > 0 ? PauseMusicDuckDb : 0f;
+            if (!Mathf.Approximately(MusicDuckDb, target))
+            {
+                MusicDuckDb = Mathf.MoveTowards(MusicDuckDb, target, MusicDuckSpeed * Time.unscaledDeltaTime);
+                VolumeSettings.ApplyMusic(Mixer, MusicDuckDb);
+            }
+
             for (int i = _active.Count - 1; i >= 0; i--)
             {
                 AudioSource source = _active[i].Source;
@@ -227,12 +239,22 @@ namespace Game.Audio
         public void StopMusic(int channel = 0, bool immediate = false) =>
             GetChannel(channel, false)?.StopTrack(immediate);
 
+        internal static void SetMusicPaused(bool paused)
+        {
+            AudioManager manager = paused ? Instance : _instance;
+            if (!manager) return;
+
+            manager._musicPauseCount = Mathf.Max(0, manager._musicPauseCount + (paused ? 1 : -1));
+            manager.UpdateMusicPitch();
+        }
+
         public AudioChannel GetChannel(int index, bool create)
         {
             if (_channels.TryGetValue(index, out AudioChannel channel) || !create)
                 return channel;
 
             channel = new AudioChannel(index, this);
+            if (_pitchMusicWithTime) channel.SetTimeScale(MusicTimeScale);
             _channels.Add(index, channel);
             return channel;
         }
@@ -247,9 +269,16 @@ namespace Game.Audio
                 if (sound.Source && sound.FollowTime)
                     sound.Source.pitch = sound.BasePitch * scale;
 
+            UpdateMusicPitch();
+        }
+
+        private float MusicTimeScale => _musicPauseCount > 0 ? 1f : _timeScale;
+
+        private void UpdateMusicPitch()
+        {
             if (!_pitchMusicWithTime) return;
             foreach (AudioChannel channel in _channels.Values)
-                channel.SetTimeScale(scale);
+                channel.SetTimeScale(MusicTimeScale);
         }
 
         private AudioMixerGroup FindGroup(string groupName)

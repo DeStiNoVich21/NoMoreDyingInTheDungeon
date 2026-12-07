@@ -1,5 +1,6 @@
 using System;
 using Game.Audio;
+using Game.Core;
 using Game.Level;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -20,8 +21,6 @@ namespace Game.UI
         private const float MaximumProgress = 1f;
         private const float SceneReadyProgress = 0.9f;
         private const int LoadingPresentationFrames = 2;
-        private const ushort IntroAudioTrack = 0;
-        private const ushort IntroAudioTrackCount = 1;
         private const string IntroSkipAction = "Skip Intro";
         [Header("UI Document & Configuration")]
         [SerializeField] private UIDocument _document;
@@ -64,11 +63,10 @@ namespace Game.UI
         private VisualElement _loadingScreen;
         private LoadingDieElement _loadingDie;
         private InputAction _introSkipAction;
+        private IntroVideoOutput _introOutput;
         private bool _introActive;
-        private bool _introFrameShown;
         private bool _loadingActive;
         private int _loadStartFrame;
-        private double _introStartupDeadline;
         private double _loadingStartedAt;
         private bool _bound;
         private CursorLockMode _previousCursorLock;
@@ -104,7 +102,6 @@ namespace Game.UI
             if (_introPlayer != null)
             {
                 _introPlayer.prepareCompleted += OnIntroPrepared;
-                _introPlayer.frameReady += OnIntroFrameReady;
                 _introPlayer.loopPointReached += OnIntroCompleted;
                 _introPlayer.errorReceived += OnIntroError;
             }
@@ -112,6 +109,7 @@ namespace Game.UI
 
         private void Start()
         {
+            AudioManager.Instance.StopMusic(AudioManager.LevelMusicChannel, immediate: true);
             // AudioMixer ignores exposed-parameter changes made during Awake/OnEnable.
             ApplyVolumes();
             _buttons[0].Focus();
@@ -119,10 +117,12 @@ namespace Game.UI
 
         private void Update()
         {
-            if (_introActive && !_introFrameShown && Time.realtimeSinceStartupAsDouble >= _introStartupDeadline)
+            if (_introActive && _introOutput != null)
             {
-                Debug.LogWarning("Intro video did not produce a frame in time.", this);
-                BeginLoading();
+                IntroVideoOutput.State state = _introOutput.Update();
+                if (state == IntroVideoOutput.State.Stalled)
+                    Debug.LogWarning("Intro video stopped advancing. Continuing to the level.", this);
+                if (state != IntroVideoOutput.State.Playing) BeginLoading();
             }
 
             if (!_loadingActive) return;
@@ -161,7 +161,6 @@ namespace Game.UI
             if (_introPlayer != null)
             {
                 _introPlayer.prepareCompleted -= OnIntroPrepared;
-                _introPlayer.frameReady -= OnIntroFrameReady;
                 _introPlayer.loopPointReached -= OnIntroCompleted;
                 _introPlayer.errorReceived -= OnIntroError;
             }
@@ -451,21 +450,13 @@ namespace Game.UI
             }
 
             _introActive = true;
-            _introFrameShown = false;
-            _introStartupDeadline = Time.realtimeSinceStartupAsDouble + _configuration.IntroStartupTimeout;
             _introScreen.RemoveFromClassList(HiddenClass);
             Cursor.visible = false;
             _introSkipAction.Enable();
-            _introPlayer.renderMode = VideoRenderMode.APIOnly;
-            _introPlayer.timeUpdateMode = VideoTimeUpdateMode.UnscaledGameTime;
-            _introPlayer.audioOutputMode = VideoAudioOutputMode.Direct;
-            _introPlayer.controlledAudioTrackCount = IntroAudioTrackCount;
-            _introPlayer.EnableAudioTrack(IntroAudioTrack, true);
-            _introPlayer.SetDirectAudioVolume(IntroAudioTrack, VolumeSettings.Get(VolumeSettings.Master));
-            _introPlayer.sendFrameReadyEvents = true;
             try
             {
-                _introPlayer.Prepare();
+                _introOutput = new IntroVideoOutput(_introPlayer, _introVideo, _configuration.IntroStartupTimeout);
+                _introOutput.Prepare();
             }
             catch (Exception exception)
             {
@@ -479,11 +470,8 @@ namespace Game.UI
             if (!_introActive) return;
             _introActive = false;
             _introSkipAction.Disable();
-            if (_introPlayer != null)
-            {
-                _introPlayer.sendFrameReadyEvents = false;
-                _introPlayer.Stop();
-            }
+            _introOutput?.Dispose();
+            _introOutput = null;
             _introVideo.image = null;
             _introScreen.AddToClassList(HiddenClass);
         }
@@ -549,14 +537,6 @@ namespace Game.UI
         private void OnIntroPrepared(VideoPlayer player)
         {
             if (_introActive) player.Play();
-        }
-
-        private void OnIntroFrameReady(VideoPlayer player, long frame)
-        {
-            if (!_introActive || player.texture == null) return;
-            _introVideo.image = player.texture;
-            _introFrameShown = true;
-            player.sendFrameReadyEvents = false;
         }
 
         private void OnIntroCompleted(VideoPlayer player)

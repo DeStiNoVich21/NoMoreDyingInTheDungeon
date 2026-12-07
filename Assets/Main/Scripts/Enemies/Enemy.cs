@@ -10,6 +10,8 @@ namespace Game.Enemies
     [RequireComponent(typeof(HealthComponent), typeof(EnemyMotor), typeof(EnemyVision))]
     public abstract class Enemy : MonoBehaviour, IResettable
     {
+        private const float TelegraphSeconds = 0.3f;
+
         [Header("Поведение")]
         [SerializeField, Min(0f), Tooltip("Сколько ждать на месте, где последний раз видел игрока.")]
         private float _searchTime = 3f;
@@ -32,6 +34,7 @@ namespace Game.Enemies
         private float _arrivedAt = -1f;
         private int _shields;
         private bool _dead;
+        private EnemyAttackTelegraph _attackTelegraph;
 
         private Vector3 _homePosition;
         private Quaternion _homeRotation;
@@ -75,6 +78,7 @@ namespace Game.Enemies
 
         protected virtual void OnDisable()
         {
+            ClearAttackTelegraph();
             Health.Hit -= OnHit;
             Health.Died -= OnDied;
         }
@@ -105,6 +109,21 @@ namespace Game.Enemies
         };
 
         protected abstract void Tick();
+
+        protected void ShowAttackTelegraph(Vector3 origin, float remaining, float windup = TelegraphSeconds)
+        {
+            float duration = Mathf.Min(windup, TelegraphSeconds);
+            if (remaining <= 0f || remaining > duration)
+            {
+                ClearAttackTelegraph();
+                return;
+            }
+
+            _attackTelegraph ??= new EnemyAttackTelegraph();
+            _attackTelegraph.Show(transform, origin, 1f - remaining / duration);
+        }
+
+        protected void ClearAttackTelegraph() => _attackTelegraph?.Clear();
 
         protected virtual void OnDeath() { }
 
@@ -173,6 +192,7 @@ namespace Game.Enemies
         {
             if (_dead) return;
             _dead = true;
+            ClearAttackTelegraph();
             Motor.Stop();
             OnDeath();
         }
@@ -225,6 +245,7 @@ namespace Game.Enemies
             Vision.Forget();
             State = Awareness.Idle;
             Strategy = _idle;
+            ClearAttackTelegraph();
             OnResetState();
             gameObject.SetActive(_initiallyActive);
         }

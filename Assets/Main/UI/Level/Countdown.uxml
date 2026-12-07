@@ -1,7 +1,29 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="../MainMenu/MainMenu.uss" />
     <Style src="Countdown.uss" />
     <ui:VisualElement name="countdown" class="countdown hidden" picking-mode="Ignore">
         <ui:VisualElement class="countdown__vignette" picking-mode="Ignore" />
         <ui:Label name="countdown-text" class="countdown__text" text="3" picking-mode="Ignore" />
+    </ui:VisualElement>
+    <ui:VisualElement name="restart-start" class="main-menu restart-start hidden">
+        <ui:VisualElement class="ink-edge ink-edge--top" picking-mode="Ignore" />
+        <ui:VisualElement class="ink-edge ink-edge--bottom" picking-mode="Ignore" />
+        <ui:VisualElement class="restart-start__prompt">
+            <ui:Label class="title restart-start__title" text="Press to Start" />
+            <ui:VisualElement class="title-rule" picking-mode="Ignore" />
+            <ui:Label class="restart-start__key" text="SPACE" />
+        </ui:VisualElement>
+        <ui:VisualElement class="restart-board">
+            <ui:Label class="restart-board__title" text="TOP 10 ON THIS LEVEL" />
+            <ui:VisualElement class="restart-board__columns">
+                <ui:Label class="restart-board__place" text="#" />
+                <ui:Label class="restart-board__player" text="PLAYER" />
+                <ui:Label class="restart-board__time" text="TIME" />
+                <ui:Label class="restart-board__score" text="SCORE" />
+            </ui:VisualElement>
+            <ui:ScrollView name="restart-board-rows" class="restart-board__rows" horizontal-scroller-visibility="Hidden" />
+            <ui:Label name="restart-board-status" class="restart-board__status hidden" />
+            <ui:Label name="restart-board-mine" class="restart-board__mine" />
+        </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

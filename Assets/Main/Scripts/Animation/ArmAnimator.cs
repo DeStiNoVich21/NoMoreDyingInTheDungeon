@@ -93,6 +93,7 @@ namespace Game.Animations
 
         public bool IsActing => _action != null;
         public event Action<string> StateChanged;
+        public event Action<SpellCastEvent> SpellAnimationStarted;
 
         private void Awake()
         {
@@ -147,14 +148,16 @@ namespace Game.Animations
             _holdAt = holdAt;
         }
 
-        public void PlayAction(string state, bool emote = false)
+        public void PlayAction(string state, bool emote = false) => TryPlayAction(state, emote);
+
+        private bool TryPlayAction(string state, bool emote)
         {
-            if (string.IsNullOrEmpty(state) || !_animator || IsDashing() || IsStoneFalling()) return;
+            if (string.IsNullOrEmpty(state) || !_animator || IsDashing() || IsStoneFalling()) return false;
             int hash = Hash(state);
             if (!_animator.HasState(0, hash))
             {
                 Debug.LogWarning($"ArmAnimator: в контроллере нет стейта '{_statePrefix}{state}'.", this);
-                return;
+                return false;
             }
 
             _action = state;
@@ -164,6 +167,7 @@ namespace Game.Animations
             _holdAt = 0f;
             _animator.CrossFadeInFixedTime(hash, _actionFade, 0, 0f);
             SetCurrent(state);
+            return true;
         }
 
         public void PlayEmote(int index)
@@ -191,6 +195,8 @@ namespace Game.Animations
                 _wind = wind;
                 _dashUntil = Time.time + _dashMinTime;
                 StopAction();
+                Play(_dash, _actionFade);
+                if (_current == _dash) SpellAnimationStarted?.Invoke(evt);
                 return;
             }
 
@@ -198,13 +204,15 @@ namespace Game.Animations
             {
                 _stone = stone;
                 StopAction();
+                Play(_fall, _actionFade);
+                if (_current == _fall) SpellAnimationStarted?.Invoke(evt);
                 return;
             }
 
             if (_action != null && _actionIsEmote && !_castInterruptsEmote) return;
 
             string state = evt.Mode == SpellMode.Spell ? SpellState(evt.Spell.Element) : null;
-            PlayAction(state ?? NextShot());
+            if (TryPlayAction(state ?? NextShot(), emote: false)) SpellAnimationStarted?.Invoke(evt);
         }
 
         private void OnEmoteKey(InputAction.CallbackContext context)

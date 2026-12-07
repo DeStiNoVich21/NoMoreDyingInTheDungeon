@@ -32,11 +32,14 @@ namespace Game.Core
 
         private readonly List<GameObject> _spawned = new();
         private bool _loading;
+        private string _previousLevelPath;
 
         public static GameBootstrap Instance { get; private set; }
 
         /// <summary>Сейчас уровень, а не меню.</summary>
         public bool InGameplay { get; private set; }
+
+        public bool IsLevelReload { get; private set; }
 
         /// <summary>Аддитивные сцены текущего уровня загружены.</summary>
         public event Action GameplayReady;
@@ -85,6 +88,9 @@ namespace Game.Core
             if (mode == LoadSceneMode.Additive) return;
 
             InGameplay = IsGameplayScene(scene);
+            IsLevelReload = InGameplay && !string.IsNullOrEmpty(scene.path) &&
+                string.Equals(_previousLevelPath, scene.path, StringComparison.Ordinal);
+            _previousLevelPath = InGameplay ? scene.path : null;
             if (InGameplay)
             {
                 SpawnGameplayPrefabs();
