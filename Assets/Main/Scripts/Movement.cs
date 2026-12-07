@@ -17,6 +17,7 @@ public sealed class Movement : MonoBehaviour
     /// <summary>Blocks controller motion and actions during rollback.</summary>
     public bool Frozen { get; internal set; }
     public event System.Action Dodged;
+    public event System.Action<Vector3> DashStarted;
 
     public bool IsDashing => _dashRemaining > 0f;
 
@@ -734,6 +735,7 @@ public sealed class Movement : MonoBehaviour
         _dashExitSpeed = exitSpeed;
         _dashInterrupted = false;
         SetDashVelocity(_dashDirection * speed);
+        DashStarted?.Invoke(_dashDirection);
         Dodged?.Invoke();
     }
 

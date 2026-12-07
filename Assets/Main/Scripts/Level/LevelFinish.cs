@@ -119,6 +119,7 @@ namespace Game.Level
             int previousScore = LevelProgress.GetBestScore(scene);
             bool newBest = LevelProgress.SubmitScore(scene, score);
             LevelProgress.SubmitTime(scene, time);
+            if (player.TryGetComponent(out GhostRun ghost)) ghost.Finish(scene, time);
             var result = new LevelResult(scene, time, rollbacks, rank, letter, average, score,
                 newBest ? score : previousScore, LevelProgress.GetBestTime(scene), newBest, eggsCollected, eggsTotal, eggPoints);
 

@@ -56,6 +56,8 @@ namespace Game.Spells
         private bool WindowOpen => isActiveAndEnabled && !_frozen && !TimeManager.IsFrozen &&
             _health.IsAlive && !_spells.Movement.Frozen && Time.timeScale > 0f && Time.time < _windowEnd;
 
+        public event System.Action<Vector3, Vector3> Parried;
+
         public float FlashOpacity => _frozen
             ? Mathf.Pow(Mathf.Clamp01((_freezeUntil - Time.unscaledTime) / _hitStop), 2f)
             : 0f;
@@ -224,6 +226,9 @@ namespace Game.Spells
             }
             TimeManager.Freeze();
 
+            Vector3 point = _enemyShot ? _enemyShot.transform.position :
+                _ownShot ? _ownShot.transform.position : _spells.MuzzlePosition;
+            Parried?.Invoke(point, _spells.Aim.forward);
             if (_successSound) AudioManager.Instance.Play(_successSound);
             if (_style) _style.ScoreCounterspell(action);
         }
