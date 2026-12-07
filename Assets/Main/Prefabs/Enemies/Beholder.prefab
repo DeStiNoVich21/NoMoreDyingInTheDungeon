@@ -114,7 +114,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ec2eaf028434dcb4198b7854e40e036c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Game.Enemies.EnemyMotor
-  _speed: 3.5
+  _speed: 0
   _acceleration: 20
   _turnSpeed: 540
   _flying: 1
@@ -166,7 +166,7 @@ MonoBehaviour:
   _hoverHeight: 3
   _minDistance: 7
   _maxDistance: 15
-  _chargeTime: 5
+  _chargeTime: 3
   _chargeDecay: 1
   _cooldown: 2
   _beamDamage: 999

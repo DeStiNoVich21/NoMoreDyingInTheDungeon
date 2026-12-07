@@ -28,6 +28,8 @@ namespace Game.Enemies
         private int _shotsLeft;
         private float _nextShot;
         private float _shootAt = NoPendingShot;
+        private float ShotWindup => Mathf.Max(0.2f, _shotDelay);
+        private Vector3 ShotOrigin => _muzzle ? _muzzle.position : Vision.EyePosition + transform.forward * 0.6f;
         #endregion
 
         #region Unity Lifecycle
@@ -63,7 +65,13 @@ namespace Game.Enemies
 
             if (_shootAt >= 0f)
             {
-                if (Time.time < _shootAt) return;
+                if (Time.time < _shootAt)
+                {
+                    ShowAttackTelegraph(ShotOrigin, _shootAt - Time.time, ShotWindup);
+                    return;
+                }
+
+                ClearAttackTelegraph();
                 _shootAt = NoPendingShot;
                 Shoot();
                 return;
@@ -71,8 +79,8 @@ namespace Game.Enemies
 
             if (Time.time < _nextShot) return;
             if (_animator != null) _animator.PlayAction();
-            if (_animator != null && _shotDelay > 0f) _shootAt = Time.time + _shotDelay;
-            else Shoot();
+            _shootAt = Time.time + ShotWindup;
+            ShowAttackTelegraph(ShotOrigin, ShotWindup, ShotWindup);
 
             if (--_shotsLeft > 0)
             {
@@ -86,7 +94,7 @@ namespace Game.Enemies
 
         private void Shoot()
         {
-            Vector3 origin = _muzzle ? _muzzle.position : Vision.EyePosition + transform.forward * 0.6f;
+            Vector3 origin = ShotOrigin;
             Vector3 direction = (Vision.TargetPoint - origin).normalized;
             EnemyProjectile.Spawn(_arrowPrefab, origin, direction * _arrow.Speed, _arrow, gameObject);
         }
@@ -94,6 +102,7 @@ namespace Game.Enemies
         private void CancelShot()
         {
             if (_shootAt < 0f) return;
+            ClearAttackTelegraph();
             _shootAt = NoPendingShot;
             if (_animator != null) _animator.PlayIdle();
         }

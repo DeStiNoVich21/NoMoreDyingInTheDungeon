@@ -86,6 +86,8 @@ namespace Game.Enemies
             Vector3 point = Vision.TargetPoint;
             DrawBeam(locked, eye, point);
             SetCharging(locked && ready);
+            if (locked && ready) ShowAttackTelegraph(eye, (1f - _charge) * _chargeTime, _chargeTime);
+            else ClearAttackTelegraph();
 
             if (!locked || _charge < 1f) return;
             SetCharging(false);
