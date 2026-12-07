@@ -118,6 +118,7 @@ Packages/packages-lock.json linguist-generated
 *.mpg                   lfs
 *.ogv                   lfs
 *.wmv                   lfs
+Assets/StreamingAssets/Intro/FantasyIntro.frames lfs
 
 # Images
 *.bmp                   lfs

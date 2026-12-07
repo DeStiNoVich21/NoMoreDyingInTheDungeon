@@ -81,7 +81,8 @@
     border-bottom-color: var(--board-line);
 }
 .restart-board__columns { color: var(--board-muted); font-size: 14px; letter-spacing: 1px; }
-.restart-board__row { color: var(--paper); font-size: 20px; }
+.restart-board__rows { max-height: 360px; min-height: 0; }
+.restart-board__row { min-height: 36px; padding-top: 4px; padding-bottom: 4px; color: var(--paper); font-size: 20px; }
 .restart-board__row--mine { background-color: rgba(205, 25, 58, 0.2); }
 .restart-board__place { width: 14%; }
 .restart-board__player {

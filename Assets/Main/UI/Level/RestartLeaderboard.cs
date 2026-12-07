@@ -6,9 +6,9 @@ namespace Game.UI
 {
     internal sealed class RestartLeaderboard
     {
-        private const int TopCount = 3;
+        private const int TopCount = 10;
         private readonly VisualElement _panel;
-        private readonly VisualElement _rows;
+        private readonly ScrollView _rows;
         private readonly Label _status;
         private readonly Label _mine;
         private CancellationTokenSource _requests;
@@ -16,7 +16,7 @@ namespace Game.UI
         public RestartLeaderboard(VisualElement panel)
         {
             _panel = panel;
-            _rows = panel.Q("restart-board-rows");
+            _rows = panel.Q<ScrollView>("restart-board-rows");
             _status = panel.Q<Label>("restart-board-status");
             _mine = panel.Q<Label>("restart-board-mine");
         }
@@ -26,6 +26,7 @@ namespace Game.UI
             Close();
             _panel.RemoveFromClassList("hidden");
             _rows.Clear();
+            _rows.scrollOffset = UnityEngine.Vector2.zero;
 
             LeaderboardConfig config = LeaderboardConfig.Instance;
             string board = config ? config.KeyFor(scene) : null;

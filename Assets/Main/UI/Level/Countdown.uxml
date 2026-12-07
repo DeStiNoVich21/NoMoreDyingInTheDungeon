@@ -14,14 +14,14 @@
             <ui:Label class="restart-start__key" text="SPACE" />
         </ui:VisualElement>
         <ui:VisualElement class="restart-board">
-            <ui:Label class="restart-board__title" text="TOP 3 ON THIS LEVEL" />
+            <ui:Label class="restart-board__title" text="TOP 10 ON THIS LEVEL" />
             <ui:VisualElement class="restart-board__columns">
                 <ui:Label class="restart-board__place" text="#" />
                 <ui:Label class="restart-board__player" text="PLAYER" />
                 <ui:Label class="restart-board__time" text="TIME" />
                 <ui:Label class="restart-board__score" text="SCORE" />
             </ui:VisualElement>
-            <ui:VisualElement name="restart-board-rows" />
+            <ui:ScrollView name="restart-board-rows" class="restart-board__rows" horizontal-scroller-visibility="Hidden" />
             <ui:Label name="restart-board-status" class="restart-board__status hidden" />
             <ui:Label name="restart-board-mine" class="restart-board__mine" />
         </ui:VisualElement>

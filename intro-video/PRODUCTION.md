@@ -21,3 +21,5 @@ Verification: `python verify_output.py fantasy-intro-v2-1080p.mp4` decodes the f
 Revision 2 verified: 1920×1080, 30 fps, 59.605 seconds, AAC stereo, 40,308,783 bytes. Full audio/video decode passed; sample peak -4.07 dBFS. All four source PNG copies match the supplied files byte-for-byte; all 20 subtitle cues fit their scenes. TypeScript validation passed. Contact sheet: `out/contact-sheet-v2.jpg`.
 
 Regeneration tools: `prepare_assets.py --voice` synthesizes narration (requires a network connection); `prepare_audio.py` prepares the mixed elements and timing metadata. Voice processing requires the local Python tools in the sibling `intro-video-tools` folder. Changes to narration duration require updating authored timeline values in `src/Composition.tsx` to match `src/timing.json`.
+
+Windows runtime export: run `python pack_unity_intro.py out/fantasy-intro-v2-1080p.mp4` from this directory with FFmpeg on PATH. This updates the frame archive and standalone soundtrack that ship with the Unity project. Keep the original MP4 up to date for the VideoPlayer fallback.
