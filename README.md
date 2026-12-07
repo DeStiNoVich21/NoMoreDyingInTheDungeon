@@ -79,7 +79,7 @@
 | **Rindik** | Программирование |
 | **Sealdude** | 3D- и 2D-графика |
 
-За исключением перечисленных ниже материалов, контент игры создан командой HorseInCoat. Лицензия на оригинальные материалы команды в репозитории пока не указана.
+За исключением перечисленных ниже материалов, контент игры создан нашей командой HorseInCoat.
 
 ### Сторонние материалы
 
@@ -106,30 +106,9 @@
 | More Effective Coroutines (MEC) | Digital Dust, [Unity Asset Store](https://assetstore.unity.com/packages/slug/54975) | Условия импортированной версии |
 | Музыка | Создана на бесплатном тарифе Suno (Basic) | Только для законного личного некоммерческого использования по [условиям Suno](https://suno.com/terms). |
 
+
 ### Неиспользованные эффекты
 
-По данным команды, **OutlineFilter** и **PixelationFx** не использовались в игре. Их GitHub-версии по-прежнему указаны в [манифесте проекта](Packages/manifest.json), а в [настройках URP](Assets/Settings/PC_Renderer.asset) остались ссылки на оба эффекта. Состав опубликованной сборки отдельно не проверялся. NullTale указывает для GitHub-версий ограничение на некоммерческое использование.
-
+ **OutlineFilter** и **PixelationFx** не использовались в игре и остались в папках проекта .
 - **OutlineFilter** — [репозиторий GitHub](https://github.com/NullTale/OutlineFilter), [официальный релиз в Unity Asset Store](https://assetstore.unity.com/packages/vfx/shaders/fullscreen-camera-effects/270019).
 - **PixelationFx** — [репозиторий GitHub](https://github.com/NullTale/PixelationFx), [официальный релиз в Unity Asset Store](https://assetstore.unity.com/packages/vfx/shaders/fullscreen-camera-effects/271730).
-
-#### Лицензия GitHub-версий NullTale
-
-Copyright (c) 2023 NullTale  
-License for Non-Commercial Use with Author Attribution
-
-- For commercial use, consider purchasing a license from the Asset Store, or contact the author.
-- This product cannot be used in any commercial projects or activities with monetization purposes.
-- You may not sell, publish, or distribute the source code or any modifications of this product as your own.
-- The source code cannot be used to create other tools, be ported to other engines, or included in any commercial product.
-- Attribution ("Copyright (c) 2023 NullTale") must be retained in the final version of the product, including in executable or distributed forms.
-- You are free to use this product in non-commercial jam games, studies, and applications.
-- You may tweak or modify the product for personal use, without the right to distribute.
-- Any violation of the terms of this license may result in legal consequences.
-
-The software is provided "as is," without warranty of any kind, express or implied.  
-The author disclaims any responsibility for illegal use and is not liable for any consequences arising from such use.
-
-- [Электронная почта](mailto:nulltale@gmail.com)
-- [X](https://x.com/nulltale)
-- [Discord](https://discord.gg/CkdQvtA5un)
