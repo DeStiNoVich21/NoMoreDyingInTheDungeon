@@ -39,6 +39,8 @@ public class MagicCircle : SerializedMonoBehaviour
     public CircleParticle[] particles = new CircleParticle[0];
     
     private MeshBuilder builder;
+    private Color? _tint;
+    internal float PlaybackSpeed { get; set; } = 1f;
     
     public UnityEvent OnPlay,OnEnd;
     public UnityEvent<float> OnTick,OnTickUnnormalized;
@@ -109,7 +111,7 @@ public class MagicCircle : SerializedMonoBehaviour
     private void Update()
     {
         if (!playing || !Application.isPlaying) return;
-        Tick(Time.deltaTime);
+        Tick(Time.deltaTime * PlaybackSpeed);
     }
 
     private void Tick(float delta)
@@ -188,12 +190,19 @@ public class MagicCircle : SerializedMonoBehaviour
         Evaluate();
     }
 
+    internal void SetTint(Color tint)
+    {
+        _tint = tint;
+        if (builder != null) builder.Tint = tint;
+    }
+
     private void Rebuild()
     {
         builder?.Dispose();
 
         builder = new MeshBuilder(_meshFilter);
         builder.EdgeTexture = edgeTexture;
+        builder.Tint = _tint;
         
         for (int i = 0; i < _figures.Length; i++)
             _figures[i].FinalBuild(builder);
