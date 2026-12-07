@@ -1948,6 +1948,10 @@ MonoBehaviour:
     Points: 20
   - Action: 16
     Points: 35
+  - Action: 17
+    Points: 12
+  - Action: 18
+    Points: 5
   _coinStackBonus: 0.5
   _wallRunPerSecond: 4
   _newWallAngle: 35
@@ -1986,7 +1990,22 @@ MonoBehaviour:
   _decayPerRank: 5
   _decayInMotion: 0.35
   _decayStanding: 1.75
-  _ranksLostOnHit: 1
+  _gestureEnemyRadius: 12
+  _gestureSettings:
+    _minimumHold: 0.45
+    _tauntChargeRate: 0.4
+    _peaceChargeRate: 0.4
+    _firstTierTime: 1
+    _firstTierValue: 1.2
+    _secondTierTime: 2
+    _secondTierValue: 1.5
+    _thirdTierTime: 3
+    _thirdTierValue: 2
+    _dodgeRaisesTier: 0
+    _dodgeCharge: 0.2
+    _activeDuration: 3.5
+    _fadeDuration: 1
+    _refreshOnAction: 1
   _ranksLostOnSpend: 99
   _debugHud: 0
 --- !u!114 &3988725074978737514
@@ -2056,6 +2075,7 @@ MonoBehaviour:
   _hitmarkerInterval: 0.05
   _manaCrystal: {fileID: 11400000, guid: e55665412ade9a745b23b398f3e611a3, type: 2}
   _rankUp: {fileID: 11400000, guid: 562c2d6d150c673448db48400d88b1fc, type: 2}
+  _gestureBreak: {fileID: 11400000, guid: 74b9a546a87c435d8ce8626a610fbdc3, type: 2}
   _rankAnnouncer: {fileID: 1579451460528249618}
   _saveSuccess: {fileID: 11400000, guid: 86a7d55653b1dc74c8c05fc693b48e66, type: 2}
   _saveFail: {fileID: 11400000, guid: 541e56e291d80f0449ae8595b8261854, type: 2}

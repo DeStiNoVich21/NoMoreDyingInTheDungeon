@@ -11,6 +11,7 @@ namespace Game.Enemies
     public abstract class Enemy : MonoBehaviour, IResettable
     {
         private const float TelegraphSeconds = 0.3f;
+        private static readonly System.Collections.Generic.HashSet<Enemy> ActiveEnemies = new();
 
         [Header("Поведение")]
         [SerializeField, Min(0f), Tooltip("Сколько ждать на месте, где последний раз видел игрока.")]
@@ -70,14 +71,25 @@ namespace Game.Enemies
             Strategy = _idle;
         }
 
+        internal static bool HasLivingEnemyNear(Vector3 position, float radius)
+        {
+            float radiusSquared = radius * radius;
+            foreach (Enemy enemy in ActiveEnemies)
+                if (enemy && !enemy.IsDead && (enemy.transform.position - position).sqrMagnitude <= radiusSquared)
+                    return true;
+            return false;
+        }
+
         protected virtual void OnEnable()
         {
+            ActiveEnemies.Add(this);
             Health.Hit += OnHit;
             Health.Died += OnDied;
         }
 
         protected virtual void OnDisable()
         {
+            ActiveEnemies.Remove(this);
             ClearAttackTelegraph();
             Health.Hit -= OnHit;
             Health.Died -= OnDied;

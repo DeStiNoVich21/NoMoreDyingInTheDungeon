@@ -299,3 +299,24 @@
     -unity-text-outline-color: rgb(12, 8, 12);
     text-shadow: 3px 4px 0 rgb(143, 15, 40);
 }
+
+.hud .style__gesture {
+    align-self: flex-end;
+    margin: 0 10px 24px 0;
+    padding: 1px 8px;
+    font-size: 24px;
+    -unity-font-style: bold;
+    color: rgb(255, 217, 165);
+    background-color: rgba(22, 11, 14, 0.8);
+    border-left-width: 3px;
+    border-left-color: rgb(218, 145, 84);
+}
+.hud .style__gesture--tier1 { color: rgb(255, 194, 108); border-left-color: rgb(255, 194, 108); }
+.hud .style__gesture--tier2 { color: rgb(255, 147, 102); border-left-color: rgb(255, 147, 102); }
+.hud .style__gesture--tier3 { color: rgb(255, 104, 130); border-left-color: rgb(255, 104, 130); }
+.hud .style__gesture--peace { color: rgb(181, 221, 194); border-left-color: rgb(120, 165, 140); }
+.hud .style__gesture--peace.style__gesture--tier1 { color: rgb(158, 238, 174); border-left-color: rgb(158, 238, 174); }
+.hud .style__gesture--peace.style__gesture--tier2 { color: rgb(113, 245, 199); border-left-color: rgb(113, 245, 199); }
+.hud .style__gesture--peace.style__gesture--tier3 { color: rgb(115, 245, 244); border-left-color: rgb(115, 245, 244); }
+.hud .style__gesture--broken { color: rgb(255, 85, 92); border-left-color: rgb(255, 85, 92); }
+.hud .style__gesture--hidden { display: none; }

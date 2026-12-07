@@ -32,6 +32,7 @@ namespace Game.Enemies
     public sealed class EnemyProjectile : MonoBehaviour
     {
         private static readonly RaycastHit[] Hits = new RaycastHit[16];
+        private static readonly System.Collections.Generic.HashSet<EnemyProjectile> ActiveProjectiles = new();
 
         private EnemyProjectileSettings _settings;
         private Vector3 _velocity;
@@ -61,6 +62,37 @@ namespace Game.Enemies
             projectile._onImpact = onImpact;
             projectile._dieAt = Time.time + settings.Lifetime;
             return projectile;
+        }
+
+        private void OnEnable() => ActiveProjectiles.Add(this);
+        private void OnDisable() => ActiveProjectiles.Remove(this);
+
+        internal static bool IsThreatenedByProjectile(Vector3 point, float radius)
+        {
+            foreach (EnemyProjectile projectile in ActiveProjectiles)
+                if (projectile && projectile.Threatens(point, radius)) return true;
+            return false;
+        }
+
+        private bool Threatens(Vector3 target, float radius)
+        {
+            float time = Mathf.Min(1f, _dieAt - Time.time);
+            if (time <= 0f || _settings.Damage <= 0f) return false;
+
+            Vector3 start = transform.position;
+            float reach = radius + _settings.Radius;
+            for (int step = 1; step <= 4; step++)
+            {
+                float t = time * step / 4f;
+                Vector3 end = transform.position + _velocity * t + Vector3.down * (0.5f * _settings.Gravity * t * t);
+                Vector3 segment = end - start;
+                float squared = segment.sqrMagnitude;
+                float along = squared > 0.0001f ? Vector3.Dot(target - start, segment) / squared : 0f;
+                if (along > 0f && (target - start - segment * Mathf.Clamp01(along)).sqrMagnitude <= reach * reach)
+                    return true;
+                start = end;
+            }
+            return false;
         }
 
         private void Update()
@@ -120,6 +152,7 @@ namespace Game.Enemies
                 Damage.Hit(hit.collider, new HitInfo(_settings.Damage, _settings.Type, _owner, Team.Enemy).At(point, direction));
 
             _onImpact?.Invoke(point + hit.normal * 0.05f);
+            _dieAt = Time.time;
             Destroy(gameObject);
         }
 

@@ -16,6 +16,8 @@ public sealed class Movement : MonoBehaviour
 
     /// <summary>Blocks controller motion and actions during rollback.</summary>
     public bool Frozen { get; internal set; }
+    public event System.Action Dodged;
+
     public bool IsDashing => _dashRemaining > 0f;
 
     public MovementState State { get; private set; }
@@ -732,6 +734,7 @@ public sealed class Movement : MonoBehaviour
         _dashExitSpeed = exitSpeed;
         _dashInterrupted = false;
         SetDashVelocity(_dashDirection * speed);
+        Dodged?.Invoke();
     }
 
     public void ScaleDashSpeed(float multiplier)
@@ -801,6 +804,7 @@ public sealed class Movement : MonoBehaviour
     {
         _sliding = true;
         SetHeight(slideHeight);
+        Dodged?.Invoke();
     }
 
     private void StopSlide()

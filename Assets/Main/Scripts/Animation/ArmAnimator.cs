@@ -1,6 +1,7 @@
 using System;
 using Game.Combat;
 using Game.Core;
+using Game.Style;
 using Game.Spells;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -90,6 +91,10 @@ namespace Game.Animations
         private WindSpell _wind;
         private StoneSpell _stone;
         private float _dashUntil;
+        private Emote? _heldGesture;
+
+        public StyleGesture HeldStyleGesture => !_movement || _movement.Frozen ||
+            _heldGesture is not Emote emote || !emote.Key.IsPressed() ? StyleGesture.None : GestureFor(emote.State);
 
         public bool IsActing => _action != null;
         public event Action<string> StateChanged;
@@ -123,6 +128,8 @@ namespace Game.Animations
         private void OnDisable()
         {
             EventBus.Unsubscribe<SpellCastEvent>(OnCast);
+            if (_heldGesture.HasValue) StopAction();
+            _heldGesture = null;
             foreach (Emote emote in _emotes)
             {
                 if (emote.Key == null) continue;
@@ -135,14 +142,19 @@ namespace Game.Animations
         {
             if (!_animator) return;
             TrackAction();
+            ResumeGesture();
             _rules.Tick();
             _idleSpeed.Apply(_animator, Hash(_idle), _movement);
         }
 
         public void PlayHeld(string state, Func<bool> holdWhile, bool loop = true, bool emote = false, float holdAt = 0f)
         {
-            PlayAction(state, emote);
-            if (_action != state) return;
+            if (!TryPlayAction(state, emote)) return;
+            HoldAction(holdWhile, loop, holdAt);
+        }
+
+        private void HoldAction(Func<bool> holdWhile, bool loop, float holdAt)
+        {
             _holdWhile = holdWhile;
             _holdLoop = loop;
             _holdAt = holdAt;
@@ -177,7 +189,47 @@ namespace Game.Animations
             if (_movement && _movement.Frozen) return;
             Emote emote = _emotes[index];
             if (emote.TapOnly || emote.Key == null) PlayAction(emote.State, true);
-            else PlayHeld(emote.State, emote.Key.IsPressed, false, true, emote.HoldAt);
+            else if (TryPlayAction(emote.State, emote: true))
+            {
+                HoldAction(emote.Key.IsPressed, false, emote.HoldAt);
+                if (GestureFor(emote.State) != StyleGesture.None) _heldGesture = emote;
+            }
+        }
+
+        private static StyleGesture GestureFor(string state) => state switch
+        {
+            "ArmStrongestSpell" => StyleGesture.Taunt,
+            "ArmPeaceSign" => StyleGesture.Peace,
+            _ => StyleGesture.None
+        };
+
+        private void ResumeGesture()
+        {
+            if (_heldGesture is not Emote emote) return;
+            if (HeldStyleGesture == StyleGesture.None)
+            {
+                _heldGesture = null;
+                return;
+            }
+
+            if (_action == null) PlayHeld(emote.State, emote.Key.IsPressed, false, true, emote.HoldAt);
+        }
+
+        internal bool BreakStyleGesture()
+        {
+            if (HeldStyleGesture == StyleGesture.None) return false;
+            _heldGesture = null;
+            if (_actionIsEmote && GestureFor(_action) != StyleGesture.None)
+            {
+                StopAction();
+                int idle = Hash(_idle);
+                if (_animator && _animator.HasState(0, idle))
+                {
+                    _animator.Play(idle, 0, 0f);
+                    SetCurrent(_idle);
+                }
+            }
+            return true;
         }
 
         public void StopAction()

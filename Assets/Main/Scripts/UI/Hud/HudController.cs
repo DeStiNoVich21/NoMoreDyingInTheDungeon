@@ -50,6 +50,10 @@ namespace Game.UI
         private Label _timerMinutes, _timerSeconds, _timerHundredths;
         private Label _speedValue, _heightValue;
         private Label _rankDie, _rankLine, _rankAdvantage, _rankInspiration;
+        private Label _gestureMultiplier;
+        private HudFx _gestureFx;
+        private float _gestureBrokenUntil;
+        private int _displayedGestureValue = -1;
         private VisualElement _styleBlock;
         private SkewBarElement _rankBar;
         private Label _combo;
@@ -89,6 +93,8 @@ namespace Game.UI
             {
                 _style.ActionScored += OnActionScored;
                 _style.RankChanged += OnRankChanged;
+                _style.GestureTierChanged += OnGestureTierChanged;
+                _style.GestureBroken += OnGestureBroken;
             }
             if (_save) _save.Resolved += OnThrowResolved;
             EventBus.Subscribe<DamageEvent>(OnDamage);
@@ -111,6 +117,8 @@ namespace Game.UI
             {
                 _style.ActionScored -= OnActionScored;
                 _style.RankChanged -= OnRankChanged;
+                _style.GestureTierChanged -= OnGestureTierChanged;
+                _style.GestureBroken -= OnGestureBroken;
             }
             if (_save) _save.Resolved -= OnThrowResolved;
             EventBus.Unsubscribe<DamageEvent>(OnDamage);
@@ -160,6 +168,9 @@ namespace Game.UI
             _speedValue = _root.Q<Label>("speed-value");
             _heightValue = _root.Q<Label>("height-value");
             _rankDie = _root.Q<Label>("rank-die");
+            _gestureMultiplier = _root.Q<Label>("gesture-multiplier");
+            _gestureFx = _gestureMultiplier != null ? new HudFx(_gestureMultiplier) : null;
+            _displayedGestureValue = -1;
             _rankLine = _root.Q<Label>("rank-line");
             _rankAdvantage = _root.Q<Label>("rank-adv");
             _rankInspiration = _root.Q<Label>("rank-insp");
@@ -206,7 +217,8 @@ namespace Game.UI
                 if (_rankBar != null)
                     _rankBar.Value = Mathf.MoveTowards(_rankBar.Value, _style.RankProgress, _barSpeed * Time.unscaledDeltaTime);
                 SetCombo(_style.Combo, true);
-                _styleBlock?.EnableInClassList("style--empty", _style.Rank <= 0 && _style.Points <= 0.01f);
+                bool showGesture = RefreshGesture();
+                _styleBlock?.EnableInClassList("style--empty", !showGesture && _style.Rank <= 0 && _style.Points <= 0.01f);
             }
 
             RefreshSave(true);
@@ -284,6 +296,41 @@ namespace Game.UI
         {
             if (_root == null || !_mana) return;
             _manaBar?.SetMana(slots, max, _mana.RegenProgress, true);
+        }
+
+        private bool RefreshGesture()
+        {
+            if (_gestureMultiplier == null) return false;
+            bool broken = Time.unscaledTime < _gestureBrokenUntil;
+            int value = broken ? 10 : Mathf.RoundToInt(_style.GestureMultiplier * 10f);
+            bool visible = broken || value > 10;
+            _gestureMultiplier.EnableInClassList("style__gesture--hidden", !visible);
+            if (!visible) return false;
+
+            if (_displayedGestureValue != value)
+            {
+                _displayedGestureValue = value;
+                _gestureMultiplier.text = $"x{value / 10}.{value % 10}";
+            }
+
+            int tier = _style.GestureTier;
+            _gestureMultiplier.EnableInClassList("style__gesture--tier1", tier == 1);
+            _gestureMultiplier.EnableInClassList("style__gesture--tier2", tier == 2);
+            _gestureMultiplier.EnableInClassList("style__gesture--tier3", tier == 3);
+            _gestureMultiplier.EnableInClassList("style__gesture--peace", _style.ActiveGesture == StyleGesture.Peace);
+            _gestureMultiplier.EnableInClassList("style__gesture--broken", broken);
+            return true;
+        }
+
+        private void OnGestureTierChanged(int previous, int tier)
+        {
+            if (tier > previous) _gestureFx?.Punch(1.45f, 0.3f);
+        }
+
+        private void OnGestureBroken()
+        {
+            _gestureBrokenUntil = Time.unscaledTime + 0.65f;
+            _gestureFx?.Shake(10f, 0.4f);
         }
 
         private void OnRankChanged(StyleRankChangedEvent evt)

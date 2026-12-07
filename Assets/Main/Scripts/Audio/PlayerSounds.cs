@@ -50,6 +50,7 @@ namespace Game.Audio
 
         [Header("ГМ и кубик")]
         [SerializeField] private EventSound _rankUp;
+        [SerializeField] private EventSound _gestureBreak;
         [SerializeField, Tooltip("Озвучка конкретных рангов. Если назначена, заменяет общий Rank Up звук.")]
         private StyleRankAnnouncer _rankAnnouncer;
         [SerializeField] private EventSound _saveSuccess;
@@ -93,7 +94,12 @@ namespace Game.Audio
             EventBus.Subscribe<ProjectileImpactEvent>(OnProjectileImpact);
             if (_camera) _camera.Footstep += OnFootstep;
             if (_ricochet) _ricochet.Ricocheted += OnRicochet;
-            if (_style) _style.RankChanged += OnRankChanged;
+            if (_style)
+            {
+                _style.RankChanged += OnRankChanged;
+                _style.GestureTierChanged += OnGestureTierChanged;
+                _style.GestureBroken += OnGestureBroken;
+            }
             if (_save) _save.Resolved += OnSave;
         }
 
@@ -111,7 +117,12 @@ namespace Game.Audio
             EventBus.Unsubscribe<ProjectileImpactEvent>(OnProjectileImpact);
             if (_camera) _camera.Footstep -= OnFootstep;
             if (_ricochet) _ricochet.Ricocheted -= OnRicochet;
-            if (_style) _style.RankChanged -= OnRankChanged;
+            if (_style)
+            {
+                _style.RankChanged -= OnRankChanged;
+                _style.GestureTierChanged -= OnGestureTierChanged;
+                _style.GestureBroken -= OnGestureBroken;
+            }
             if (_save) _save.Resolved -= OnSave;
         }
 
@@ -205,6 +216,15 @@ namespace Game.Audio
             }
             if (evt.Up) Play(_rankUp);
         }
+
+        private void OnGestureTierChanged(int previous, int tier)
+        {
+            if (!_rankUp) return;
+            AudioSource source = AudioManager.Instance.Play(_rankUp);
+            if (source) source.pitch *= tier > previous ? 1f + 0.17f * tier : 0.72f + 0.08f * tier;
+        }
+
+        private void OnGestureBroken() => Play(_gestureBreak);
 
         private void OnSave(SavingThrowResult result)
         {
