@@ -200,6 +200,7 @@ namespace Game.Style
 
         private readonly Dictionary<StyleAction, ActionValue> _table = new();
         private readonly Dictionary<StyleAction, float> _repeats = new();
+        private readonly List<StyleAction> _repeatKeys = new();
         private StyleGestureMultiplier _gesture;
         private Movement _movement;
         private ArmAnimator _arm;
@@ -603,7 +604,9 @@ namespace Game.Style
         {
             if (_repeats.Count == 0) return;
             float recovered = dt / _repeatRecovery;
-            foreach (StyleAction key in new List<StyleAction>(_repeats.Keys))
+            _repeatKeys.Clear();
+            _repeatKeys.AddRange(_repeats.Keys);
+            foreach (StyleAction key in _repeatKeys)
             {
                 float value = _repeats[key] - recovered;
                 if (value <= 0f) _repeats.Remove(key);
