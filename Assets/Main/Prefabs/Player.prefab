@@ -2163,6 +2163,19 @@ MonoBehaviour:
   _circlePrefab: {fileID: 2523860421023428825, guid: 048e4d94e6aa5b445ab79b2516fe7271, type: 3}
   _circleColor: {r: 0.14, g: 0.53, b: 1, a: 1}
   _circleSize: 0.25
+--- !u!114 &7224828666000271995
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7938759819557112726}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 28361130509442dc8ebfc14256bef03d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Level.GhostRun
+  _ghostMaterial: {fileID: 2100000, guid: a86496e792ec4541896bb1c8c7c6be8d, type: 2}
 --- !u!1 &8115843115259022280
 GameObject:
   m_ObjectHideFlags: 0
@@ -3142,10 +3155,10 @@ MonoBehaviour:
   _circlePrefab: {fileID: 2523860421023428825, guid: 048e4d94e6aa5b445ab79b2516fe7271, type: 3}
   _armCamera: {fileID: 2228115484123221284}
   _hand: {fileID: 947484892144531269}
-  _cantripSize: 0.5
-  _spellSize: 1
-  _cantripDuration: 0.34
-  _spellDuration: 0.66
+  _cantripSize: 0.15
+  _spellSize: 0.4
+  _cantripDuration: 0.25
+  _spellDuration: 0.45
   _cameraOffset: 0.05
   _rotationSpeed: 4
   _fire: {r: 1, g: 0.3077702, b: 0.07843137, a: 1}
@@ -3157,16 +3170,3 @@ Transform:
   m_CorrespondingSourceObject: {fileID: -2875356055999485772, guid: e1ab3cda70426994ba777988234dd24d, type: 3}
   m_PrefabInstance: {fileID: 3540552048546306429}
   m_PrefabAsset: {fileID: 0}
---- !u!114 &7224828666000271995
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7938759819557112726}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 28361130509442dc8ebfc14256bef03d, type: 3}
-  m_Name:
-  m_EditorClassIdentifier: Assembly-CSharp::Game.Level.GhostRun
-  _ghostMaterial: {fileID: 2100000, guid: a86496e792ec4541896bb1c8c7c6be8d, type: 2}

@@ -25,6 +25,11 @@ namespace Game.Enemies
         [SerializeField] private LayerMask _ground = Physics.DefaultRaycastLayers;
         [SerializeField, Tooltip("Звук зарядки луча. Обрывается, если игрок спрятался.")] private EventSound _chargeSound;
 
+        [Header("Эффект зарядки")]
+        [SerializeField] private ParticleSystem _chargeParticles;
+        [SerializeField] private MeshRenderer _chargeCore;
+        [SerializeField, Min(0.12f)] private float _chargeCoreDiameter = 0.9f;
+
         [Header("Анимация")]
         [SerializeField] private Animator _animator;
         [SerializeField, Tooltip("Клип зарядки. Скорость подстраивается под Charge Time.")]
@@ -56,6 +61,7 @@ namespace Game.Enemies
             _return = new Hover(base.ReturnStrategy, _hoverHeight, _ground);
             _beam = EnemyFx.CreateLine("Beam", transform, Color.yellow, 0.05f);
             _beam.enabled = false;
+            InitializeChargeVisual();
         }
 
         protected override void OnDisable()
@@ -86,7 +92,11 @@ namespace Game.Enemies
             Vector3 point = Vision.TargetPoint;
             DrawBeam(locked, eye, point);
             SetCharging(locked && ready);
-            if (locked && ready) ShowAttackTelegraph(eye, (1f - _charge) * _chargeTime, _chargeTime);
+            if (_charging)
+            {
+                UpdateChargeVisual(eye, point);
+                ShowAttackTelegraph(eye, (1f - _charge) * _chargeTime, _chargeTime);
+            }
             else ClearAttackTelegraph();
 
             if (locked && ready && (1f - _charge) * _chargeTime <= 0.18f &&
@@ -102,6 +112,7 @@ namespace Game.Enemies
 
             if (!locked || _charge < 1f) return;
             SetCharging(false);
+            ClearAttackTelegraph();
             Target.TakeHit(new HitInfo(_beamDamage, DamageType.Generic, gameObject, Team.Enemy).At(point, (point - eye).normalized));
             _charge = 0f;
             _cooldownUntil = Time.time + _cooldown;
@@ -122,6 +133,52 @@ namespace Game.Enemies
             _beam.SetPosition(1, point);
         }
 
+        private void InitializeChargeVisual()
+        {
+            if (!_chargeParticles) return;
+
+            const float radius = 0.95f;
+            const float lifetime = 0.35f;
+            _chargeParticles.Stop(false, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main = _chargeParticles.main;
+            main.loop = true;
+            main.playOnAwake = false;
+            main.simulationSpace = ParticleSystemSimulationSpace.Local;
+            main.scalingMode = ParticleSystemScalingMode.Local;
+            main.startLifetime = lifetime;
+            main.startSpeed = -radius / lifetime;
+            main.startSize = new ParticleSystem.MinMaxCurve(0.07f, 0.16f);
+            main.startColor = new ParticleSystem.MinMaxGradient(
+                new Color(1f, 1f, 1f, 0.55f), Color.white);
+            main.gravityModifier = 0f;
+
+            var shape = _chargeParticles.shape;
+            shape.enabled = true;
+            shape.shapeType = ParticleSystemShapeType.Sphere;
+            shape.radius = radius;
+            shape.radiusThickness = 0f;
+            shape.randomDirectionAmount = 0f;
+            shape.sphericalDirectionAmount = 0f;
+        }
+
+        private void UpdateChargeVisual(Vector3 eye, Vector3 point)
+        {
+            if (!_chargeParticles) return;
+
+            float progress = Mathf.Clamp01(_charge);
+            _chargeParticles.transform.position = eye + (point - eye).normalized * 0.25f;
+
+            var emission = _chargeParticles.emission;
+            emission.rateOverTime = Mathf.Lerp(24f, 84f, progress);
+            if (!_chargeParticles.isPlaying) _chargeParticles.Play(false);
+
+            if (!_chargeCore) return;
+
+            float diameter = Mathf.SmoothStep(0.12f, _chargeCoreDiameter, progress);
+            _chargeCore.transform.localScale = Vector3.one * diameter;
+            _chargeCore.enabled = true;
+        }
+
         private void SetCharging(bool charging)
         {
             if (charging == _charging) return;
@@ -133,6 +190,9 @@ namespace Game.Enemies
                 _chargeClip = _chargeSource ? _chargeSource.clip : null;
                 return;
             }
+
+            if (_chargeParticles) _chargeParticles.Stop(false, ParticleSystemStopBehavior.StopEmittingAndClear);
+            if (_chargeCore) _chargeCore.enabled = false;
 
             if (_chargeSource && _chargeSource.clip == _chargeClip) AudioManager.Instance.Stop(_chargeSource);
             _chargeSource = null;
@@ -152,6 +212,12 @@ namespace Game.Enemies
 
             _animator.speed = 1f;
             _animator.CrossFadeInFixedTime(_idleHash, _animationFade, 0);
+        }
+
+        protected override void OnDeath()
+        {
+            SetCharging(false);
+            if (_beam) _beam.enabled = false;
         }
 
         protected override void OnResetState()
