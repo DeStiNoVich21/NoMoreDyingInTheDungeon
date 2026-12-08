@@ -232,7 +232,7 @@ namespace Game.Spells
             _counterReserved = false;
         }
 
-        internal bool CanCounterBoost(GameObject owner) => _owner == owner && _launched && isActiveAndEnabled &&
+        internal bool CanCounterBoost(GameObject owner) => _owner == owner && _launched && IsFireball && isActiveAndEnabled &&
             !_counterReserved && !_counterBoosted && _velocity.sqrMagnitude > 1f && Time.time < _dieAt;
 
         internal bool ReserveCounterBoost(GameObject owner)
