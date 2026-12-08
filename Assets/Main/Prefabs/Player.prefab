@@ -2153,9 +2153,6 @@ MonoBehaviour:
   _aimMask:
     serializedVersion: 2
     m_Bits: 891
-  _ownProjectileSpeed: 2
-  _ownProjectileDamage: 1.5
-  _playerBoost: 13
   _fireballPlayerBoost: 55
   _reflectedSpeed: 50
   _successSound: {fileID: 11400000, guid: a78ee92cc16d4268ae7726387739af2e, type: 2}

@@ -178,10 +178,6 @@ namespace Game.Spells
 
         // Монетка
         private static readonly List<Projectile> Deflectors = new();
-        private static readonly HashSet<Projectile> ActiveProjectiles = new();
-        internal static IReadOnlyCollection<Projectile> CounterspellCandidates => ActiveProjectiles;
-        private bool _counterReserved;
-        private bool _counterBoosted;
         private readonly HashSet<Projectile> _usedDeflectors = new();
         private int _deflectCount;
         private int _coinStack;
@@ -189,7 +185,7 @@ namespace Game.Spells
         public event Action<Projectile, Vector3> Impact;
 
         public Vector3 Velocity => _velocity;
-        internal bool IsFireball => _settings.Type == DamageType.Fire && _settings.ExplosionRadius > 0f;
+        private bool IsFireball => _settings.Type == DamageType.Fire && _settings.ExplosionRadius > 0f;
 
         public void Launch(ProjectileSettings settings, Vector3 direction, GameObject owner)
         {
@@ -212,8 +208,6 @@ namespace Game.Spells
             _coinStack = 0;
             _dieAt = Time.time + Mathf.Max(0.05f, settings.Lifetime);
             _launched = true;
-            _counterReserved = _counterBoosted = false;
-            ActiveProjectiles.Add(this);
             if (settings.Deflector && !Deflectors.Contains(this)) Deflectors.Add(this);
             Face();
         }
@@ -221,46 +215,17 @@ namespace Game.Spells
         private void OnEnable()
         {
             if (!_launched) return;
-            ActiveProjectiles.Add(this);
             if (_settings.Deflector && !Deflectors.Contains(this)) Deflectors.Add(this);
         }
 
         private void OnDisable()
         {
             Deflectors.Remove(this);
-            ActiveProjectiles.Remove(this);
-            _counterReserved = false;
-        }
-
-        internal bool CanCounterBoost(GameObject owner) => _owner == owner && _launched && IsFireball && isActiveAndEnabled &&
-            !_counterReserved && !_counterBoosted && _velocity.sqrMagnitude > 1f && Time.time < _dieAt;
-
-        internal bool ReserveCounterBoost(GameObject owner)
-        {
-            if (!CanCounterBoost(owner)) return false;
-            _counterReserved = true;
-            return true;
-        }
-
-        internal void ReleaseCounterBoost() => _counterReserved = false;
-
-        internal bool BoostCounterspell(Vector3 direction, float speedMultiplier, float damageMultiplier)
-        {
-            if (!_counterReserved || !_launched || !isActiveAndEnabled || _counterBoosted) return false;
-            _counterReserved = false;
-            _counterBoosted = true;
-            _velocity = direction * Mathf.Max(_velocity.magnitude, _settings.Speed) * speedMultiplier;
-            _homingTarget = null;
-            _damage *= damageMultiplier;
-            _settings.ExplosionDamage *= damageMultiplier;
-            _dieAt = Mathf.Max(_dieAt, Time.time + 0.8f);
-            Face();
-            return true;
         }
 
         private void Update()
         {
-            if (!_launched || _counterReserved || Time.deltaTime <= 0f) return;
+            if (!_launched || Time.deltaTime <= 0f) return;
             if (Time.time >= _dieAt)
             {
                 EventBus.Raise(new ProjectileImpactEvent(transform.position, Vector3.up, _velocity.normalized, _settings.Type,
@@ -616,7 +581,6 @@ namespace Game.Spells
         private void Explode(Vector3 point)
         {
             _launched = false;
-            ActiveProjectiles.Remove(this);
             Deflectors.Remove(this);
             Impact?.Invoke(this, point);
 
@@ -662,7 +626,7 @@ namespace Game.Spells
         /// <summary>Рокетджамп: толкаем хозяина от точки взрыва. Падение гасится, чтобы толчок вверх работал всегда.</summary>
         private bool PushOwner(Vector3 point, float radius)
         {
-            if (!_ownerMovement || _settings.SelfKnockback <= 0f) return false;
+            if (!_ownerMovement) return false;
 
             var controller = _ownerMovement.GetComponent<CharacterController>();
             Vector3 center = controller ? controller.bounds.center : _ownerMovement.transform.position;
@@ -674,6 +638,11 @@ namespace Game.Spells
             if (direction.sqrMagnitude < 0.0001f) direction = Vector3.up;
             direction.Normalize();
 
+            if (IsFireball && _owner.TryGetComponent(out Counterspell counter) &&
+                counter.TryParryFireballExplosion(point, direction))
+                return true;
+
+            if (_settings.SelfKnockback <= 0f) return false;
             float force = _settings.SelfKnockback * Mathf.Lerp(1f, 0.4f, distance / radius);
             Vector3 velocity = _ownerMovement.Velocity;
             if (velocity.y < 0f) velocity.y = 0f;

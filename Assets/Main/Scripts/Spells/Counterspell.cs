@@ -21,10 +21,7 @@ namespace Game.Spells
         [SerializeField, Min(0.1f)] private float _reach = 2.4f;
         [SerializeField, Range(0f, 1f)] private float _aimDot = 0.45f;
         [SerializeField] private LayerMask _aimMask = Physics.DefaultRaycastLayers;
-        [SerializeField, Min(1f)] private float _ownProjectileSpeed = 2f;
-        [SerializeField, Min(1f)] private float _ownProjectileDamage = 1.5f;
-        [SerializeField, Min(0f)] private float _playerBoost = 13f;
-        [SerializeField, Min(0f), Tooltip("Толчок игрока вперёд при парировании своего взрывного фаербола.")]
+        [SerializeField, Min(0f), Tooltip("Толчок игрока от центра взрыва при парировании своего фаербола.")]
         private float _fireballPlayerBoost = 55f;
         [SerializeField, Min(1f)] private float _reflectedSpeed = 50f;
 
@@ -43,7 +40,7 @@ namespace Game.Spells
         private CinemachineBrain _brain;
         private bool _previousClockMode;
         private EnemyProjectile _enemyShot;
-        private Projectile _ownShot;
+        private Vector3 _fireballBoostDirection;
         private Enemy _attacker;
         private GameObject _circleInstance;
         private MagicCircle _circle;
@@ -140,22 +137,16 @@ namespace Game.Spells
                 incoming = projectile;
             }
 
-            if (incoming && TryCaptureIncoming(incoming, incoming.transform.position)) return;
+            if (incoming) TryCaptureIncoming(incoming, incoming.transform.position);
+        }
 
-            Projectile own = null;
-            closest = float.PositiveInfinity;
-            foreach (Projectile projectile in Projectile.CounterspellCandidates)
-            {
-                if (!projectile || !projectile.CanCounterBoost(gameObject)) continue;
-                float distance = TargetDistance(projectile.transform.position);
-                if (distance >= closest) continue;
-                closest = distance;
-                own = projectile;
-            }
+        internal bool TryParryFireballExplosion(Vector3 point, Vector3 direction)
+        {
+            if (!WindowOpen) return false;
 
-            if (!own || !own.ReserveCounterBoost(gameObject)) return;
-            _ownShot = own;
-            Succeed(StyleAction.CounterBoost);
+            _fireballBoostDirection = direction;
+            Succeed(StyleAction.CounterBoost, point);
+            return true;
         }
 
         internal bool TryCaptureIncoming(EnemyProjectile projectile, Vector3 point, bool impact = false)
@@ -164,7 +155,7 @@ namespace Game.Spells
             if (impact ? !Faces(point, -0.2f) : float.IsPositiveInfinity(TargetDistance(point))) return false;
             if (!projectile.ReserveCounterspell()) return false;
             _enemyShot = projectile;
-            Succeed(StyleAction.CounterSpell);
+            Succeed(StyleAction.CounterSpell, point);
             return true;
         }
 
@@ -175,7 +166,7 @@ namespace Game.Spells
                 return false;
 
             _attacker = enemy;
-            Succeed(StyleAction.ArcaneParry);
+            Succeed(StyleAction.ArcaneParry, _spells.MuzzlePosition);
             return true;
         }
 
@@ -212,7 +203,7 @@ namespace Game.Spells
             return distance < float.PositiveInfinity;
         }
 
-        private void Succeed(StyleAction action)
+        private void Succeed(StyleAction action, Vector3 point)
         {
             _windowEnd = -1f;
             _nextAttempt = Time.time + _successCooldown;
@@ -226,8 +217,6 @@ namespace Game.Spells
             }
             TimeManager.Freeze();
 
-            Vector3 point = _enemyShot ? _enemyShot.transform.position :
-                _ownShot ? _ownShot.transform.position : _spells.MuzzlePosition;
             Parried?.Invoke(point, _spells.Aim.forward);
             if (_successSound) AudioManager.Instance.Play(_successSound);
             if (_style) _style.ScoreCounterspell(action);
@@ -245,12 +234,11 @@ namespace Game.Spells
                 if (_enemyShot)
                     _enemyShot.ReflectCounterspell(gameObject, DirectionTo(point, _enemyShot.transform.position), _reflectedSpeed);
 
-                if (_ownShot && _ownShot.BoostCounterspell(DirectionTo(point, _ownShot.transform.position),
-                        _ownProjectileSpeed, _ownProjectileDamage))
+                if (_fireballBoostDirection != Vector3.zero)
                 {
-                    float boost = _ownShot.IsFireball ? _fireballPlayerBoost : _playerBoost;
-                    Vector3 launch = _spells.Movement.Velocity + aim.forward * boost;
-                    _spells.Movement.SetVelocityOverspeed(launch);
+                    Vector3 velocity = _spells.Movement.Velocity;
+                    velocity.y = Mathf.Max(0f, velocity.y);
+                    _spells.Movement.SetVelocityOverspeed(velocity + _fireballBoostDirection * _fireballPlayerBoost);
                 }
 
                 if (_attacker && !_attacker.IsDead)
@@ -275,9 +263,8 @@ namespace Game.Spells
         {
             _windowEnd = -1f;
             if (_enemyShot) _enemyShot.ReleaseCounterspell();
-            if (_ownShot) _ownShot.ReleaseCounterBoost();
             _enemyShot = null;
-            _ownShot = null;
+            _fireballBoostDirection = Vector3.zero;
             _attacker = null;
             EndFreeze();
             HideCircle();
