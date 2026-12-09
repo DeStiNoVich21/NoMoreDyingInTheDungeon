@@ -64,7 +64,8 @@ namespace Game.Spells
             _spells = GetComponent<SpellSystem>();
             _health = GetComponent<HealthComponent>();
             _style = GetComponent<StyleMeter>();
-            _input = new InputAction("Counterspell", InputActionType.Button, "<Keyboard>/e");
+            _input = GameplayBindings.CreateCounterspell();
+            GameplayBindings.Load(_input);
         }
 
         private void OnEnable()

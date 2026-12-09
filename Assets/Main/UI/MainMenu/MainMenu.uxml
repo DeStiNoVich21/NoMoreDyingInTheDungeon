@@ -31,13 +31,19 @@
             <ui:Label name="error" class="error hidden" picking-mode="Ignore" />
         </ui:VisualElement>
         <ui:VisualElement name="settings-panel" class="modal hidden">
-            <ui:VisualElement class="modal-card">
+            <ui:VisualElement class="modal-card settings-card">
                 <ui:Label name="settings" text="НАСТРОЙКИ" class="panel-title localized" picking-mode="Ignore" />
                 <ui:Slider name="master" low-value="0" high-value="1" />
                 <ui:Slider name="music" low-value="0" high-value="1" />
                 <ui:Slider name="sfx" low-value="0" high-value="1" />
                 <ui:Toggle name="fullscreen" />
                 <ui:TextField name="settings-nickname" label="НИКНЕЙМ" max-length="20" class="nickname-field" />
+                <ui:Button name="settings-controls" text="УПРАВЛЕНИЕ  +" class="back-button controls-toggle" />
+                <ui:VisualElement name="controls-section" class="controls-section hidden">
+                    <ui:Label name="controls-status" class="controls-status" picking-mode="Ignore" />
+                    <ui:ScrollView name="controls-list" class="controls-list" horizontal-scroller-visibility="Hidden" />
+                    <ui:Button name="controls-reset" text="СБРОСИТЬ НАЗНАЧЕНИЯ" class="back-button back-button--ghost controls-reset" />
+                </ui:VisualElement>
                 <ui:Button name="settings-back" text="НАЗАД" class="back-button" />
             </ui:VisualElement>
         </ui:VisualElement>

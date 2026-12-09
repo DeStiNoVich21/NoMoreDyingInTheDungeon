@@ -36,6 +36,7 @@ namespace Game.UI
         private MenuLeaderboardPanel _leaderboard;
         private VisualElement _menu;
         private VisualElement _settings;
+        private MenuControlsPanel _controls;
         private VisualElement _credits;
         private VisualElement _fade;
         private Label _error;
@@ -269,6 +270,7 @@ namespace Game.UI
 
         public void ClosePanel()
         {
+            _controls?.Close();
             _namePanel?.AddToClassList(HiddenClass);
             _settings.AddToClassList(HiddenClass);
             _credits.AddToClassList(HiddenClass);
@@ -311,6 +313,7 @@ namespace Game.UI
             _root = root;
             _menu = root.Q("menu-content");
             _settings = root.Q("settings-panel");
+            _controls = new MenuControlsPanel(_settings);
             _credits = root.Q("credits-panel");
             _fade = root.Q("fade");
             _introScreen = root.Q("intro-screen");
@@ -393,6 +396,8 @@ namespace Game.UI
         private void Unbind()
         {
             if (!_bound) return;
+            _controls.Dispose();
+            _controls = null;
             _buttons[0].clicked -= StartGame;
             _buttons[1].clicked -= ShowSettings;
             _buttons[2].clicked -= ShowCredits;
@@ -568,6 +573,12 @@ namespace Game.UI
         }
         private void OnCancel(NavigationCancelEvent evt)
         {
+            if (_controls.HandleCancel())
+            {
+                evt.StopPropagation();
+                return;
+            }
+
             bool nameHidden = _namePanel == null || _namePanel.ClassListContains(HiddenClass);
             if (_flight.IsRunning || (_settings.ClassListContains(HiddenClass) && _credits.ClassListContains(HiddenClass) && nameHidden && !_leaderboard.IsOpen)) return;
             ClosePanel();

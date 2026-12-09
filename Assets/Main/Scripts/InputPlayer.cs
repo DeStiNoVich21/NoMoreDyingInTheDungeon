@@ -18,20 +18,22 @@ public sealed class InputPlayer : MonoBehaviour
     private void Awake()
     {
         _inputActionAsset = new InputSystem_Actions();
-        _rollbackAction = new InputAction("Rollback", InputActionType.Button,
-            "<Keyboard>/r", interactions: "hold(duration=0.3)");
+        _rollbackAction = GameplayBindings.CreateRollback();
         _movement = GetComponent<Movement>();
         _playerCamera = GetComponentInChildren<PlayerCamera>();
         _spells = GetComponent<Game.Spells.SpellSystem>();
         CreateSpellActions();
+        foreach (InputAction action in _inputActionAsset.Player.Get().actions)
+            GameplayBindings.Load(action);
+        foreach (InputAction action in _spellMap.actions)
+            GameplayBindings.Load(action);
+        GameplayBindings.Load(_rollbackAction);
     }
 
     private void CreateSpellActions()
     {
-        _spellMap = new InputActionMap("Spells");
-        InputAction cast = _spellMap.AddAction("CastSpell", InputActionType.Button);
-        cast.AddBinding("<Mouse>/rightButton");
-        cast.AddBinding("<Gamepad>/rightShoulder");
+        _spellMap = GameplayBindings.CreateSpells();
+        InputAction cast = _spellMap["CastSpell"];
         cast.performed += _ => { if (_spells && !_movement.Frozen) _spells.CastSpell(); };
         cast.started += _ => { if (_spells) _spells.SpellHeld = true; };
         cast.canceled += _ => { if (_spells) _spells.SpellHeld = false; };
@@ -39,11 +41,11 @@ public sealed class InputPlayer : MonoBehaviour
         for (int i = 0; i < 4; i++)
         {
             int index = i;
-            InputAction select = _spellMap.AddAction($"Select{i + 1}", InputActionType.Button, $"<Keyboard>/{i + 1}");
+            InputAction select = _spellMap[$"Select{i + 1}"];
             select.performed += _ => { if (_spells) _spells.Select(index); };
         }
 
-        InputAction scroll = _spellMap.AddAction("Scroll", InputActionType.Value, "<Mouse>/scroll/y");
+        InputAction scroll = _spellMap["Scroll"];
         scroll.performed += context =>
         {
             float value = context.ReadValue<float>();

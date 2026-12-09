@@ -63,6 +63,20 @@
 .fade { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-color: black; opacity: 0; }
 .hidden { display: none; }
 
+.settings-card { max-height: 94%; }
+.settings-card .unity-base-field { flex-shrink: 0; }
+.settings-card .back-button { flex-shrink: 0; }
+.controls-toggle { margin-top: 0; }
+.controls-section { min-height: 0; flex-shrink: 1; }
+.controls-status { min-height: 36px; flex-shrink: 0; white-space: normal; font-size: 20px; }
+.controls-list { height: 252px; min-height: 0; flex-shrink: 1; }
+.controls-heading { margin-top: 8px; font-size: 20px; }
+.controls-row { min-height: 40px; flex-direction: row; align-items: center; justify-content: space-between; border-bottom-width: 1px; border-bottom-color: rgb(71, 48, 55); }
+.controls-row .unity-label { flex-shrink: 1; white-space: normal; font-size: 20px; }
+.controls-row .back-button { width: 38%; min-height: 34px; height: auto; margin-top: 2px; margin-bottom: 2px; font-size: 20px; white-space: normal; }
+.settings-card .controls-reset { height: 42px; font-size: 20px; }
+.settings-card #settings-back { margin-top: 16px; }
+
 .menu-board-card { width: 980px; max-width: 94%; max-height: 94%; padding: 28px; }
 .menu-board-title { font-size: 34px; margin-bottom: 16px; }
 .menu-board-list { height: 200px; flex-shrink: 1; }
