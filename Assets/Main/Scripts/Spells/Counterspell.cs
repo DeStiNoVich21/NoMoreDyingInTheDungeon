@@ -235,11 +235,7 @@ namespace Game.Spells
                     _enemyShot.ReflectCounterspell(gameObject, DirectionTo(point, _enemyShot.transform.position), _reflectedSpeed);
 
                 if (_fireballBoostDirection != Vector3.zero)
-                {
-                    Vector3 velocity = _spells.Movement.Velocity;
-                    velocity.y = Mathf.Max(0f, velocity.y);
-                    _spells.Movement.SetVelocityOverspeed(velocity + _fireballBoostDirection * _fireballPlayerBoost);
-                }
+                    _spells.Movement.AddExplosionImpulse(_fireballBoostDirection * _fireballPlayerBoost);
 
                 if (_attacker && !_attacker.IsDead)
                     _attacker.Health.TakeCounterspellHit(gameObject, DamageType.Generic,

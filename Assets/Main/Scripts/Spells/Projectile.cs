@@ -644,10 +644,7 @@ namespace Game.Spells
 
             if (_settings.SelfKnockback <= 0f) return false;
             float force = _settings.SelfKnockback * Mathf.Lerp(1f, 0.4f, distance / radius);
-            Vector3 velocity = _ownerMovement.Velocity;
-            if (velocity.y < 0f) velocity.y = 0f;
-            _ownerMovement.SetVelocity(velocity + direction * force);
-            return true;
+            return _ownerMovement.AddExplosionImpulse(direction * force);
         }
     }
 }

@@ -772,6 +772,36 @@ public sealed class Movement : MonoBehaviour
         _overspeedCap = Mathf.Max(_overspeedCap, _horizontalVelocity.magnitude);
     }
 
+    public event System.Action ExplosionImpulseApplied;
+
+    public bool AddExplosionImpulse(Vector3 impulse, float minimumUpwardSpeed = 0f, float speedLimit = float.PositiveInfinity)
+    {
+        if (Frozen || impulse.sqrMagnitude <= 0f) return false;
+        if (IsDashing)
+        {
+            _dashRemaining = 0f;
+            _dashInterrupted = true;
+        }
+
+        // Cancel downward momentum once. Positive velocity from earlier blasts is retained.
+        _verticalVelocity = Mathf.Max(0f, _verticalVelocity);
+        float cap = Mathf.Max(speedLimit, Velocity.magnitude);
+        if (minimumUpwardSpeed > 0f && _characterController.isGrounded)
+            impulse.y = Mathf.Max(impulse.y, minimumUpwardSpeed - _verticalVelocity);
+
+        _horizontalVelocity += new Vector3(impulse.x, 0f, impulse.z);
+        _verticalVelocity += impulse.y;
+        if (Velocity.sqrMagnitude > cap * cap)
+        {
+            float scale = cap / Velocity.magnitude;
+            _horizontalVelocity *= scale;
+            _verticalVelocity *= scale;
+        }
+        _overspeedCap = Mathf.Max(_overspeedCap, _horizontalVelocity.magnitude);
+        ExplosionImpulseApplied?.Invoke();
+        return true;
+    }
+
     public void SetVelocity(Vector3 velocity)
     {
         if (Frozen) return;

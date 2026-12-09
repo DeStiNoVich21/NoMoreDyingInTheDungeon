@@ -19,6 +19,7 @@ namespace Game.Combat
         public Vector3 Point;
         /// <summary>Normalized direction the hit travels (attacker → target); zero when unknown.</summary>
         public Vector3 Direction;
+        public bool IsStoneSlam;
         public Vector3? ParryOrigin { get; private set; }
 
         /// <summary>Set by the receiver.</summary>
@@ -36,6 +37,7 @@ namespace Game.Combat
             AttackerTeam = attackerTeam;
             Point = Vector3.zero;
             Direction = Vector3.zero;
+            IsStoneSlam = false;
             ParryOrigin = null;
             Target = null;
             DamageDealt = 0f;

@@ -1105,12 +1105,14 @@ MonoBehaviour:
       serializedVersion: 2
       m_Bits: 123
   _hangTime: 0.06
-  _keepHorizontal: 0.25
-  _inertiaFade: 0.25
-  _fallSpeed: 38
+  _keepHorizontal: 0.6
+  _fallSpeed: 70
+  _fallAcceleration: 50
+  _maxFallSpeed: 110
+  _horizontalToFallSpeed: 0.5
   _maxFallTime: 3
   _invulnerable: 1
-  _impactRadius: 5
+  _impactRadius: 8
   _impactDamage: 8
   _impactEdge: 1
   _impactMask:
@@ -1127,6 +1129,7 @@ MonoBehaviour:
   _coinSpeedMultiplier: 1.3
   _ricochetBoost: 1.4
   _ricochetBoostTime: 0.6
+  _landingCirclePrefab: {fileID: 2523860421023428825, guid: 048e4d94e6aa5b445ab79b2516fe7271, type: 3}
 --- !u!114 &7220199768780602772
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1593,7 +1596,7 @@ CapsuleCollider:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 7938759819557112726}
-  m_Material: {fileID: 0}
+  m_Material: {fileID: 13400000, guid: 2c08073a71f22704e8384c07598035e0, type: 2}
   m_IncludeLayers:
     serializedVersion: 2
     m_Bits: 0

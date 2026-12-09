@@ -22,7 +22,13 @@ namespace Game.Interactables
         private bool _turnOnlyWhenActing = true;
 
         [Header("Взрыв")]
-        [SerializeField, Min(0.1f), Tooltip("Радиус, в котором подбрасывает игрока.")] private float _radius = 5f;
+        [SerializeField, Min(0.1f), Tooltip("Радиус взрыва для эффектов и взаимодействий.")] private float _radius = 5f;
+        [SerializeField, Min(0.1f), Tooltip("Радиус, в котором взрыв подбрасывает игрока.")] private float _launchRadius = 15f;
+        [SerializeField, Min(0f)] private float _fullLaunchRadius = 9f;
+        [SerializeField, Min(0.1f)] private float _minimumGroundLift = 6f;
+        [SerializeField, Min(1f)] private float _launchSpeedLimit = 110f;
+        [SerializeField, Min(0f), Tooltip("Вертикальный импульс взрыва после удара камнем в зоне полной силы, ед./с.")]
+        private float _stoneSlamLift = 32f;
         [SerializeField, Min(0f), Tooltip("Сила подброса в центре, ед./с. Урона нет.")] private float _launch = 24f;
         [SerializeField, Range(0f, 1f), Tooltip("Доля силы на краю радиуса.")] private float _edgeLaunch = 0.5f;
         [SerializeField, Range(0f, 1f), Tooltip("Насколько подброс направлен строго вверх: 0 — от центра взрыва, 1 — вертикально.")]
@@ -97,13 +103,13 @@ namespace Game.Interactables
             _exploded = true;
             Vector3 center = Center();
             ExplosionImpact.Apply(center, _radius, hit.Attacker, Physics.DefaultRaycastLayers);
-            bool launched = LaunchPlayer(center);
+            bool launched = LaunchPlayer(center, hit.IsStoneSlam);
             EventBus.Raise(new ExplosionEvent(center, _radius, _visualType, launched));
             _onExploded.Invoke();
             SetVisible(false);
         }
 
-        private bool LaunchPlayer(Vector3 point)
+        private bool LaunchPlayer(Vector3 point, bool stoneSlam)
         {
             if (!_player) _player = FindAnyObjectByType<Movement>();
             if (!_player || _launch <= 0f) return false;
@@ -112,17 +118,17 @@ namespace Game.Interactables
             Vector3 body = controller ? controller.bounds.center : _player.transform.position;
             Vector3 closest = controller ? controller.ClosestPoint(point) : body;
             float distance = Vector3.Distance(point, closest);
-            if (distance > _radius) return false;
+            if (distance > _launchRadius) return false;
 
             Vector3 away = body - point;
             away = away.sqrMagnitude > 0.0001f ? away.normalized : Vector3.up;
             Vector3 direction = Vector3.Slerp(away, Vector3.up, _upBias).normalized;
-            float force = _launch * Mathf.Lerp(1f, _edgeLaunch, distance / _radius);
-
-            Vector3 velocity = _player.Velocity;
-            if (velocity.y < 0f) velocity.y = 0f;
-            _player.SetVelocityOverspeed(velocity + direction * force);
-            return true;
+            float fullRadius = Mathf.Min(_fullLaunchRadius, _launchRadius);
+            float falloff = Mathf.InverseLerp(fullRadius, _launchRadius, distance);
+            float strength = Mathf.Lerp(1f, _edgeLaunch, falloff);
+            Vector3 impulse = direction * (_launch * strength);
+            if (stoneSlam) impulse.y = Mathf.Max(impulse.y, _stoneSlamLift * strength);
+            return _player.AddExplosionImpulse(impulse, _minimumGroundLift, _launchSpeedLimit);
         }
 
         private Vector3 Center()

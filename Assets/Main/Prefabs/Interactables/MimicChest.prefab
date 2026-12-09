@@ -119,6 +119,11 @@ MonoBehaviour:
   _tauntCooldown: 2.5
   _animator: {fileID: 8465041280550481586}
   _radius: 5
+  _launchRadius: 15
+  _fullLaunchRadius: 9
+  _minimumGroundLift: 6
+  _launchSpeedLimit: 110
+  _stoneSlamLift: 32
   _launch: 24
   _edgeLaunch: 0.5
   _upBias: 0.7
