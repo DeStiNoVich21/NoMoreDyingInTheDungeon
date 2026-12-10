@@ -266,7 +266,7 @@ namespace Game.Level
             _submitting = true;
             int request = ++_request;
             SetStatus($"Submitting as {PlayerName.Get()}...");
-            OnlineLeaderboard.Upload(_boardKey, PlayerName.Get(), _result.Score, _result.Time, _result.StyleLetter,
+            OnlineLeaderboard.Upload(_boardKey, PlayerName.Get(), _result,
                 (success, error) =>
                 {
                     if (!this || request != _request) return;

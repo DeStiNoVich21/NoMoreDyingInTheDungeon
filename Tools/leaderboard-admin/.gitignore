@@ -1,0 +1,6 @@
+.env
+backups/
+audit.log
+master.json
+.env.enc
+*.tmp

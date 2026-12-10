@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Leaderboard admin</title>
+<style>
+  :root {
+    --bg: #14161a; --panel: #1c1f25; --panel2: #23272f; --line: #2e333c; --text: #e6e8eb; --muted: #8b929c;
+    --accent: #6ea8ff; --danger: #ff6b6b; --warn: #ffb547; --ok: #5fd08a; --dirty: #3a3220; --sel: #1f2a3d;
+    --radius: 8px; --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font: 14px/1.4 system-ui, "Segoe UI", Roboto, sans-serif; }
+  button, input, select { font: inherit; color: inherit; }
+  button { background: var(--panel2); border: 1px solid var(--line); border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+  button:hover:not(:disabled) { border-color: var(--accent); }
+  button:disabled { opacity: .45; cursor: default; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #0b1220; font-weight: 600; }
+  button.danger { color: var(--danger); }
+  button.danger.solid { background: var(--danger); border-color: var(--danger); color: #1a0b0b; font-weight: 600; }
+  button.ghost { background: transparent; border-color: transparent; padding: 4px 6px; }
+  button.ghost:hover { border-color: var(--line); }
+  input, select { background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; }
+  input:focus, select:focus { outline: none; border-color: var(--accent); }
+  label { color: var(--muted); font-size: 12px; display: block; margin-bottom: 4px; }
+  .hidden { display: none !important; }
+  .muted { color: var(--muted); }
+  .mono { font-family: var(--mono); font-size: 12px; }
+
+  /* ---------- lock / connect ---------- */
+  #lock { max-width: 400px; margin: 14vh auto; background: var(--panel); border: 1px solid var(--line);
+    border-radius: 12px; padding: 28px; text-align: center; }
+  #lock h1 { margin: 0 0 6px; font-size: 20px; }
+  #lock p { margin: 0 0 20px; color: var(--muted); }
+  #lock input { width: 100%; margin-bottom: 12px; text-align: center; }
+  #lock .err { color: var(--danger); min-height: 20px; margin-top: 10px; font-size: 13px; }
+  #connect { max-width: 480px; margin: 8vh auto; background: var(--panel); border: 1px solid var(--line);
+    border-radius: 12px; padding: 28px; }
+  #connect h1 { margin: 0 0 4px; font-size: 20px; }
+  #connect p { margin: 0 0 20px; color: var(--muted); }
+  .field { margin-bottom: 14px; }
+  .field input { width: 100%; }
+  .check { display: flex; gap: 8px; align-items: center; color: var(--muted); margin: 6px 0 18px; }
+  .saved { background: var(--panel2); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px;
+    margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  details.help { margin-top: 18px; color: var(--muted); font-size: 13px; }
+  details.help summary { cursor: pointer; }
+  details.help ol { padding-left: 18px; }
+
+  /* ---------- app ---------- */
+  #app { display: flex; flex-direction: column; height: 100%; }
+  header { display: flex; gap: 10px; align-items: center; padding: 10px 16px; background: var(--panel);
+    border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  header .title { font-weight: 600; margin-right: 6px; }
+  header select { min-width: 240px; }
+  .spacer { flex: 1; }
+  .tabs { display: flex; gap: 2px; padding: 0 16px; background: var(--panel); border-bottom: 1px solid var(--line); }
+  .tabs button { border: none; border-bottom: 2px solid transparent; border-radius: 0; background: none; padding: 10px 14px; color: var(--muted); }
+  .tabs button.active { color: var(--text); border-bottom-color: var(--accent); }
+  .toolbar { display: flex; gap: 8px; align-items: center; padding: 10px 16px; flex-wrap: wrap; border-bottom: 1px solid var(--line); }
+  .toolbar input[type=number] { width: 110px; }
+  .toolbar .group { display: flex; gap: 6px; align-items: center; padding: 4px 8px; border: 1px solid var(--line); border-radius: var(--radius); }
+  .stats { color: var(--muted); font-size: 13px; }
+  main { flex: 1; overflow: auto; }
+
+  table { width: 100%; border-collapse: collapse; }
+  thead th { position: sticky; top: 0; background: var(--panel); text-align: left; font-weight: 500; color: var(--muted);
+    font-size: 12px; padding: 8px 10px; border-bottom: 1px solid var(--line); cursor: pointer; user-select: none; white-space: nowrap; }
+  thead th.nosort { cursor: default; }
+  thead th .arrow { opacity: .7; }
+  tbody td { padding: 4px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  tbody tr:hover { background: #191c21; }
+  tbody tr.selected { background: var(--sel); }
+  tbody tr.dirty { background: var(--dirty); }
+  tbody tr.new { background: #1d2b22; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; width: 1%; }
+  td input.cell { width: 130px; background: transparent; border-color: transparent; padding: 4px 6px; text-align: right; }
+  td input.cell:hover { border-color: var(--line); }
+  td input.cell:focus { background: var(--bg); border-color: var(--accent); }
+  td select.cell { background: transparent; border-color: transparent; padding: 4px; }
+  td select.cell:hover { border-color: var(--line); }
+  td .pid { cursor: copy; color: var(--muted); }
+  td .pid:hover { color: var(--text); }
+  .badge { display: inline-block; font-size: 11px; padding: 1px 6px; border-radius: 10px; border: 1px solid var(--line); color: var(--muted); }
+  .badge.admin { color: var(--warn); border-color: #5a4520; }
+  .badge.suspect { color: var(--danger); border-color: #5a2525; }
+  .empty { padding: 40px; text-align: center; color: var(--muted); }
+
+  .audit { padding: 10px 16px; }
+  .audit .row { display: grid; grid-template-columns: 170px 80px 1fr; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+  .audit .act-delete { color: var(--danger); } .audit .act-reset { color: var(--danger); font-weight: 600; }
+  .audit .act-set { color: var(--warn); } .audit .act-restore { color: var(--ok); }
+
+  .backups { display: grid; grid-template-columns: 340px 1fr; height: 100%; }
+  .backups .list { border-right: 1px solid var(--line); overflow: auto; }
+  .backups .list button { display: block; width: 100%; text-align: left; border: none; border-bottom: 1px solid var(--line); border-radius: 0; background: none; padding: 8px 12px; }
+  .backups .list button.active { background: var(--sel); }
+  .backups .view { overflow: auto; }
+
+  /* ---------- modal & toasts ---------- */
+  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: flex; align-items: center; justify-content: center; z-index: 10; }
+  .modal { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 22px; width: min(460px, 92vw); }
+  .modal h2 { margin: 0 0 10px; font-size: 17px; }
+  .modal .body { color: var(--muted); margin-bottom: 18px; white-space: pre-wrap; }
+  .modal .actions { display: flex; justify-content: flex-end; gap: 8px; }
+  .modal .field input, .modal .field select { width: 100%; }
+  #toasts { position: fixed; right: 16px; bottom: 16px; display: flex; flex-direction: column; gap: 8px; z-index: 20; }
+  .toast { background: var(--panel2); border: 1px solid var(--line); border-left: 3px solid var(--ok); border-radius: 6px;
+    padding: 10px 14px; max-width: 460px; box-shadow: 0 4px 16px rgba(0,0,0,.4); }
+  .toast.error { border-left-color: var(--danger); }
+  .busy { position: fixed; top: 0; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    background-size: 50% 100%; animation: slide 1s linear infinite; z-index: 30; }
+  @keyframes slide { from { background-position: -50% 0; } to { background-position: 150% 0; } }
+</style>
+</head>
+<body>
+
+<div id="busy" class="busy hidden"></div>
+<div id="toasts"></div>
+
+<!-- ================= lock ================= -->
+<section id="lock" class="hidden">
+  <div style="font-size:34px">🔒</div>
+  <h1>Leaderboard admin</h1>
+  <p id="lockText">Enter the master password</p>
+  <form id="lockForm" autocomplete="off">
+    <input id="lockPassword" type="password" placeholder="Master password" spellcheck="false" autocomplete="current-password">
+    <button class="primary" type="submit" style="width:100%" id="unlockBtn">Unlock</button>
+  </form>
+  <div class="err" id="lockErr"></div>
+</section>
+
+<!-- ================= connect ================= -->
+<section id="connect" class="hidden">
+  <h1>Leaderboard admin</h1>
+  <p>Unity Gaming Services · service account key</p>
+
+  <div id="savedBox" class="saved hidden">
+    <div>
+      <div>Saved key</div>
+      <div class="mono muted" id="savedInfo"></div>
+    </div>
+    <div style="display:flex; gap:6px">
+      <button class="primary" id="useSaved">Connect</button>
+      <button class="ghost danger" id="forgetSaved" title="Delete the saved encrypted key (.env.enc)">Forget</button>
+    </div>
+  </div>
+
+  <form id="connectForm" autocomplete="off">
+    <div class="field"><label>Key ID</label><input name="keyId" required spellcheck="false"></div>
+    <div class="field"><label>Secret key</label><input name="secret" type="password" required spellcheck="false"></div>
+    <div class="field"><label>Project ID</label><input name="projectId" required spellcheck="false"></div>
+    <div class="field"><label>Environment ID <span class="muted">(ID, not the name "production")</span></label><input name="envId" required spellcheck="false"></div>
+    <label class="check"><input type="checkbox" name="remember"> Remember on this computer (encrypted with the master password)</label>
+    <button class="primary" type="submit" style="width:100%">Connect</button>
+  </form>
+
+  <div style="text-align:right; margin-top:12px"><button class="ghost" id="lockBtn2">🔒 Lock</button></div>
+
+  <details class="help">
+    <summary>Where to get the key?</summary>
+    <ol>
+      <li>Unity Dashboard → Administration → <b>Service Accounts</b> → New.</li>
+      <li>Add the project role <b>Leaderboards Admin</b> (and <b>Unity Environments Viewer</b>).</li>
+      <li>Keys → Add key: you get the Key ID and Secret key (the secret is shown once).</li>
+      <li>Project ID: Dashboard → Project settings. Environment ID: Dashboard → Environments → production → ID.</li>
+    </ol>
+  </details>
+</section>
+
+<!-- ================= app ================= -->
+<section id="app" class="hidden">
+  <header>
+    <span class="title">Leaderboards</span>
+    <select id="boardSelect"></select>
+    <button id="reload" title="Reload from the server">⟳ Refresh</button>
+    <span class="stats" id="stats"></span>
+    <span class="spacer"></span>
+    <span class="mono muted" id="whoami"></span>
+    <button id="changePassword" class="ghost" title="Change the master password">Password…</button>
+    <button id="disconnect">Disconnect</button>
+    <button id="lockBtn" title="Lock: the master password will be needed again">🔒 Lock</button>
+  </header>
+
+  <nav class="tabs">
+    <button data-tab="table" class="active">Table</button>
+    <button data-tab="backups">Backups</button>
+    <button data-tab="audit">Audit log</button>
+  </nav>
+
+  <!-- table tab -->
+  <div id="tab-table" style="display:flex; flex-direction:column; flex:1; min-height:0">
+    <div class="toolbar">
+      <input id="search" placeholder="Search by name or ID…" style="width:220px">
+      <div class="group">
+        <span class="muted">Select:</span>
+        score &gt; <input id="fAbove" type="number" placeholder="11000">
+        time &lt; <input id="fFaster" type="number" step="0.1" placeholder="sec">
+        <button id="selectFilter">Select</button>
+        <button id="selectNone" class="ghost">Clear</button>
+      </div>
+      <span class="spacer"></span>
+      <button id="addRow">+ Entry</button>
+      <button id="saveDirty" class="primary" disabled>Save changes</button>
+      <button id="revertDirty" disabled>Undo</button>
+      <button id="deleteSel" class="danger" disabled>Delete selected</button>
+      <button id="exportBtn">Export JSON</button>
+      <button id="resetBtn" class="danger">Clear board…</button>
+    </div>
+    <main>
+      <table>
+        <thead><tr id="thead"></tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+      <div id="empty" class="empty hidden"></div>
+    </main>
+  </div>
+
+  <!-- backups tab -->
+  <div id="tab-backups" class="hidden" style="flex:1; min-height:0">
+    <div class="backups">
+      <div class="list" id="backupList"></div>
+      <div class="view">
+        <div class="toolbar">
+          <span id="backupTitle" class="muted">Pick a backup on the left</span>
+          <span class="spacer"></span>
+          <button id="restoreSel" disabled>Restore selected</button>
+          <button id="restoreAll" disabled>Restore all</button>
+        </div>
+        <table><thead><tr id="bhead"></tr></thead><tbody id="bbody"></tbody></table>
+      </div>
+    </div>
+  </div>
+
+  <!-- audit tab -->
+  <div id="tab-audit" class="hidden" style="flex:1; overflow:auto">
+    <div class="audit" id="auditList"></div>
+  </div>
+</section>
+
+<script>
+"use strict";
+
+// ---------------------------------------------------------------- session token
+// The token comes in the #fragment (it is not sent to the server and not logged); we move it to sessionStorage.
+(function () {
+  const m = /[#&]t=([0-9a-f]+)/.exec(location.hash);
+  if (m) { sessionStorage.setItem("adminToken", m[1]); history.replaceState(null, "", location.pathname); }
+})();
+const TOKEN = sessionStorage.getItem("adminToken") || "";
+
+// ---------------------------------------------------------------- DOM helpers (text only, no innerHTML)
+const $ = (id) => document.getElementById(id);
+function el(tag, props = {}, ...children) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === "class") n.className = v;
+    else if (k === "text") n.textContent = v;
+    else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+    else if (k === "dataset") Object.assign(n.dataset, v);
+    else if (v === true) n.setAttribute(k, "");
+    else if (v !== false && v != null) n.setAttribute(k, v);
+  }
+  for (const c of children.flat()) if (c != null) n.append(c instanceof Node ? c : document.createTextNode(String(c)));
+  return n;
+}
+const show = (n, on = true) => n.classList.toggle("hidden", !on);
+
+let busyCount = 0;
+async function api(method, path, body) {
+  busyCount++; show($("busy"), true);
+  try {
+    const res = await fetch(path, {
+      method,
+      headers: { "X-Admin-Token": TOKEN, ...(body ? { "Content-Type": "application/json" } : {}) },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.status === 423) { state.unlocked = false; state.connected = false; render(); throw new Error("Locked — enter the master password"); }
+    if (res.status === 401) { state.connected = false; render(); }
+    if (!res.ok) throw new Error(data.error || res.statusText);
+    return data;
+  } finally {
+    if (--busyCount === 0) show($("busy"), false);
+  }
+}
+
+function toast(msg, isError) {
+  const t = el("div", { class: "toast" + (isError ? " error" : ""), text: msg });
+  $("toasts").append(t);
+  setTimeout(() => t.remove(), isError ? 9000 : 4000);
+}
+
+function modal({ title, body, okText = "OK", danger = false, input = null, fields = null }) {
+  return new Promise((resolve) => {
+    const inputs = {};
+    const box = el("div", { class: "modal" },
+      el("h2", { text: title }),
+      body ? el("div", { class: "body", text: body }) : null,
+      ...(fields || []).map((f) => {
+        const i = f.options
+          ? el("select", {}, ...f.options.map((o) => el("option", { value: o, text: o })))
+          : el("input", { type: f.type || "text", placeholder: f.placeholder || "", spellcheck: "false" });
+        if (f.value != null) i.value = f.value;
+        inputs[f.name] = i;
+        return el("div", { class: "field" }, el("label", { text: f.label }), i);
+      }),
+      input ? (() => { const i = el("input", { placeholder: input, spellcheck: "false" }); inputs._confirm = i;
+        return el("div", { class: "field" }, i); })() : null,
+    );
+    const close = (v) => { bg.remove(); document.removeEventListener("keydown", onKey); resolve(v); };
+    const ok = el("button", { class: danger ? "danger solid" : "primary", text: okText, onclick: () => {
+      if (input && inputs._confirm.value !== input) { inputs._confirm.focus(); return; }
+      const values = Object.fromEntries(Object.entries(inputs).map(([k, i]) => [k, i.value]));
+      close(fields ? values : true);
+    } });
+    box.append(el("div", { class: "actions" }, el("button", { text: "Cancel", onclick: () => close(null) }), ok));
+    const bg = el("div", { class: "modal-bg", onclick: (e) => { if (e.target === bg) close(null); } }, box);
+    const onKey = (e) => { if (e.key === "Escape") close(null); if (e.key === "Enter") ok.click(); };
+    document.addEventListener("keydown", onKey);
+    document.body.append(bg);
+    (Object.values(inputs)[0] || ok).focus();
+  });
+}
+
+// ---------------------------------------------------------------- state
+const STYLES = ["-", "D", "C", "B", "A", "S", "SS", "SSS"];
+const state = {
+  hasMaster: true, unlocked: false, retryIn: 0,
+  connected: false, saved: null, keyId: null,
+  boards: [], board: localStorage.getItem("board") || "",
+  entries: [], edits: new Map(), added: [], selected: new Set(),
+  sort: { key: "rank", dir: 1 }, search: "",
+  backupFile: null, backupEntries: [], backupSelected: new Set(),
+};
+
+// ---------------------------------------------------------------- connect
+async function init() {
+  if (!TOKEN) {
+    document.body.replaceChildren(el("div", { class: "empty",
+      text: "No session token. Close the tab and open the link printed in the start.bat window." }));
+    return;
+  }
+  try {
+    await refreshState();
+    if (state.connected) await loadBoards();
+  } catch (e) { toast(e.message, true); }
+}
+
+async function refreshState() {
+  const s = await api("GET", "/api/state");
+  Object.assign(state, { hasMaster: s.hasMaster, unlocked: s.unlocked, retryIn: s.retryIn,
+    connected: s.connected, saved: s.saved, keyId: s.keyId });
+  render();
+}
+
+$("lockForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const input = $("lockPassword");
+  $("lockErr").textContent = "";
+  $("unlockBtn").disabled = true;
+  try {
+    const r = await api("POST", "/api/unlock", { password: input.value });
+    input.value = "";
+    if (r.migrated) toast("The old plaintext .env was encrypted and deleted");
+    await refreshState();
+    if (state.connected) await loadBoards();
+  } catch (err) {
+    $("lockErr").textContent = err.message;
+    input.select();
+  } finally {
+    $("unlockBtn").disabled = false;
+  }
+});
+
+async function doLock() {
+  if (dirtyCount() && !await modal({ title: "Unsaved changes", body: "Lock anyway? The changes will be lost.", okText: "Lock", danger: true })) return;
+  try { await api("POST", "/api/lock", {}); } catch { /* already locked */ }
+  state.unlocked = false; state.connected = false; state.entries = []; clearEdits();
+  render();
+}
+$("lockBtn").onclick = doLock;
+$("lockBtn2").onclick = doLock;
+
+$("changePassword").onclick = async () => {
+  const v = await modal({ title: "Change the master password", okText: "Change",
+    fields: [
+      { name: "current", label: "Current password", type: "password" },
+      { name: "next", label: "New password (at least 12 characters)", type: "password" },
+      { name: "repeat", label: "Repeat the new one", type: "password" },
+    ] });
+  if (!v) return;
+  try { await api("POST", "/api/password", v); toast("Password changed; the saved key is re-encrypted"); }
+  catch (e) { toast(e.message, true); }
+};
+
+$("connectForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const f = new FormData(e.target);
+  await connect({ keyId: f.get("keyId"), secret: f.get("secret"), projectId: f.get("projectId"),
+    envId: f.get("envId"), remember: f.get("remember") === "on" });
+});
+$("useSaved").onclick = () => connect({ useSaved: true });
+$("forgetSaved").onclick = async () => {
+  if (!await modal({ title: "Forget the saved key?", body: "The encrypted key file (.env.enc) will be deleted.", okText: "Delete", danger: true })) return;
+  await api("POST", "/api/disconnect", { forget: true });
+  state.saved = null; render();
+};
+
+async function connect(body) {
+  try {
+    const r = await api("POST", "/api/connect", body);
+    $("connectForm").reset();
+    await refreshState();
+    setBoards(r.boards);
+    toast("Connected");
+  } catch (e) { toast(e.message, true); }
+}
+
+$("disconnect").onclick = async () => {
+  if (dirtyCount() && !await modal({ title: "Unsaved changes", body: "Disconnect anyway? The changes will be lost.", okText: "Disconnect", danger: true })) return;
+  await api("POST", "/api/disconnect", {});
+  state.connected = false; state.entries = []; clearEdits(); render();
+};
+
+// ---------------------------------------------------------------- boards & data
+async function loadBoards() {
+  try { setBoards((await api("GET", "/api/boards")).boards); } catch (e) { toast(e.message, true); }
+}
+
+function setBoards(boards) {
+  state.boards = boards || [];
+  const sel = $("boardSelect");
+  sel.replaceChildren(...state.boards.map((b) => el("option", { value: b.id, text: b.name && b.name !== b.id ? `${b.id} — ${b.name}` : b.id })));
+  if (!state.boards.some((b) => b.id === state.board)) state.board = state.boards[0]?.id || "";
+  sel.value = state.board;
+  loadScores();
+}
+
+$("boardSelect").onchange = async (e) => {
+  if (dirtyCount() && !await modal({ title: "Unsaved changes", body: "Switch the board? The changes will be lost.", okText: "Switch", danger: true })) {
+    e.target.value = state.board; return;
+  }
+  state.board = e.target.value; localStorage.setItem("board", state.board);
+  loadScores();
+};
+$("reload").onclick = async () => {
+  if (dirtyCount() && !await modal({ title: "Unsaved changes", body: "Reload from the server? The changes will be lost.", okText: "Reload", danger: true })) return;
+  loadScores();
+};
+
+async function loadScores() {
+  clearEdits();
+  state.selected.clear();
+  if (!state.board) { state.entries = []; renderTable(); return; }
+  try {
+    state.entries = (await api("GET", "/api/scores?board=" + encodeURIComponent(state.board))).entries;
+  } catch (e) { state.entries = []; toast(e.message, true); }
+  renderTable();
+}
+
+// ---------------------------------------------------------------- table
+const COLUMNS = [
+  { key: "_sel", label: "", nosort: true },
+  { key: "rank", label: "#", num: true },
+  { key: "name", label: "Player" },
+  { key: "playerId", label: "Player ID" },
+  { key: "score", label: "Score", num: true },
+  { key: "time", label: "Time, s", num: true },
+  { key: "style", label: "Style" },
+  { key: "offTimer", label: "Off timer, s", num: true },
+  { key: "version", label: "Version" },
+  { key: "_flags", label: "", nosort: true },
+  { key: "_act", label: "", nosort: true },
+];
+
+function rowValue(e, key) {
+  const ed = state.edits.get(e.playerId);
+  return ed && key in ed ? ed[key] : e[key];
+}
+
+function visibleRows() {
+  const q = state.search.trim().toLowerCase();
+  let rows = state.entries.filter((e) => !q || e.name.toLowerCase().includes(q) || e.playerId.toLowerCase().includes(q));
+  const { key, dir } = state.sort;
+  rows = rows.slice().sort((a, b) => {
+    const x = a[key], y = b[key];
+    if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1;
+    return (typeof x === "number" ? x - y : String(x).localeCompare(String(y))) * dir;
+  });
+  return rows;
+}
+
+// Lots of time off the timer (pause, dice, prompts) — the time could have been lowered by moving it there.
+// Not a violation by itself, but worth checking for top places.
+function pauseHeavy(e) {
+  return e.offTimer != null && e.time != null && e.offTimer >= 5 && e.offTimer >= e.time * 0.1;
+}
+
+function suspect(e) {
+  // Above the theoretical max with default ScoreRules (6000 style + 5000 speed) plus a margin for eggs,
+  // or an impossible time.
+  return e.score > 13000 || (e.time != null && e.time < 5); // 11000 for score + up to 2000 for eggs (Tutorial)
+}
+
+function renderTable() {
+  $("thead").replaceChildren(...COLUMNS.map((c) => {
+    if (c.key === "_sel") {
+      const all = el("input", { type: "checkbox", title: "Select all visible", onchange: (ev) => {
+        for (const e of visibleRows()) ev.target.checked ? state.selected.add(e.playerId) : state.selected.delete(e.playerId);
+        renderTable();
+      } });
+      const vis = visibleRows();
+      all.checked = vis.length > 0 && vis.every((e) => state.selected.has(e.playerId));
+      return el("th", { class: "nosort" }, all);
+    }
+    const arrow = state.sort.key === c.key ? (state.sort.dir > 0 ? " ▲" : " ▼") : "";
+    return el("th", { class: c.nosort ? "nosort" : "", style: c.num ? "text-align:right" : "",
+      onclick: c.nosort ? null : () => { state.sort = { key: c.key, dir: state.sort.key === c.key ? -state.sort.dir : 1 }; renderTable(); } },
+      c.label, el("span", { class: "arrow", text: arrow }));
+  }));
+
+  const rows = [...state.added.map((a) => ({ ...a, _new: true })), ...visibleRows()];
+  $("tbody").replaceChildren(...rows.map(renderRow));
+
+  const msg = !state.board ? "No leaderboards in this environment." : state.entries.length === 0 && !state.added.length ? "The board is empty." : "";
+  $("empty").textContent = msg; show($("empty"), !!msg);
+
+  const max = state.entries.reduce((m, e) => Math.max(m, e.score), 0);
+  const sus = state.entries.filter(suspect).length;
+  $("stats").textContent = state.board ? `${state.entries.length} entries · max ${max}` + (sus ? ` · suspicious: ${sus}` : "") : "";
+  $("whoami").textContent = state.keyId ? "key " + state.keyId.slice(0, 8) + "…" : "";
+  updateButtons();
+}
+
+function renderRow(e) {
+  const isNew = !!e._new;
+  const id = e.playerId;
+  const tr = el("tr", { class: [isNew ? "new" : "", state.edits.has(id) ? "dirty" : "", state.selected.has(id) ? "selected" : ""].join(" ") });
+
+  const sel = el("input", { type: "checkbox", disabled: isNew, onchange: (ev) => {
+    ev.target.checked ? state.selected.add(id) : state.selected.delete(id); tr.classList.toggle("selected", ev.target.checked); updateButtons();
+  } });
+  sel.checked = state.selected.has(id);
+
+  const edit = (key, value) => {
+    if (isNew) { const a = state.added.find((x) => x === e._ref); a[key] = value; updateButtons(); return; }
+    const orig = state.entries.find((x) => x.playerId === id);
+    const ed = state.edits.get(id) || {};
+    ed[key] = value;
+    const same = ["score", "time", "style"].every((k) => !(k in ed) || String(ed[k] ?? "") === String(orig[k] ?? ""));
+    if (same) state.edits.delete(id); else state.edits.set(id, ed);
+    tr.classList.toggle("dirty", !same);
+    updateButtons();
+  };
+
+  const score = el("input", { class: "cell", type: "number", step: "1", min: "0", value: rowValue(e, "score") ?? "",
+    oninput: (ev) => edit("score", ev.target.value === "" ? "" : Number(ev.target.value)) });
+  const time = el("input", { class: "cell", type: "number", step: "0.01", min: "0", value: rowValue(e, "time") ?? "",
+    oninput: (ev) => edit("time", ev.target.value === "" ? null : Number(ev.target.value)) });
+  const style = el("select", { class: "cell", onchange: (ev) => edit("style", ev.target.value) },
+    ...STYLES.map((s) => el("option", { value: s, text: s })));
+  style.value = STYLES.includes(rowValue(e, "style")) ? rowValue(e, "style") : "-";
+
+  const idCell = isNew
+    ? el("input", { class: "cell mono", style: "text-align:left; min-width:260px", placeholder: "playerId (from Dashboard → Player Management)",
+        value: e.playerId || "", oninput: (ev) => { e._ref.playerId = ev.target.value.trim(); updateButtons(); } })
+    : el("span", { class: "pid mono", title: "Click to copy", text: id, onclick: () => { navigator.clipboard?.writeText(id); toast("ID copied"); } });
+
+  const flags = el("span", {},
+    e.admin ? el("span", { class: "badge admin", text: "admin", title: "Written by hand through the admin tool" }) : null, " ",
+    !isNew && suspect(e) ? el("span", { class: "badge suspect", text: "suspicious", title: "Score above the theoretical maximum or impossible time" }) : null, " ",
+    !isNew && pauseHeavy(e) ? el("span", { class: "badge admin", text: "long pause", title: "A lot of time off the timer (pause/dice). The time could have been lowered by declaring a pause; check it if this is a top place." }) : null);
+
+  const act = isNew
+    ? el("button", { class: "ghost", text: "✕", title: "Remove the row", onclick: () => { state.added = state.added.filter((x) => x !== e._ref); renderTable(); } })
+    : el("button", { class: "ghost danger", text: "Delete", onclick: () => deleteIds([id]) });
+
+  tr.append(
+    el("td", {}, sel),
+    el("td", { class: "num muted", text: isNew ? "new" : e.rank }),
+    el("td", { text: isNew ? "" : e.name.replace(/#\d+$/, ""), title: e.name }),
+    el("td", {}, idCell),
+    el("td", { class: "num" }, score),
+    el("td", { class: "num" }, time),
+    el("td", {}, style),
+    el("td", { class: "num muted", text: e.offTimer != null ? e.offTimer.toFixed(1) : "" }),
+    el("td", { class: "mono muted", text: e.version || "" }),
+    el("td", {}, flags),
+    el("td", {}, act),
+  );
+  return tr;
+}
+
+function dirtyCount() { return state.edits.size + state.added.length; }
+function clearEdits() { state.edits.clear(); state.added = []; }
+
+function updateButtons() {
+  const n = dirtyCount();
+  $("saveDirty").disabled = !n;
+  $("saveDirty").textContent = n ? `Save changes (${n})` : "Save changes";
+  $("revertDirty").disabled = !n;
+  $("deleteSel").disabled = !state.selected.size;
+  $("deleteSel").textContent = state.selected.size ? `Delete selected (${state.selected.size})` : "Delete selected";
+}
+
+$("search").oninput = (e) => { state.search = e.target.value; renderTable(); };
+
+$("selectFilter").onclick = () => {
+  const above = $("fAbove").value === "" ? null : Number($("fAbove").value);
+  const faster = $("fFaster").value === "" ? null : Number($("fFaster").value);
+  if (above == null && faster == null) { toast("Fill in a score and/or a time", true); return; }
+  let n = 0;
+  for (const e of state.entries) {
+    if ((above != null && e.score > above) || (faster != null && e.time != null && e.time < faster)) { state.selected.add(e.playerId); n++; }
+  }
+  renderTable();
+  toast(n ? `Selected: ${n}. Check them and click "Delete selected".` : "No matches");
+};
+$("selectNone").onclick = () => { state.selected.clear(); renderTable(); };
+
+$("revertDirty").onclick = () => { clearEdits(); renderTable(); };
+
+$("addRow").onclick = () => {
+  const ref = { playerId: "", name: "", score: "", time: null, style: "-", version: null, admin: true };
+  ref._ref = ref;
+  state.added.unshift(ref);
+  renderTable();
+};
+
+$("saveDirty").onclick = async () => {
+  const rows = [];
+  for (const [id, ed] of state.edits) {
+    const orig = state.entries.find((x) => x.playerId === id);
+    rows.push({ playerId: id, score: "score" in ed ? ed.score : orig.score, time: "time" in ed ? ed.time : orig.time,
+      style: "style" in ed ? ed.style : orig.style, _name: orig.name, _old: orig.score });
+  }
+  for (const a of state.added) {
+    if (!a.playerId) { toast("A new entry needs a playerId", true); return; }
+    if (state.entries.some((x) => x.playerId === a.playerId) && !state.edits.has(a.playerId)) {
+      if (!await modal({ title: "The player already has an entry", body: `${a.playerId}\nOverwrite it with the new score?`, okText: "Overwrite" })) return;
+    }
+    rows.push({ playerId: a.playerId, score: a.score, time: a.time, style: a.style, _name: "(new)", _old: null });
+  }
+  for (const r of rows) {
+    if (r.score === "" || !Number.isFinite(Number(r.score)) || Number(r.score) < 0) { toast(`Bad score for ${r.playerId}`, true); return; }
+  }
+  const lines = rows.map((r) => `${r._name || r.playerId}: ${r._old ?? "—"} → ${r.score}`).join("\n");
+  if (!await modal({ title: `Save ${rows.length} change(s) to ${state.board}?`, body: lines + "\n\nThe board will be backed up first.", okText: "Save" })) return;
+  try {
+    const r = await api("POST", "/api/save", { board: state.board, rows: rows.map(({ _name, _old, ...x }) => x) });
+    toast(`Saved: ${r.saved}`);
+    await loadScores();
+  } catch (e) { toast(e.message, true); }
+};
+
+async function deleteIds(ids) {
+  const names = ids.map((id) => { const e = state.entries.find((x) => x.playerId === id); return e ? `${e.name} — ${e.score}` : id; });
+  const shown = names.slice(0, 15).join("\n") + (names.length > 15 ? `\n… and ${names.length - 15} more` : "");
+  if (!await modal({ title: `Delete ${ids.length} entr${ids.length === 1 ? "y" : "ies"}?`, body: shown + "\n\nThe board will be backed up first; you can restore it in the Backups tab.",
+    okText: "Delete", danger: true })) return;
+  try {
+    const r = await api("POST", "/api/delete", { board: state.board, playerIds: ids });
+    toast(`Deleted: ${r.deleted}`);
+    await loadScores();
+  } catch (e) { toast(e.message, true); }
+}
+$("deleteSel").onclick = () => deleteIds([...state.selected]);
+
+$("exportBtn").onclick = () => {
+  const blob = new Blob([JSON.stringify(state.entries, null, 2)], { type: "application/json" });
+  const a = el("a", { href: URL.createObjectURL(blob), download: `${state.board}-${new Date().toISOString().slice(0, 19).replace(/:/g, "-")}.json` });
+  document.body.append(a); a.click(); a.remove();
+};
+
+$("resetBtn").onclick = async () => {
+  const v = await modal({ title: `Clear the whole board?`,
+    body: `All ${state.entries.length} entries of ${state.board} will be deleted.\nThe board will be backed up first. To confirm, type the board name:`,
+    okText: "Clear", danger: true, input: state.board,
+    fields: [{ name: "archive", label: "Also archive in UGS", options: ["yes", "no"], value: "yes" }] });
+  if (!v) return;
+  try {
+    await api("POST", "/api/reset", { board: state.board, confirm: state.board, archive: v.archive === "yes" });
+    toast("Board cleared");
+    await loadScores();
+  } catch (e) { toast(e.message, true); }
+};
+
+// ---------------------------------------------------------------- tabs
+document.querySelectorAll(".tabs button").forEach((b) => b.onclick = () => {
+  document.querySelectorAll(".tabs button").forEach((x) => x.classList.toggle("active", x === b));
+  for (const t of ["table", "backups", "audit"]) show($("tab-" + t), t === b.dataset.tab);
+  if (b.dataset.tab === "audit") loadAudit();
+  if (b.dataset.tab === "backups") loadBackups();
+});
+$("tab-table").style.display = "flex";
+
+async function loadAudit() {
+  try {
+    const { entries } = await api("GET", "/api/audit");
+    $("auditList").replaceChildren(...(entries.length ? entries.map((a) => {
+      let what = a.raw || `${a.board ?? ""}  ${a.playerId ?? ""}`;
+      if (a.action === "set" || a.action === "restore") what += `  ${a.before?.score ?? "—"} → ${a.score}`;
+      if (a.action === "delete") what += `  (was ${a.before?.score ?? "?"}${a.reason ? ", " + a.reason : ""})`;
+      if (a.action === "reset") what += a.archive ? "  (archived)" : "";
+      return el("div", { class: "row" },
+        el("span", { class: "mono muted", text: (a.at || "").replace("T", " ").slice(0, 19) + "  " + (a.by || "") }),
+        el("span", { class: "act-" + a.action, text: a.action || "?" }),
+        el("span", { class: "mono", text: what + (a.via ? `  [${a.via}]` : "") }));
+    }) : [el("div", { class: "empty", text: "No changes yet." })]));
+  } catch (e) { toast(e.message, true); }
+}
+
+async function loadBackups() {
+  try {
+    const { files } = await api("GET", "/api/backups");
+    $("backupList").replaceChildren(...(files.length ? files.map((f) => el("button", {
+      class: f === state.backupFile ? "active" : "", text: f, onclick: () => openBackup(f) })) : [el("div", { class: "empty", text: "No backups yet." })]));
+  } catch (e) { toast(e.message, true); }
+}
+
+async function openBackup(file) {
+  try {
+    state.backupFile = file;
+    state.backupEntries = (await api("GET", "/api/backup?file=" + encodeURIComponent(file))).entries;
+    state.backupSelected.clear();
+    loadBackups();
+    renderBackup();
+  } catch (e) { toast(e.message, true); }
+}
+
+function backupBoard(file) { return file.replace(/-\d{4}-\d\d-\d\dT.*$/, ""); }
+
+function renderBackup() {
+  const board = backupBoard(state.backupFile);
+  $("backupTitle").textContent = `${state.backupFile} · ${state.backupEntries.length} entries · board ${board}`;
+  $("bhead").replaceChildren(...["", "#", "Player", "Player ID", "Score", "Time", "Style"].map((h) => el("th", { class: "nosort", text: h })));
+  $("bbody").replaceChildren(...state.backupEntries.map((e) => {
+    const cb = el("input", { type: "checkbox", onchange: (ev) => {
+      ev.target.checked ? state.backupSelected.add(e.playerId) : state.backupSelected.delete(e.playerId);
+      $("restoreSel").disabled = !state.backupSelected.size; } });
+    return el("tr", {}, el("td", {}, cb), el("td", { class: "num muted", text: e.rank }), el("td", { text: e.name }),
+      el("td", { class: "mono muted", text: e.playerId }), el("td", { class: "num", text: e.score }),
+      el("td", { class: "num", text: e.time ?? "" }), el("td", { text: e.style }));
+  }));
+  $("restoreAll").disabled = !state.backupEntries.length;
+  $("restoreSel").disabled = true;
+}
+
+async function restore(ids) {
+  const board = backupBoard(state.backupFile);
+  const n = ids ? ids.length : state.backupEntries.length;
+  if (!await modal({ title: `Restore ${n} entr${n === 1 ? "y" : "ies"} to ${board}?`,
+    body: "Entries from the backup will be written back with their scores. Current entries of these players will be replaced.\nThe current board will be backed up first.",
+    okText: "Restore" })) return;
+  try {
+    const r = await api("POST", "/api/restore", { board, file: state.backupFile, ...(ids ? { playerIds: ids } : {}) });
+    toast(`Restored: ${r.restored}`);
+    if (board === state.board) loadScores();
+  } catch (e) { toast(e.message, true); }
+}
+$("restoreAll").onclick = () => restore(null);
+$("restoreSel").onclick = () => restore([...state.backupSelected]);
+
+// ---------------------------------------------------------------- render
+function render() {
+  show($("lock"), !state.unlocked);
+  show($("connect"), state.unlocked && !state.connected);
+  show($("app"), state.unlocked && state.connected);
+  if (!state.unlocked) {
+    $("lockText").textContent = state.hasMaster ? "Enter the master password"
+      : "No master password set. In the tool folder run:  node set-master.mjs";
+    show($("lockForm"), state.hasMaster);
+    if (state.retryIn > 0) $("lockErr").textContent = `Too many attempts. Try again in ${state.retryIn} s`;
+    setTimeout(() => $("lockPassword").focus(), 0);
+  }
+  show($("savedBox"), !!state.saved);
+  if (state.saved) $("savedInfo").textContent = `key ${state.saved.keyId} · project ${state.saved.projectId}`;
+  if (state.connected) renderTable();
+}
+
+window.addEventListener("beforeunload", (e) => { if (dirtyCount()) { e.preventDefault(); e.returnValue = ""; } });
+init();
+</script>
+</body>
+</html>

@@ -1,20 +1,33 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using Game.Dev;
 using Unity.Services.Authentication;
+using Unity.Services.CloudCode;
 using Unity.Services.Core;
 using Unity.Services.Leaderboards;
 using Unity.Services.Leaderboards.Exceptions;
 using UnityEngine;
+using Debug = UnityEngine.Debug;
 using ServiceEntry = Unity.Services.Leaderboards.Models.LeaderboardEntry;
 
 namespace Game.Level
 {
+    /// <summary>
+    /// Online leaderboards (Unity Gaming Services).
+    /// Reading goes to Leaderboards directly. Writing goes ONLY through the Cloud Code script "Leaderboard"
+    /// (Services/CloudCode/Leaderboard.js): players are denied direct writes by the access policy.
+    /// The client reports the run as it happens (start, checkpoints, finish), the server checks it against its
+    /// own clock and computes the score itself. The client never sends a score.
+    /// </summary>
     public static class OnlineLeaderboard
     {
         private const int TimeoutMs = 15000;
+        private const string CloudScript = "Leaderboard";
+        private const string OutdatedVersionTag = "OUTDATED_VERSION";
 
         [Serializable]
         private sealed class Meta
@@ -23,19 +36,216 @@ namespace Game.Level
             public string s;
         }
 
+        [Serializable]
+        private sealed class StartResponse
+        {
+            public string runId;
+        }
+
+        [Serializable]
+        private sealed class OkResponse
+        {
+            public bool ok;
+        }
+
+        [Serializable]
+        private sealed class SubmitResponse
+        {
+            public int score;
+            public float time;
+        }
+
+        // The current run: everything the server needs to check it, sent strictly in order.
+        private sealed class Run
+        {
+            public string Board;
+            public Stopwatch Clock;     // real time since the timer started; keeps going when the window is minimized
+            public Task<string> Ticket; // runId, or null (the reason is in Error)
+            public Task Chain;          // the last queued event; the next one waits for it
+            public string Error;        // the first failure: such a run cannot be submitted
+            public bool Finished;
+        }
+
         private static Task _ready;
+        private static Run _run;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() => _ready = null;
+        private static void ResetStatics()
+        {
+            _ready = null;
+            _run = null;
+        }
 
-        public static async void Upload(string id, string name, int score, float time, string style, Action<bool, string> done)
+        // ------------------------------------------------------------------ run reporting (LevelTimer)
+
+        /// <summary>Sign in ahead of time (during the countdown), so the run start is not delayed.</summary>
+        public static void Prewarm() => Ensure().ContinueWith(t => _ = t.Exception, TaskScheduler.Default);
+
+        /// <summary>
+        /// Call in the same frame the level timer starts. The server starts its own clock;
+        /// a result without a registered run is not accepted.
+        /// </summary>
+        public static void BeginRun(string id)
+        {
+            DevCheats.ResetRun();
+            if (string.IsNullOrEmpty(id))
+            {
+                _run = null;
+                return;
+            }
+
+            var run = new Run { Board = id, Clock = Stopwatch.StartNew() };
+            run.Ticket = RequestTicket(run);
+            run.Chain = run.Ticket;
+            _run = run;
+        }
+
+        /// <summary>A SectionCheckpoint was reached. Index 0 = run restart after defeat (the timer keeps going).</summary>
+        public static void ReportCheckpoint(int index, float timer) => Enqueue("checkpoint", index, timer);
+
+        /// <summary>The level timer stopped at the finish. This is the time that goes to the leaderboard.</summary>
+        public static void ReportFinish(float timer)
+        {
+            Run run = _run;
+            if (run == null || run.Finished) return;
+            run.Finished = true;
+            Enqueue("finish", null, timer);
+        }
+
+        private static void Enqueue(string action, int? index, float timer)
+        {
+            Run run = _run;
+            if (run == null) return;
+            run.Chain = SendEvent(run, run.Chain, action, index, timer);
+        }
+
+        // Does not throw: on error it writes the reason to run.Error and returns null.
+        private static async Task<string> RequestTicket(Run run)
         {
             try
             {
                 await WithTimeout(Ensure());
+                var response = await WithTimeout(CloudCodeService.Instance.CallEndpointAsync<StartResponse>(CloudScript,
+                    new Dictionary<string, object>
+                    {
+                        { "action", "start" },
+                        { "levelId", run.Board },
+                        { "version", Application.version },
+                        // how long ago the timer started (slow first sign-in): the server dates the run back
+                        { "clock", run.Clock.Elapsed.TotalSeconds },
+                    }));
+                if (string.IsNullOrEmpty(response?.runId)) run.Error ??= "Run was not registered on the server";
+                return response?.runId;
+            }
+            catch (Exception e)
+            {
+                run.Error ??= Report("Begin run", run.Board, e);
+                return null;
+            }
+        }
+
+        // Does not throw: on error it writes the reason to run.Error.
+        private static async Task SendEvent(Run run, Task previous, string action, int? index, float timer)
+        {
+            try { await previous; }
+            catch { /* the reason is already in run.Error */ }
+
+            if (run.Error != null) return;
+            string runId = await run.Ticket;
+            if (runId == null) return;
+
+            for (int attempt = 0;; attempt++)
+            {
+                var args = new Dictionary<string, object>
+                {
+                    { "action", action },
+                    { "levelId", run.Board },
+                    { "version", Application.version },
+                    { "runId", runId },
+                    { "time", timer },
+                    // real time since the start at the moment of SENDING: the server compares it with its own clock
+                    { "clock", run.Clock.Elapsed.TotalSeconds },
+                };
+                if (index.HasValue) args["index"] = index.Value;
+
+                try
+                {
+                    await WithTimeout(CloudCodeService.Instance.CallEndpointAsync<OkResponse>(CloudScript, args));
+                    return;
+                }
+                catch (TimeoutException) when (attempt < 2)
+                {
+                    // No answer: repeat. If the first request got through anyway, the server recognizes
+                    // the repeat and does not count it as a violation.
+                    await Task.Delay(1000 * (attempt + 1));
+                }
+                catch (Exception e)
+                {
+                    run.Error ??= Report(action == "finish" ? "Finish" : $"Checkpoint {index}", run.Board, e);
+                    return;
+                }
+            }
+        }
+
+        // ------------------------------------------------------------------ submit (finish screen)
+
+        /// <summary>
+        /// Submits the finished run. Time is not sent: the server takes the finish time it recorded itself
+        /// and computes the score from it, the average style rank and the egg points.
+        /// </summary>
+        public static async void Upload(string id, string name, LevelResult result, Action<bool, string> done)
+        {
+            try
+            {
+                if (DevCheats.RunTainted)
+                {
+                    done?.Invoke(false, $"Dev cheats were used in this run ({DevCheats.Reason}) - not submitted");
+                    return;
+                }
+
+                Run run = _run;
+                if (run == null || run.Board != id)
+                {
+                    done?.Invoke(false, "Run was not registered on the server");
+                    return;
+                }
+
+                await run.Chain; // all checkpoints and the finish have reached the server
+                if (run.Error != null)
+                {
+                    done?.Invoke(false, run.Error);
+                    return;
+                }
+
+                if (!run.Finished)
+                {
+                    done?.Invoke(false, "Run did not finish");
+                    return;
+                }
+
+                string runId = await run.Ticket;
+                await WithTimeout(Ensure());
                 await WithTimeout(SyncName(name));
-                var options = new AddPlayerScoreOptions { Metadata = new Meta { t = time, s = style } };
-                await WithTimeout(LeaderboardsService.Instance.AddPlayerScoreAsync(id, score, options));
+
+                try
+                {
+                    await WithTimeout(CloudCodeService.Instance.CallEndpointAsync<SubmitResponse>(CloudScript,
+                        new Dictionary<string, object>
+                        {
+                            { "action", "submit" },
+                            { "levelId", id },
+                            { "version", Application.version },
+                            { "runId", runId },
+                            { "averageRank", result.AverageRank },
+                            { "eggPoints", result.EggPoints },
+                        }));
+                }
+                catch (CloudCodeException e) when (e.Message.Contains("already submitted"))
+                {
+                    // An earlier attempt got through but its answer was lost: the result is already in the table.
+                }
+
+                if (_run == run) _run = null; // one run = one entry; after a network error the player can retry
                 done?.Invoke(true, null);
             }
             catch (Exception e)
@@ -187,6 +397,10 @@ namespace Game.Level
                     return $"{lb.Reason}: {lb.Message}";
                 case AuthenticationException auth:
                     return $"Sign-in failed: {auth.Message}";
+                case CloudCodeException cloud when cloud.Message.Contains(OutdatedVersionTag):
+                    return "Your game version is outdated. Update the game to submit records";
+                case CloudCodeException cloud:
+                    return $"Server rejected the result: {cloud.Message}";
                 case RequestFailedException request:
                     return request.Message;
                 default:

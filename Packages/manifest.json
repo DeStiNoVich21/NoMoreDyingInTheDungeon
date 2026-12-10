@@ -13,6 +13,7 @@
     "com.unity.probuilder": "6.0.9",
     "com.unity.render-pipelines.universal": "17.3.0",
     "com.unity.services.authentication": "3.9.1",
+    "com.unity.services.cloudcode": "2.10.4",
     "com.unity.services.leaderboards": "2.4.1",
     "com.unity.sdk.linux-x86_64": "1.1.1",
     "com.unity.test-framework": "1.6.0",
