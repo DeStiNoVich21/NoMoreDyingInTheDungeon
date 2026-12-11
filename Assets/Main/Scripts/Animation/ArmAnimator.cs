@@ -97,6 +97,8 @@ namespace Game.Animations
             _heldGesture is not Emote emote || !emote.Key.IsPressed() ? StyleGesture.None : GestureFor(emote.State);
 
         public bool IsActing => _action != null;
+        public bool IsShowingStyleGesture => isActiveAndEnabled && _actionIsEmote &&
+            GestureFor(_action) != StyleGesture.None;
         public event Action<string> StateChanged;
         public event Action<SpellCastEvent> SpellAnimationStarted;
 

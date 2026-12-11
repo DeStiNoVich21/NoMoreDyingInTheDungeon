@@ -34,12 +34,17 @@ namespace Game.Animations
 
         private static readonly int BaseMapId = Shader.PropertyToID("_BaseMap");
         private static readonly int MainTexId = Shader.PropertyToID("_MainTex");
+        private static readonly int ParryProgressId = Animator.StringToHash("ParryProgress");
 
         private Renderer _pageRenderer;
         private int _pageSlot = -1;
         private MaterialPropertyBlock _block;
         private int _idleHash;
         private int _flipHash;
+        private int _parryHash;
+        private Counterspell _counterspell;
+        private AnimatorUpdateMode _previousUpdateMode;
+        private bool _parrying;
         private bool _flipping;
         private bool _entered;
         private bool _swapped;
@@ -54,17 +59,28 @@ namespace Game.Animations
             _block = new MaterialPropertyBlock();
             _idleHash = Resolve(_idle);
             _flipHash = Resolve(_flip);
+            _counterspell = GetComponentInParent<Counterspell>();
+            if (_counterspell) _parryHash = Resolve("BookParry");
             FindPage();
         }
 
         private void OnEnable()
         {
             if (_spells) _spells.ActiveChanged += OnActiveChanged;
+            if (_counterspell) _counterspell.Attempted += OnParryAttempted;
         }
 
         private void OnDisable()
         {
             if (_spells) _spells.ActiveChanged -= OnActiveChanged;
+            if (_counterspell) _counterspell.Attempted -= OnParryAttempted;
+            if (_parrying)
+            {
+                StopParry();
+                if (_pendingPage >= 0) SetPage(_pendingPage);
+                _pendingPage = -1;
+                if (_animator && _idleHash != 0) _animator.Play(_idleHash, 0, 0f);
+            }
         }
 
         private void Start()
@@ -83,6 +99,11 @@ namespace Game.Animations
             }
 
             _pendingPage = index;
+            if (!_parrying) BeginFlip();
+        }
+
+        private void BeginFlip()
+        {
             _flipping = true;
             _entered = false;
             _swapped = false;
@@ -91,9 +112,45 @@ namespace Game.Animations
                 AudioManager.Instance.Play(_pageFlipSound);
         }
 
+        private void OnParryAttempted()
+        {
+            if (!_animator || _parryHash == 0) return;
+
+            if (_flipping)
+            {
+                if (!_swapped) SetPage(_pendingPage);
+                _pendingPage = -1;
+                _flipping = false;
+            }
+
+            if (!_parrying)
+            {
+                _previousUpdateMode = _animator.updateMode;
+                _animator.updateMode = AnimatorUpdateMode.UnscaledTime;
+                _parrying = true;
+            }
+
+            _idleSpeed.Apply(_animator, 0, _movement);
+            _animator.SetFloat(ParryProgressId, 0f);
+            _animator.CrossFadeInFixedTime(_parryHash, _fade * 0.5f, 0, 0f);
+        }
+
         private void Update()
         {
             if (!_animator) return;
+            if (_parrying)
+            {
+                float progress = _counterspell ? _counterspell.PresentationProgress : 1f;
+                _animator.SetFloat(ParryProgressId, progress);
+                if (progress >= 1f)
+                {
+                    StopParry();
+                    if (_pendingPage >= 0) BeginFlip();
+                    else if (_idleHash != 0) _animator.CrossFadeInFixedTime(_idleHash, _fade, 0, 0f);
+                }
+                return;
+            }
+
             _idleSpeed.Apply(_animator, _flipping ? 0 : _idleHash, _movement);
             if (!_flipping) return;
 
@@ -113,6 +170,12 @@ namespace Game.Animations
             }
 
             if (info.normalizedTime >= _flipExit && !_animator.IsInTransition(0)) Finish();
+        }
+
+        private void StopParry()
+        {
+            _parrying = false;
+            if (_animator) _animator.updateMode = _previousUpdateMode;
         }
 
         private void Finish()

@@ -48,12 +48,18 @@ namespace Game.Spells
         private float _nextAttempt;
         private float _windowEnd = -1f;
         private float _freezeUntil;
+        private float _progressAtSuccess;
         private bool _frozen;
 
         private bool WindowOpen => isActiveAndEnabled && !_frozen && !TimeManager.IsFrozen &&
             _health.IsAlive && !_spells.Movement.Frozen && Time.timeScale > 0f && Time.time < _windowEnd;
 
+        public event System.Action Attempted;
         public event System.Action<Vector3, Vector3> Parried;
+
+        internal float PresentationProgress => _frozen
+            ? Mathf.Lerp(_progressAtSuccess, 1f, 1f - (_freezeUntil - Time.unscaledTime) / _hitStop)
+            : Mathf.Clamp01(1f - (_windowEnd - Time.time) / _window);
 
         public float FlashOpacity => _frozen
             ? Mathf.Pow(Mathf.Clamp01((_freezeUntil - Time.unscaledTime) / _hitStop), 2f)
@@ -109,6 +115,7 @@ namespace Game.Spells
             _nextAttempt = Time.time + _missCooldown;
             _windowEnd = Time.time + _window;
             ShowCircle();
+            Attempted?.Invoke();
             FindProjectile();
         }
 
@@ -122,7 +129,13 @@ namespace Game.Spells
             }
 
             if (WindowOpen) FindProjectile();
-            else HideCircle();
+            if (!_frozen && PresentationProgress >= 1f) HideCircle();
+        }
+
+        private void Update()
+        {
+            if (_circleRenderer && _circleRenderer.enabled)
+                _circle.SetPlaybackProgress(PresentationProgress);
         }
 
         private void FindProjectile()
@@ -206,6 +219,7 @@ namespace Game.Spells
 
         private void Succeed(StyleAction action, Vector3 point)
         {
+            _progressAtSuccess = PresentationProgress;
             _windowEnd = -1f;
             _nextAttempt = Time.time + _successCooldown;
             _freezeUntil = Time.unscaledTime + _hitStop;
@@ -290,14 +304,13 @@ namespace Game.Spells
                 {
                     int hands = LayerMask.NameToLayer("Hands");
                     if (hands >= 0) _circleRenderer.gameObject.layer = hands;
-                    _circle.UseUnscaledTime = true;
-                    _circle.PlaybackSpeed = 4f;
                     _circle.SetTint(_circleColor);
                 }
             }
 
             if (!_circleRenderer) return;
             _circle.Restart();
+            _circle.Pause();
             _circleRenderer.enabled = true;
         }
 

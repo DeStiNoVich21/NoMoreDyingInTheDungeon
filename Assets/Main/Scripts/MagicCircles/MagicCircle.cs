@@ -134,6 +134,17 @@ public class MagicCircle : SerializedMonoBehaviour
             }
         }
 
+        RenderPlaybackFrame();
+    }
+
+    internal void SetPlaybackProgress(float progress)
+    {
+        currentTime = Mathf.Clamp01(progress) * duration;
+        RenderPlaybackFrame();
+    }
+
+    private void RenderPlaybackFrame()
+    {
         Evaluate();
         SimulateParticles();
         OnTick.Invoke(currentTime / duration);
