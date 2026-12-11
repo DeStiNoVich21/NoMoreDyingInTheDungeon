@@ -103,56 +103,82 @@ module.exports = async ({ params, context, logger }) => {
     return { runId: run.runId };
   }
 
-  // Every other action works on the stored run.
-  const res = await cloudSave.getProtectedItems(projectId, playerId, [RUN_KEY]);
-  const item = res.data.results && res.data.results[0];
-  const run = item && item.value;
+  // Reload the protected state after a concurrent write.
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const res = await cloudSave.getProtectedItems(projectId, playerId, [RUN_KEY]);
+    const item = res.data.results && res.data.results[0];
+    const run = item && item.value;
+    const isSubmit = params.action === "submit";
+    const sameRun = run && run.runId === params.runId && run.levelId === levelId && run.version === version;
+    if (isSubmit && sameRun && run.used && run.submission && !run.rejected) {
+      return { score: run.submission.score, time: run.submission.time };
+    }
 
-  let next, result;
-  try {
-    checkTicket(run, params.runId, levelId, version, now);
-    switch (params.action) {
-      case "checkpoint":
-        next = applyEvent(run, rules, int(params.index), num(params.time), num(params.clock), now, false);
-        result = { ok: true };
-        break;
-      case "finish":
-        next = applyEvent(run, rules, null, num(params.time), num(params.clock), now, true);
-        result = { ok: true };
-        break;
-      case "submit": {
-        const out = scoreRun(run, rules, params);
-        next = { ...run, used: true };
-        result = out;
-        break;
+    const save = (value) => cloudSave.setProtectedItem(projectId, playerId, {
+      key: RUN_KEY, value, writeLock: item.writeLock,
+    });
+
+    let next;
+    try {
+      checkTicket(run, params.runId, levelId, version, now);
+      switch (params.action) {
+        case "checkpoint":
+          next = applyEvent(run, rules, int(params.index), num(params.time), num(params.clock), now, false);
+          break;
+        case "finish":
+          next = applyEvent(run, rules, null, num(params.time), num(params.clock), now, true);
+          break;
+        case "submit":
+          next = run.submission ? run : { ...run, submission: scoreRun(run, rules, params) };
+          break;
+        default:
+          throw new RunError("Unknown action");
       }
-      default:
-        throw new RunError("Unknown action");
+    } catch (e) {
+      if (e instanceof RunError && sameRun && !run.used && !run.submission && e.burn) {
+        try {
+          await save({ ...run, used: true, rejected: e.message });
+        } catch (saveError) {
+          if (isWriteConflict(saveError)) continue;
+          throw saveError;
+        }
+        logger.warning("Run rejected on " + levelId + ": " + e.message, { playerId });
+      }
+      throw e;
     }
-  } catch (e) {
-    if (e instanceof RunError && run && !run.used && e.burn) {
-      // The run is broken (cheating or a lost connection): close it so it cannot be "fixed" later.
-      await cloudSave.setProtectedItem(projectId, playerId, {
-        key: RUN_KEY, value: { ...run, used: true, rejected: e.message }, writeLock: item.writeLock,
-      }).catch(() => {});
-      logger.warning(`Run rejected on ${levelId}: ${e.message}`, { playerId });
+
+    try {
+      if (next !== run) {
+        await save(next);
+        if (isSubmit) continue; // Read back the new write lock before publishing.
+      }
+      if (!isSubmit) return { ok: true };
+    } catch (e) {
+      if (isWriteConflict(e)) continue;
+      throw e;
     }
-    throw new Error(e.message);
-  }
 
-  // writeLock: a parallel request with the same run gets a conflict instead of overwriting.
-  await cloudSave.setProtectedItem(projectId, playerId, { key: RUN_KEY, value: next, writeLock: item.writeLock });
-
-  if (params.action === "submit") {
+    const result = run.submission;
     const leaderboards = new LeaderboardsApi({ accessToken: context.serviceToken });
+    // Retries send the same score and metadata to the same Keep Best entry.
     await leaderboards.addLeaderboardPlayerScore(projectId, levelId, playerId, {
       score: result.score,
       metadata: { t: result.time, s: result.letter, p: round2(result.offTimer), v: version },
     });
-    return { score: result.score, time: result.time };
+    try {
+      await save({ ...run, used: true });
+      return { score: result.score, time: result.time };
+    } catch (e) {
+      if (!isWriteConflict(e)) throw e;
+    }
   }
-  return result;
+  throw new Error("Run changed concurrently. Please retry.");
 };
+
+function isWriteConflict(error) {
+  const status = error.response?.status ?? error.status;
+  return status === 409 || status === 412;
+}
 
 module.exports.params = {
   action:      { type: "String", required: true },
@@ -302,7 +328,9 @@ function round2(v) {
 }
 
 function randomId() {
-  return require("crypto").randomBytes(16).toString("hex");
+  // This ID distinguishes runs. Authorization comes from the authenticated playerId.
+  const nonce = Math.random().toString(36).slice(2);
+  return Date.now().toString(36) + "-" + nonce;
 }
 
 // For local tests (CloudCode/test.js); Cloud Code ignores it.

@@ -9,11 +9,12 @@ const path = require("node:path");
 const store = new Map();      // Cloud Save: key -> { value, writeLock }
 const written = [];           // Leaderboards: what got written
 let lockSeq = 0;
+let failWrite = false;
 class DataApi {
   async setProtectedItem(_p, playerId, { key, value, writeLock }) {
     const k = playerId + "/" + key;
     const cur = store.get(k);
-    if (writeLock !== undefined && cur && cur.writeLock !== writeLock) throw new Error("409 conflict");
+    if (writeLock !== undefined && cur && cur.writeLock !== writeLock) throw Object.assign(new Error("409 conflict"), { response: { status: 409 } });
     store.set(k, { value: JSON.parse(JSON.stringify(value)), writeLock: String(++lockSeq) });
   }
   async getProtectedItems(_p, playerId, keys) {
@@ -22,7 +23,13 @@ class DataApi {
   }
 }
 class LeaderboardsApi {
-  async addLeaderboardPlayerScore(_p, board, playerId, body) { written.push({ board, playerId, ...body }); }
+  async addLeaderboardPlayerScore(_p, board, playerId, body) {
+    if (failWrite) {
+      failWrite = false;
+      throw new Error("Leaderboard unavailable");
+    }
+    written.push({ board, playerId, ...body });
+  }
 }
 const origLoad = Module._load;
 Module._load = function (request, ...rest) {
@@ -59,7 +66,7 @@ async function expectReject(promise, re) {
 
 let passed = 0;
 async function test(name, fn) {
-  store.clear(); written.length = 0;
+  store.clear(); written.length = 0; failWrite = false;
   try { await fn(); passed++; console.log("  ok  ", name); }
   catch (e) { console.log("  FAIL", name, "\n      ", e.message); process.exitCode = 1; }
 }
@@ -173,11 +180,31 @@ const throwsRun = (fn, re) => assert.throws(fn, (e) => e instanceof RunError && 
     wait(19); await call("A", "finish", { runId, time: 25, clock: 25 });
   });
 
+  await test("Failed leaderboard write can be retried with the original score", async () => {
+    const { runId } = await call("A", "start");
+    wait(25); await call("A", "finish", { runId, time: 25, clock: 25 });
+    failWrite = true;
+    await expectReject(call("A", "submit", { runId, averageRank: 3 }), /Leaderboard unavailable/);
+    assert.equal(written.length, 0);
+    const result = await call("A", "submit", { runId, averageRank: 6 });
+    assert.equal(result.score, 7479);
+    assert.equal(written.length, 1);
+  });
+
+  await test("Concurrent checkpoint retries both succeed", async () => {
+    const { runId } = await call("A", "start");
+    wait(5);
+    const event = { runId, index: 1, time: 5, clock: 5 };
+    const results = await Promise.all([call("A", "checkpoint", event), call("A", "checkpoint", event)]);
+    assert.deepEqual(results, [{ ok: true }, { ok: true }]);
+    assert.equal(store.get("A/leaderboard_run").value.splits.length, 1);
+  });
+
   await test("one ticket = one entry", async () => {
     const { runId } = await call("A", "start");
     wait(25); await call("A", "finish", { runId, time: 25, clock: 25 });
-    await call("A", "submit", { runId, averageRank: 3 });
-    await expectReject(call("A", "submit", { runId, averageRank: 6 }), /already submitted/);
+    const result = await call("A", "submit", { runId, averageRank: 3 });
+    assert.deepEqual(await call("A", "submit", { runId, averageRank: 6 }), result);
     assert.equal(written.length, 1);
   });
 

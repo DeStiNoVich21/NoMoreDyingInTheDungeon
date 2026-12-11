@@ -125,17 +125,28 @@ namespace Game.Level
             try
             {
                 await WithTimeout(Ensure());
-                var response = await WithTimeout(CloudCodeService.Instance.CallEndpointAsync<StartResponse>(CloudScript,
-                    new Dictionary<string, object>
-                    {
-                        { "action", "start" },
-                        { "levelId", run.Board },
-                        { "version", Application.version },
-                        // how long ago the timer started (slow first sign-in): the server dates the run back
-                        { "clock", run.Clock.Elapsed.TotalSeconds },
-                    }));
-                if (string.IsNullOrEmpty(response?.runId)) run.Error ??= "Run was not registered on the server";
-                return response?.runId;
+                for (int attempt = 0;; attempt++)
+                {
+                    double clockAtSend = run.Clock.Elapsed.TotalSeconds;
+                    var response = await WithTimeout(CloudCodeService.Instance.CallEndpointAsync<StartResponse>(CloudScript,
+                        new Dictionary<string, object>
+                        {
+                            { "action", "start" },
+                            { "levelId", run.Board },
+                            { "version", Application.version },
+                            // how long ago the timer started (slow first sign-in): the server dates the run back
+                            { "clock", Math.Round((decimal)clockAtSend, 4) },
+                        }));
+                    double requestSeconds = run.Clock.Elapsed.TotalSeconds - clockAtSend;
+                    // The server dates the run back using the clock sampled before sending.
+                    // Re-register a slow start with a fresh sample before releasing queued events.
+                    if (_run == run && attempt < 2 && requestSeconds > 2.0 && run.Clock.Elapsed.TotalSeconds < 45.0
+                        && !string.IsNullOrEmpty(response?.runId))
+                        continue;
+
+                    if (string.IsNullOrEmpty(response?.runId)) run.Error ??= "Run was not registered on the server";
+                    return response?.runId;
+                }
             }
             catch (Exception e)
             {
@@ -164,7 +175,7 @@ namespace Game.Level
                     { "runId", runId },
                     { "time", timer },
                     // real time since the start at the moment of SENDING: the server compares it with its own clock
-                    { "clock", run.Clock.Elapsed.TotalSeconds },
+                    { "clock", Math.Round((decimal)run.Clock.Elapsed.TotalSeconds, 4) },
                 };
                 if (index.HasValue) args["index"] = index.Value;
 
@@ -225,24 +236,35 @@ namespace Game.Level
 
                 string runId = await run.Ticket;
                 await WithTimeout(Ensure());
-                await WithTimeout(SyncName(name));
-
                 try
                 {
-                    await WithTimeout(CloudCodeService.Instance.CallEndpointAsync<SubmitResponse>(CloudScript,
-                        new Dictionary<string, object>
-                        {
-                            { "action", "submit" },
-                            { "levelId", id },
-                            { "version", Application.version },
-                            { "runId", runId },
-                            { "averageRank", result.AverageRank },
-                            { "eggPoints", result.EggPoints },
-                        }));
+                    await WithTimeout(SyncName(name));
                 }
-                catch (CloudCodeException e) when (e.Message.Contains("already submitted"))
+                catch (Exception e)
                 {
-                    // An earlier attempt got through but its answer was lost: the result is already in the table.
+                    Debug.LogWarning($"Leaderboard name update failed: {e.Message}");
+                }
+
+                var args = new Dictionary<string, object>
+                {
+                    { "action", "submit" },
+                    { "levelId", id },
+                    { "version", Application.version },
+                    { "runId", runId },
+                    { "averageRank", result.AverageRank },
+                    { "eggPoints", result.EggPoints },
+                };
+                for (int attempt = 0;; attempt++)
+                {
+                    try
+                    {
+                        await WithTimeout(CloudCodeService.Instance.CallEndpointAsync<SubmitResponse>(CloudScript, args));
+                        break;
+                    }
+                    catch (TimeoutException) when (attempt < 2)
+                    {
+                        await Task.Delay(1000 * (attempt + 1));
+                    }
                 }
 
                 if (_run == run) _run = null; // one run = one entry; after a network error the player can retry
